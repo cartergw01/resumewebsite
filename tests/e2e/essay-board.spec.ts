@@ -5,7 +5,7 @@ const openings = JSON.parse(readFileSync(new URL("../../content/essay-openings.j
 
 test("the essays are pinned to the board newest first", async ({ page }) => {
   await page.goto("/writing");
-  const cards = page.getByRole("region", { name: "Essays" }).getByRole("button", { name: /, \w{3} \d+, \d{4}$/ });
+  const cards = page.getByRole("region", { name: "Essays", exact: true }).getByRole("button", { name: /, \w{3} \d+, \d{4}$/ });
   await expect(cards).toHaveCount(Object.keys(openings).length);
   const dates = await cards.evaluateAll(buttons => buttons.map(button => Date.parse(`${button.getAttribute("aria-label")!.split(", ").slice(-2).join(", ")} UTC`)));
   expect(dates).toEqual([...dates].sort((a, b) => b - a));
@@ -13,7 +13,7 @@ test("the essays are pinned to the board newest first", async ({ page }) => {
 
 test("clicking an essay opens it on how it begins, and the sheet turns to the next one", async ({ page }) => {
   await page.goto("/writing");
-  const cards = page.getByRole("region", { name: "Essays" }).getByRole("button", { name: /, \w{3} \d+, \d{4}$/ });
+  const cards = page.getByRole("region", { name: "Essays", exact: true }).getByRole("button", { name: /, \w{3} \d+, \d{4}$/ });
   await cards.first().click();
   const sheet = page.locator("dialog[open]");
   const title = await sheet.getByRole("heading").textContent();
@@ -31,7 +31,7 @@ test("clicking an essay opens it on how it begins, and the sheet turns to the ne
 
 test("the bulletin and the list are two views, one at a time", async ({ page }) => {
   await page.goto("/writing");
-  const board = page.getByRole("region", { name: "Essays" });
+  const board = page.getByRole("region", { name: "Essays", exact: true });
   const list = page.getByRole("region", { name: "Substack essay archive" });
   await expect(page.getByRole("button", { name: "Bulletin" })).toHaveAttribute("aria-pressed", "true");
   await expect(board).toBeVisible();

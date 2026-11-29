@@ -76,7 +76,7 @@ test("the book opens the complete Writing archive", async ({ page, isMobile }) =
   await expect(page.getByRole("heading", { name: "Writing", exact: true })).toBeFocused();
   await expect(page.getByRole("region", { name: "Featured essay" })).toHaveCount(0);
   await expect(page.locator("[data-essay-page]")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Essays" }).locator("li")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li")).toHaveCount(8);
   await page.getByRole("button", { name: "Read as a list" }).click();
   await expect(page.locator(".archive-row")).toHaveCount(essayCount);
   const titleStyles = await page.locator(".archive-row strong").evaluateAll(nodes => nodes.map(node => {
@@ -103,7 +103,7 @@ test("direct and reduced-motion Writing entry show every essay as a regular arch
   await expect(page.locator("body > [data-book-transition]")).toHaveCount(0);
   await expect(page.locator("[data-essay-page]")).toHaveCount(0);
   // Newest first on the board, and in the list.
-  await expect(page.getByRole("region", { name: "Essays" }).locator("li").first()).toContainText("The Cost of Keeping Up");
+  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li").first()).toContainText("The Cost of Keeping Up");
   await page.getByRole("button", { name: "Read as a list" }).click();
   await expect(page.locator(".archive-row").first()).toHaveAttribute("href", "https://carterko.substack.com/p/the-cost-of-keeping-up");
   const count = await page.locator('#writing-archive a[href*="substack.com/p/"]').count();

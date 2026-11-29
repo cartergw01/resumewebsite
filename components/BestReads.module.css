@@ -1,64 +1,108 @@
 /* A broadsheet page in the same cream paper and serif ink as the essay cards,
-   laid down a touch crooked, with a faint centre fold. */
+   laid down a touch crooked. */
 .paper {
   --ink: #1d1812;
   --rule: #1d181240;
+  --pad-x: clamp(1rem, 2.8vw, 2.2rem);
+  --pad-b: clamp(1.3rem, 2.8vw, 2.2rem);
   position: relative;
-  margin: 0 0 clamp(3rem, 7vw, 5rem);
-  padding: clamp(1.25rem, 3.4vw, 2.6rem) clamp(1.1rem, 3.6vw, 3rem) clamp(1.6rem, 3.6vw, 3rem);
+  /* Narrower than the board above it, like a paper laid down in front of it. */
+  max-width: 760px;
+  margin: 0 auto clamp(3rem, 7vw, 5rem);
+  padding: clamp(1.1rem, 2.6vw, 1.9rem) var(--pad-x) var(--pad-b);
   border-radius: 2px;
   background-color: #f1ead9;
-  background-image: linear-gradient(90deg, #0000 49.6%, #00000012 50%, #0000 50.4%), radial-gradient(ellipse at 50% 0%, #ffffff55, transparent 70%);
+  background-image: radial-gradient(ellipse at 50% 0%, #ffffff55, transparent 70%);
   color: var(--ink);
   box-shadow: 0 2px 0 #0000001a, 0 24px 60px #000000a8;
   rotate: -.35deg;
 }
 .mast { padding-bottom: .5rem; border-bottom: 3px double var(--ink); text-align: center; }
-.title { max-width: 20ch; margin: 0 auto; font: 700 clamp(1.7rem, 4.2vw, 3rem)/1.08 Georgia, "Times New Roman", serif; letter-spacing: -.01em; text-wrap: balance; }
+.title { max-width: 22ch; margin: 0 auto; font: 700 clamp(1.4rem, 3vw, 2.15rem)/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.01em; text-wrap: balance; }
 .dateline { margin: .55rem 0 0; padding-top: .45rem; border-top: 1px solid var(--ink); font: 600 .6875rem/1 Georgia, "Times New Roman", serif; letter-spacing: .14em; }
 
 /* The sections bar, like a paper's index across the top. */
-.sections { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.05rem; padding: .45rem 0 .35rem; border-bottom: 1px solid var(--ink); }
-.sections button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #5b4c38; font: 600 .74rem/1 Georgia, "Times New Roman", serif; letter-spacing: .09em; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sections { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .6rem; padding: .45rem 0 .35rem; border-bottom: 1px solid var(--ink); }
+.sections button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #5b4c38; font: 600 .62rem/1 Georgia, "Times New Roman", serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sections button[aria-pressed="true"] { border-bottom-color: #b8412f; color: var(--ink); }
 .sections button:focus { outline: none; }
 
-.section { margin-top: 1.5rem; }
+.section { margin-top: 1.1rem; }
 .section[hidden] { display: none; }
 a.lead, a.story { color: inherit; text-decoration: none; border-radius: 2px; }
 
 /* The lead story, with its quote pulled out beside it. */
-.lead { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 2rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--rule); }
+/* No rule under it: the first year's heading brings its own. */
+.lead { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 1.5rem; padding-bottom: .35rem; }
 .kicker { display: block; margin-bottom: .5rem; color: #b8412f; font: 700 .7rem/1 Georgia, "Times New Roman", serif; letter-spacing: .16em; text-transform: uppercase; }
-.leadTitle { margin: 0; font: 700 clamp(1.6rem, 3.6vw, 2.5rem)/1.05 Georgia, "Times New Roman", serif; text-wrap: balance; }
+.leadTitle { margin: 0; font: 700 clamp(1.3rem, 2.6vw, 1.75rem)/1.1 Georgia, "Times New Roman", serif; text-wrap: balance; }
 .byline { display: block; margin-top: .45rem; color: #5b4c38; font: italic 400 .9rem/1.3 Georgia, "Times New Roman", serif; }
-.pull { display: -webkit-box; align-self: center; margin: 0; padding-left: 1.4rem; overflow: hidden; border-left: 1px solid var(--rule); font: italic 400 clamp(1.02rem, 1.6vw, 1.2rem)/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 8; }
+.pull { display: -webkit-box; align-self: center; margin: 0; padding-left: 1.4rem; overflow: hidden; border-left: 1px solid var(--rule); font: italic 400 clamp(.95rem, 1.3vw, 1.02rem)/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 
-/* The rest of the section in newspaper columns. */
-.columns { margin: 1.4rem 0 0; padding: 0; list-style: none; columns: 3 15rem; column-gap: 2rem; column-rule: 1px solid var(--rule); }
-.columns li { break-inside: avoid; margin-bottom: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--rule); }
-.section:not([data-expanded]) [data-more] { display: none; }
+/* The rest of the section, a heading for each year's round-up, then its stories in columns. */
+/* One line per year: the year sits on it, and the stories under it are spaced, not ruled. */
+.year { margin: 1rem 0 0; padding-top: .6rem; border-top: 1px solid var(--rule); color: #b8412f; font: 700 .7rem/1 Georgia, "Times New Roman", serif; letter-spacing: .16em; }
+.columns { margin: .7rem 0 0; padding: 0; list-style: none; columns: 2 14rem; column-gap: 1.6rem; column-rule: 1px solid var(--rule); }
+.columns li { break-inside: avoid; padding-bottom: 1rem; }
 .story { display: block; }
-.headline { margin: 0; font: 700 1.12rem/1.2 Georgia, "Times New Roman", serif; text-wrap: balance; }
+.headline { margin: 0; font: 700 1rem/1.25 Georgia, "Times New Roman", serif; text-wrap: balance; }
 .story .byline { margin-top: .3rem; font-size: .82rem; font-style: normal; }
-.note { display: -webkit-box; margin: .5rem 0 0; overflow: hidden; color: #3a2f22; font: 400 .9rem/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.note { display: -webkit-box; margin: .4rem 0 0; overflow: hidden; color: #3a2f22; font: 400 .85rem/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 q.note, q.pull { quotes: "“" "”"; }
-.more { display: block; min-height: 44px; margin: .4rem auto 0; padding: 0 1.25rem; border: 1px solid var(--ink); border-radius: 2px; background: none; color: var(--ink); font: 600 .74rem/1 Georgia, "Times New Roman", serif; letter-spacing: .09em; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* The rest of each year, rolled up under it. It opens to its full height, all
+   the years at once, when the section's roll is pressed. */
+.unrolled { overflow: hidden; transition: height 520ms var(--cw-ease); }
+.unrolled .columns { margin-top: 0; }
+/* The roll: rendered in Blender (scripts/blender/parchment_roll.py), the
+   paper wound on a rod with a turned walnut knob at each end, lit from the top
+   of the page and seen from above like the sheet. It comes in three pieces, the
+   two knob ends over a strip of the middle stretched between them, so it fits
+   any width. The knobs stand out past the sheet, which ends halfway down the
+   roll, as if it were wound into it. */
+.roll {
+  /* The render's proportions: each end is 170 by 151px, the paper starting
+     104px in from the knob's tip. */
+  --roll-h: clamp(26px, 6vw, 48px);
+  --roll-end: calc(var(--roll-h) * 170 / 151);
+  --roll-knob: calc(var(--roll-h) * 104 / 151);
+  position: relative;
+  display: block;
+  width: calc(100% + 2 * var(--pad-x) + 2 * var(--roll-knob));
+  height: var(--roll-h);
+  margin: .6rem calc(-1 * var(--pad-x) - var(--roll-knob)) calc(-1 * var(--pad-b) - var(--roll-h) * .55);
+  padding: 0;
+  border: 0;
+  background:
+    url("/blender/parchment-roll-left-41faa14a.webp") left / auto 100% no-repeat,
+    url("/blender/parchment-roll-right-512f23bc.webp") right / auto 100% no-repeat,
+    url("/blender/parchment-roll-middle-f5158079.webp") center / calc(100% - 2 * var(--roll-end) + 8px) 100% no-repeat;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate 240ms var(--cw-ease);
+}
+.roll:focus { outline: none; }
 
 @media (hover: hover) {
   .sections button[aria-pressed="false"]:hover { color: var(--ink); }
   a:hover :is(.leadTitle, .headline) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  .more:hover { background: #1d18120d; }
+  /* The roll gives a little, to show it can be pressed. */
+  .roll:hover { translate: 0 2px; }
 }
 :global(html:not([data-pointer-input])) .paper :is(a, button):focus-visible { outline: 2px solid #b8412f; outline-offset: 3px; }
 
-@media (max-width: 600px) {
-  .paper { rotate: 0deg; background-image: radial-gradient(ellipse at 50% 0%, #ffffff55, transparent 70%); }
-  .title { font-size: clamp(1.35rem, 6.6vw, 1.7rem); }
-  /* The sections scroll sideways rather than stacking up. */
-  .sections { flex-wrap: nowrap; justify-content: flex-start; gap: 1.1rem; margin: 0 -1.1rem; padding-inline: 1.1rem; overflow-x: auto; scrollbar-width: none; }
+/* Too narrow for the sections on one line: they scroll sideways rather than stacking up. */
+@media (max-width: 840px) {
+  .sections { flex-wrap: nowrap; justify-content: flex-start; gap: 1.1rem; margin: 0 -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
   .sections::-webkit-scrollbar { display: none; }
   .sections button { flex: none; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unrolled, .roll { transition: none; }
+}
+@media (max-width: 600px) {
+  .paper { rotate: 0deg; }
+  .title { font-size: clamp(1.25rem, 6vw, 1.5rem); }
   .lead { grid-template-columns: 1fr; }
   .pull { margin-top: 1rem; padding: .9rem 0 0; border-top: 1px solid var(--rule); border-left: 0; }
 }

@@ -34,12 +34,24 @@
   text-align: left;
   cursor: pointer;
   transform: rotate(var(--tilt, 0deg));
+  /* It hangs from its pin, so it turns about the pin. */
+  transform-origin: 50% 0;
   box-shadow: 0 2px 0 #0000001a, 0 10px 22px #0000005c;
   transition: transform 260ms var(--cw-ease), box-shadow 260ms ease;
   -webkit-tap-highlight-color: transparent;
 }
+.cover img { transition: scale 700ms var(--cw-ease); }
 @media (hover: hover) and (pointer: fine) {
-  .card:hover { transform: rotate(0deg) translateY(-6px) scale(1.04); box-shadow: 0 18px 40px #000000a0; }
+  /* Pointing at a card lifts it off the cork: it swings on its pin and settles
+     straight, and its photo leans in a little. */
+  .card:hover { transform: rotate(0deg) translateY(-6px) scale(1.03); box-shadow: 0 18px 40px #000000a0; animation: sway 900ms ease-out; }
+  .card:hover .cover img { scale: 1.06; }
+}
+@keyframes sway {
+  28% { rotate: 2.6deg; }
+  52% { rotate: -1.5deg; }
+  74% { rotate: .6deg; }
+  100% { rotate: 0deg; }
 }
 .card:active { transform: rotate(0deg) scale(.98); }
 :global(html:not([data-pointer-input])) .card:focus-visible { outline: 2px solid #fff1cd; outline-offset: 4px; transform: rotate(0deg) translateY(-4px); }
@@ -225,8 +237,8 @@
   .dialog .read { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, .sheet, .dialog::backdrop { transition: none; }
-  .leaf[data-turn] { animation: none; }
+  .card, .sheet, .dialog::backdrop, .cover img { transition: none; }
+  .leaf[data-turn], .card:hover { animation: none; }
 }
 
 /* Tweets are short notes, so they're a pad of sticky notes pinned under the
