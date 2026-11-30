@@ -101,6 +101,11 @@ export default function GalaxyBackground({ page = false, playbackRate = 1 }: { p
       document.removeEventListener("visibilitychange", sync);
       video.removeEventListener("webkitbeginfullscreen", leaveFullscreen);
       video.pause();
+      // Let go of the decoder too, or it lingers until the element is
+      // collected, holding memory the next page needs. A re-run of this
+      // effect loads the loop again.
+      video.removeAttribute("src");
+      video.load();
     };
   }, [page, playbackRate]);
 

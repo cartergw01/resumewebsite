@@ -370,6 +370,11 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       if (gl) {
         textures.forEach(texture => gl!.deleteTexture(texture));
         gl.deleteBuffer(buffer); gl.deleteProgram(program);
+        // Gone with the page, hand its context back now, not whenever it is
+        // collected: the next page needs the memory to draw. A re-run of this
+        // effect keeps the same canvas, which stays on the page.
+        const context = gl;
+        setTimeout(() => { if (!canvas.isConnected) context.getExtension("WEBGL_lose_context")?.loseContext(); });
       }
     };
   }, [depthSrc, focus, room, masks]);

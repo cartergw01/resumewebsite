@@ -1,4 +1,4 @@
-import { AgXToneMapping, Box3, Color, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import { AgXToneMapping, Box3, Color, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Texture, Vector3, WebGLRenderer, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { islandMeshopt } from "./meshopt";
 import { createTraffic, type Traffic } from "./island-traffic";
@@ -153,8 +153,25 @@ export async function createFlightWorld(canvas: HTMLCanvasElement, islands: Flig
     clear() { renderer.clear(); },
     dispose() {
       for (const { traffic } of drives) traffic.dispose();
-      scene.traverse(object => { if (object instanceof Mesh) { object.geometry.dispose(); (object.material as MeshBasicMaterial).dispose(); } });
+      // The islands' textures too: a material lets go of its own program, not
+      // of the images it draws, and those are most of what the flight holds.
+      const textures = new Set<Texture>();
+      scene.traverse(object => {
+        if (!(object instanceof Mesh)) return;
+        object.geometry.dispose();
+        for (const material of ([] as Material[]).concat(object.material)) {
+          for (const value of Object.values(material)) if (value instanceof Texture) textures.add(value);
+          material.dispose();
+        }
+      });
+      textures.forEach(texture => { texture.dispose(); if (typeof ImageBitmap !== "undefined" && texture.image instanceof ImageBitmap) texture.image.close(); });
       renderer.dispose();
+      // Leaving the islands, hand the GPU back at once rather than whenever
+      // the canvas is collected: on a phone the next page needs that memory to
+      // draw, and without it the screen went black on the first scroll. Only
+      // once the canvas has gone with the page; while it's still there, a new
+      // flight world may draw into it.
+      setTimeout(() => { if (!canvas.isConnected) renderer.forceContextLoss(); });
     },
   };
 }
