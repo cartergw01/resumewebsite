@@ -18,7 +18,7 @@ test("hovering keeps the cursor attached without repainting the effects canvas",
   });
 
   // The islands (homepage) at the Work stop, then each destination page.
-  for (const route of ["/#work", "/work", "/writing", "/projects"]) {
+  for (const route of ["/#work", "/work", "/projects"]) {
     const islands = route.startsWith("/#");
     await page.goto(route);
     await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);

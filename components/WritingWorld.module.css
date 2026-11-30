@@ -1,4 +1,8 @@
 .page.page { background: #030611; isolation: isolate; }
+/* The newspaper's roll stands out past the paper; on a tablet its knobs reach
+   past the screen, which mustn't let the page slide sideways. Clip, not
+   hidden, so nothing inside becomes a scroller. */
+.page.page { overflow-x: clip; }
 .page.page::before, .page.page::after { content: none; }
 /* The same sky as the other worlds, kept quiet behind the archive. */
 .page > [data-galaxy-background] { opacity: .13; }

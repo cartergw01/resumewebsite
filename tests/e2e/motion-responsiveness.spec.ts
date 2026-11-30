@@ -41,7 +41,7 @@ test("navigation keeps the camera on the current scroll frame and accepts a new 
 
 test("downward pointer movement does not flip the rocket from side to side", async ({ page, isMobile }) => {
   test.skip(isMobile, "Requires a fine pointer.");
-  await page.goto("/writing");
+  await page.goto("/projects");
   await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
   const angles = await page.evaluate(async () => {
     const samples: number[] = [];
@@ -65,7 +65,7 @@ test("downward pointer movement does not flip the rocket from side to side", asy
 test("a tablet can switch between trackpad and touch without a stranded cursor", async ({ page, isMobile }) => {
   test.skip(isMobile, "The desktop engine supplies fine-pointer capability for mixed input.");
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/writing");
+  await page.goto("/projects");
   await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
   await page.mouse.move(350, 200);
   await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");

@@ -266,6 +266,10 @@ function isOpaqueWorldOrbClick(link: HTMLAnchorElement, clientX: number, clientY
 // Undoes the browser's popover box (see liftAboveDialogs); no effect otherwise.
 const POPOVER_RESET = { margin: 0, padding: 0, border: 0, background: "none", overflow: "visible" } as const;
 
+// Pages read with the ordinary pointer and ordinary links: no rocket follows
+// the pointer, and clicking a link there doesn't launch one.
+const plainCursorPage = (pathname: string) => pathname === "/writing" || pathname.startsWith("/writing/");
+
 export function RocketCursor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const posRef    = useRef<HTMLDivElement>(null);   // position — updated in pointer events (zero lag)
@@ -275,6 +279,7 @@ export function RocketCursor() {
   const committedPathRef = useRef(pathname);
   const routerRef = useRef(router);
   const routeCommitHandlerRef = useRef<((pathname: string) => void) | null>(null);
+  const syncCursorRef = useRef<(() => void) | null>(null);
   routerRef.current = router;
 
   // `usePathname` updates only after Next has committed the destination route.
@@ -282,6 +287,9 @@ export function RocketCursor() {
   // arrival begin on the destination rather than racing `router.push`.
   useEffect(() => {
     committedPathRef.current = pathname;
+    // Settle the cursor for the new page first, so an arrival onto a page
+    // without the rocket doesn't warp one in.
+    syncCursorRef.current?.();
     routeCommitHandlerRef.current?.(pathname);
   }, [pathname]);
 
@@ -339,7 +347,8 @@ export function RocketCursor() {
 
     const syncCursorCapability = () => {
       const wasCursorEnabled = cursorEnabled;
-      cursorEnabled = !prefersReduced && cursorQuery.matches && activePointerType !== "touch";
+      cursorEnabled = !prefersReduced && cursorQuery.matches && activePointerType !== "touch"
+        && !plainCursorPage(committedPathRef.current);
       document.body.classList.toggle("rocket-cursor-active", cursorEnabled);
       if (!cursorEnabled && transitionPhase !== "launching") {
         rocket.style.opacity = "0";
@@ -350,6 +359,7 @@ export function RocketCursor() {
     };
 
     syncCursorCapability();
+    syncCursorRef.current = syncCursorCapability;
 
     // Size the canvas backing store to its actual *rendered* CSS box times
     // devicePixelRatio, then scale the context so all drawing happens in CSS
@@ -909,6 +919,8 @@ export function RocketCursor() {
       }
       if (prefersReduced) return;
       if (isModifiedNavigationClick(e)) return;
+      // A plain page's links are ordinary links.
+      if (plainCursorPage(committedPathRef.current)) return;
 
       const link = anchorFromEventTarget(e);
       if (!link) return;
@@ -1482,6 +1494,7 @@ export function RocketCursor() {
       if (routeCommitHandlerRef.current === onRouteCommit) {
         routeCommitHandlerRef.current = null;
       }
+      if (syncCursorRef.current === syncCursorCapability) syncCursorRef.current = null;
     };
   }, []);
 

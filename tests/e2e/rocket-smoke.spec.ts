@@ -16,10 +16,10 @@ type RocketTestWindow = Window & {
   }>;
 };
 
-const siteRoutes = ["/", "/work", "/writing", "/projects"] as const;
+// Writing keeps the ordinary pointer (see the plain-page test below).
+const siteRoutes = ["/", "/work", "/projects"] as const;
 
 const outboundPages = [
-  { label: "Writing", route: "/writing", listingSelector: ".archive-row", listView: "Read as a list" },
   { label: "Projects", route: "/projects", listingSelector: ".project-row" },
 ] as const;
 
@@ -259,8 +259,8 @@ test("desktop rocket launches during internal nav and lands cleanly", async ({ p
   const guard = consoleGuard();
   guard.attach(page);
 
-  await page.goto("/writing");
-  await expect(page.getByRole("heading", { name: "Writing", exact: true })).toBeVisible();
+  await page.goto("/projects");
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
 
   await page.mouse.move(640, 360);
   await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
@@ -299,6 +299,34 @@ test("desktop rocket launches during internal nav and lands cleanly", async ({ p
   await expect(page.getByTestId("rocket-effects-canvas")).toHaveAttribute("data-animation-state", "idle", { timeout: 5_000 });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expectNoHorizontalOverflow(page);
+  guard.expectClean();
+});
+
+test("Writing keeps the ordinary pointer, and its links don't launch the rocket", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Desktop cursor mode is covered by the desktop project.");
+
+  const guard = consoleGuard();
+  guard.attach(page);
+  await page.goto("/writing");
+  await expect(page.getByRole("heading", { name: "Writing", exact: true })).toBeVisible();
+  await page.mouse.move(640, 360);
+  await page.waitForTimeout(300);
+  await expect(page.locator("body")).not.toHaveClass(/rocket-cursor-active/);
+  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "0");
+  expect(await page.locator("main").evaluate(element => getComputedStyle(element).cursor)).not.toBe("none");
+
+  // Clicking the page or a link launches nothing; the link just goes.
+  await page.mouse.click(640, 360);
+  await startTransitionProbe(page);
+  await page.getByLabel("Primary navigation").getByRole("link", { name: "Work" }).click();
+  await expect(page).toHaveURL("/work");
+  const phases = await page.evaluate(() => ((window as RocketTestWindow).__rocketTransitions ?? []).map(event => event.phase));
+  expect(phases.filter(phase => phase !== "idle")).toEqual([]);
+
+  // The rocket is back on the next page.
+  await page.mouse.move(600, 400);
+  await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
+  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
   guard.expectClean();
 });
 
@@ -347,12 +375,12 @@ test("rapid repeat navigation cannot bypass or replace the active launch", async
 
   const guard = consoleGuard();
   guard.attach(page);
-  await page.goto("/writing");
+  await page.goto("/projects");
   await startTransitionProbe(page);
 
   const nav = page.getByLabel("Primary navigation");
   const workBox = await nav.getByRole("link", { name: "Work" }).boundingBox();
-  const projectsBox = await nav.getByRole("link", { name: "Projects" }).boundingBox();
+  const projectsBox = await nav.getByRole("link", { name: "Writing" }).boundingBox();
   expect(workBox).not.toBeNull();
   expect(projectsBox).not.toBeNull();
 
@@ -365,7 +393,7 @@ test("rapid repeat navigation cannot bypass or replace the active launch", async
   await expect(page).toHaveURL("/work");
   await expectReadableLaunch(page, { minMs: 230, maxMs: 650 });
   await expect(page).toHaveURL("/work", { timeout: 15_000 });
-  await expect(page).not.toHaveURL("/projects");
+  await expect(page).not.toHaveURL("/writing");
 
   const launchCount = await page.evaluate(() => (
     ((window as RocketTestWindow).__rocketTransitions ?? [])
@@ -381,7 +409,7 @@ test("a blocked main thread resumes the launch instead of stranding navigation",
 
   const guard = consoleGuard();
   guard.attach(page);
-  await page.goto("/writing");
+  await page.goto("/projects");
   await startTransitionProbe(page);
 
   const workLink = page.getByLabel("Primary navigation").getByRole("link", { name: "Work" });
@@ -418,7 +446,7 @@ test("desktop launch behavior is shared across every internal route", async ({ p
 
   for (const transition of [
     { from: "/work", link: "Writing", to: "/writing" },
-    { from: "/writing", link: "Projects", to: "/projects" },
+    { from: "/work", link: "Projects", to: "/projects" },
     { from: "/projects", link: "Home", to: "/" },
   ]) {
     await page.goto(transition.from);
@@ -442,8 +470,8 @@ test("mobile tap mode launches without a persistent cursor", async ({ page }, te
   const guard = consoleGuard();
   guard.attach(page);
 
-  await page.goto("/writing");
-  await expect(page.getByRole("heading", { name: "Writing", exact: true })).toBeVisible();
+  await page.goto("/projects");
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await expect(page.locator("body")).not.toHaveClass(/rocket-cursor-active/);
   await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "0");
 
@@ -472,15 +500,15 @@ test("mobile repeat taps cannot bypass the active launch", async ({ page }, test
 
   const guard = consoleGuard();
   guard.attach(page);
-  await page.goto("/writing");
+  await page.goto("/projects");
 
   const nav = page.getByLabel("Primary navigation");
   await nav.getByRole("link", { name: "Work" }).tap();
   await page.waitForTimeout(45);
-  await nav.getByRole("link", { name: "Projects" }).tap();
+  await nav.getByRole("link", { name: "Writing" }).tap();
 
   await expect(page).toHaveURL("/work", { timeout: 15_000 });
-  await expect(page).not.toHaveURL("/projects");
+  await expect(page).not.toHaveURL("/writing");
   await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "0");
   guard.expectClean();
 });

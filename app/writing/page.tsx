@@ -24,7 +24,7 @@ const essayEntries = ownEssays;
 
 export default function WritingPage() {
   return (
-    <div className={`cosmic-subpage subpage-writing subpage-topic topic-page ${styles.page}`} data-rocket-launch-zone data-island-page>
+    <div className={`cosmic-subpage subpage-writing subpage-topic topic-page ${styles.page}`} data-island-page>
       <script
         {...jsonLdScript([
           webPageJsonLd("writing", "CollectionPage"),
