@@ -82,6 +82,9 @@ q.note, q.pull { quotes: "“" "”"; }
   transition: translate 240ms var(--cw-ease);
 }
 .roll:focus { outline: none; }
+/* Pressed, it gives a little; pulled, it follows the finger (BestReadsRoll). */
+.roll:active { translate: 0 2px; }
+.roll[data-pulling] { transition: none; cursor: grabbing; }
 
 @media (hover: hover) {
   .sections button[aria-pressed="false"]:hover { color: var(--ink); }

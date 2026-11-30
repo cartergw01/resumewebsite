@@ -78,6 +78,34 @@ test("a long section's other stories are rolled up until the roll is pressed, ea
   expect(Math.abs((await roll.boundingBox())!.y - before)).toBeLessThan(4);
 });
 
+test("pulling the roll down unrolls it; a short tug doesn't", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Touch pulls are checked on the iOS Simulator; this drives a mouse.");
+  await page.goto("/writing");
+  const paper = newspaper(page);
+  const { topic, picks } = sections.find(section => section.topic === "General")!;
+  await paper.getByRole("button", { name: topic, exact: true }).click();
+  const links = paper.getByRole("article", { name: topic }).getByRole("link");
+  const roll = paper.getByRole("button", { name: `Unroll the rest of ${topic}` });
+  await roll.scrollIntoViewIfNeeded();
+  const pull = async (by: number) => {
+    const box = (await roll.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= 6; step++) await page.mouse.move(x, y + by * step / 6);
+    await page.mouse.up();
+  };
+  // A tug short of the mark springs back, and isn't taken for a tap.
+  await pull(12);
+  await page.waitForTimeout(300);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+  await expect(links).toHaveCount(showing(picks));
+  // A real pull unrolls it.
+  await pull(80);
+  await expect(paper.getByRole("button", { name: `Roll up the rest of ${topic}` })).toHaveAttribute("aria-expanded", "true");
+  await expect(links).toHaveCount(picks.length);
+});
+
 test("the roll unrolls from the keyboard too", async ({ page }) => {
   await page.goto("/writing");
   const paper = newspaper(page);
