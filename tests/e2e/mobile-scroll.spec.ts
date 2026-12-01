@@ -111,7 +111,7 @@ test("swipes follow the finger, spring back when short and slow, and advance on 
   // The page itself never scrolls natively under a swipe; the camera follows the finger.
   await expect(page.locator("html")).toHaveAttribute("data-island-swipe", "true");
   // A short, slow drag returns to the island it started on.
-  await session.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -45, speed: 120, preventFling: true, gestureSourceType: "touch" });
+  await session.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -30, speed: 120, preventFling: true, gestureSourceType: "touch" });
   await expect(stage).toHaveAttribute("data-travelling", "false");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "writing");
   await expect(page.locator("#writing [data-scene-copy]")).toHaveCSS("opacity", "1");
@@ -125,7 +125,7 @@ test("swipes follow the finger, spring back when short and slow, and advance on 
     return true;
   });
   expect(landed).toBe(true);
-  await session.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -45, speed: 1600, preventFling: false, gestureSourceType: "touch" });
+  await session.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -30, speed: 1600, preventFling: false, gestureSourceType: "touch" });
   const released = await page.evaluate(() => performance.now());
   const arrived = await page.evaluate(() => (window as unknown as { __landed: Promise<number> }).__landed);
   expect(arrived - released).toBeLessThan(500);
