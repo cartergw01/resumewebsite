@@ -537,10 +537,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       const from = clamp((window.scrollY - start) / travel);
       const to = stopProgress(index);
       const distance = Math.abs(to - from) * duration;
-      // Touch controls answer immediately and land in a sixth to a quarter of
+      // Touch controls answer immediately and land in a fifth to a third of
       // a second. Desktop keeps the longer flight; neither queues destinations.
-      const length = touchScroll.matches ? Math.min(270, 160 + distance * 55)
-        : Math.min(650, 320 + distance * 130);
+      const length = touchScroll.matches ? Math.min(340, 200 + distance * 70)
+        : Math.min(900, 450 + distance * 180);
       const began = performance.now();
       stage.dataset.navigating = "true";
       const step = (now: number) => {
@@ -880,11 +880,11 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       schedule();
     };
     // Half a screen of drag carries the camera one island, under the thumb
-    // the whole way. Letting go after an eighth of the way (or any quick flick)
-    // finishes the hop in a fifth of a second; less springs back. One island
+    // the whole way. Letting go after a tenth of the way (or any quick flick)
+    // finishes the hop in a quarter second; less springs back. One island
     // per swipe. A swipe that interrupts a glide counts from where it was
     // headed, so quick repeated swipes keep going.
-    const SWIPE_SPAN = .5, SWIPE_SLOP = 6, SWIPE_COMMIT = .12, SWIPE_FLING = .25;
+    const SWIPE_SPAN = .5, SWIPE_SLOP = 6, SWIPE_COMMIT = .1, SWIPE_FLING = .25;
     let swipe: { x: number; y: number; from: number; origin: number; chain: boolean; claimed: boolean; moved: boolean; pull: number; trail: [number, number][] } | null = null;
     const onTouchMove = (event: TouchEvent) => {
       if (!swipe) return;
