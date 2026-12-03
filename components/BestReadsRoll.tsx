@@ -213,11 +213,12 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
       });
       handle.dataset.hint = "";
     };
+    // Clear of the phone's tab bar, but reachable with the paper last on a tall screen.
     let soon = 0;
     const seen = new IntersectionObserver(([entry]) => {
       clearTimeout(soon);
       if (entry.isIntersecting) soon = window.setTimeout(hint, 350);
-    }, { rootMargin: "0px 0px -20% 0px", threshold: .5 });
+    }, { rootMargin: "0px 0px -120px 0px", threshold: .5 });
     seen.observe(handle);
 
     // A resize, late fonts, or the section showing.

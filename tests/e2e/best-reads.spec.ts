@@ -22,8 +22,10 @@ test("the newspaper opens on its first section, with every section named in the 
 });
 
 const general = sections.find(section => section.topic === "General")!;
-async function openGeneral(page: Page) {
+async function openGeneral(page: Page, room = false) {
   await page.goto("/writing");
+  // The paper is last on the page, so the roll sits low on the screen. Room below lets a test drag it clear of the edge, where the page moves along too.
+  if (room) await page.locator("main").evaluate(node => { node.style.paddingBottom = "100vh"; });
   const paper = newspaper(page);
   await paper.getByRole("button", { name: general.topic, exact: true }).click();
   const article = paper.getByRole("article", { name: general.topic });
@@ -119,7 +121,7 @@ test("a tap unrolls the paper down the page, and rolling it up keeps the roll in
 
 test("dragging the roll with a mouse brings the paper out under it, both ways", async ({ page, isMobile }) => {
   test.skip(isMobile, "The touch drag is covered separately.");
-  const { roll, centre, height, links } = await openGeneral(page);
+  const { roll, centre, height, links } = await openGeneral(page, true);
   const start = await centre(), closed = await height(), shown = await links.count();
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -160,7 +162,7 @@ test("holding the roll near the bottom of the screen keeps unrolling", async ({ 
 
 test("a finger drags the roll, and a quick swipe up over it still scrolls the page", async ({ page, context, browserName, isMobile }) => {
   test.skip(!isMobile || browserName !== "chromium", "Real touches need mobile Chromium.");
-  const { centre, height, roll } = await openGeneral(page);
+  const { centre, height, roll } = await openGeneral(page, true);
   const session = await context.newCDPSession(page);
   const send = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) => session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   const drag = async (from: { x: number; y: number }, by: number, hold = 0) => {
@@ -192,8 +194,25 @@ test("a finger drags the roll, and a quick swipe up over it still scrolls the pa
   expect(await height()).toBe(left);
 });
 
-test("the subscribe box sits in the middle of the page", async ({ page }) => {
+test("at the foot of the page a finger can still pull the roll, and the page follows", async ({ page, context, browserName, isMobile }) => {
+  test.skip(!isMobile || browserName !== "chromium", "Real touches need mobile Chromium.");
+  const { centre, height } = await openGeneral(page);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  const session = await context.newCDPSession(page);
+  const start = await centre(), closed = await height(), end = start.y + 150;
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  for (let step = 1; step <= 10; step++) { await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y: start.y + 15 * step }] }); await page.waitForTimeout(16); }
+  // Held there, more and more paper comes out with the roll still under the finger.
+  await expect.poll(height).toBeGreaterThan(closed + 350);
+  expect(Math.abs((await centre()).y - end)).toBeLessThan(30);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+});
+
+test("the subscribe box sits in the middle of the page, between the board and the favorite reads", async ({ page }) => {
   await page.goto("/writing");
+  const top = (selector: string) => page.locator(selector).evaluate(node => node.getBoundingClientRect().top);
+  expect(await top(".fa-card")).toBeGreaterThan(await top('[class*="WritingViews_frame"]'));
+  expect(await top(".fa-card")).toBeLessThan(await top('[class*="BestReads_paper"]'));
   const [left, right] = await page.locator(".fa-card").evaluate(node => { const box = node.getBoundingClientRect(); return [box.left, document.documentElement.clientWidth - box.right]; });
   expect(Math.abs(left - right)).toBeLessThan(1.5);
 });

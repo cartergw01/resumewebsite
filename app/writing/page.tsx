@@ -50,9 +50,10 @@ export default function WritingPage() {
           }
         />
 
+        <SubstackSubscribe />
+
         <BestReads />
 
-        <SubstackSubscribe />
         <MobileContact />
       </main>
     </div>
