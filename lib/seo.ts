@@ -35,7 +35,7 @@ export const routes = {
       "Carter Ko Wang",
       "venture associate",
       "886 Studios",
-      "ikigai Launchpad",
+      "886 Launchpad",
       "Taipei startups",
       "startup investing",
       "technology essays",

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Everyone who wants to understand Carter Wang quickly, weighted equally: founders (including those applying to 886 Studios / ikigai Launchpad), investors and venture recruiters, collaborators, readers, and friends. They arrive from social links, a Substack essay, or a direct share, usually on a phone, and want a fast, truthful read on who Carter is and what he does.
+Everyone who wants to understand Carter Wang quickly, weighted equally: founders (including those applying to 886 Studios / 886 Launchpad), investors and venture recruiters, collaborators, readers, and friends. They arrive from social links, a Substack essay, or a direct share, usually on a phone, and want a fast, truthful read on who Carter is and what he does.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ A personal site built as an environment rather than a template: Carter's name in
 
 ## Content truths
 
-- Current role: Associate at 886 Studios in Taipei (October 2024 to present), after being a Venture Fellow there (June to September 2024). 886 Studios was founded by the founders of Twitch and Guitar Hero and runs the ikigai Launchpad accelerator.
+- Current role: Associate at 886 Studios in Taipei (October 2024 to present), after being a Venture Fellow there (June to September 2024). 886 Studios was founded by the founders of Twitch and Guitar Hero and runs the 886 Launchpad accelerator.
 - The numbers at 886 are real and may be featured: 350+ startups screened, 100+ run through diligence, 15+ batch teams supported.
 - Earlier: Contrary Research (Research Fellow, with published profiles), Slug Fund Investment Group, and Korobra Capital (ongoing since 2020).
 - Copy on content/portfolio.ts is Carter's own. Keep it as written; restructure freely. The short headings for the 886 contributions may be rewritten.

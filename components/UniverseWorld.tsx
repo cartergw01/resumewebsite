@@ -14,7 +14,7 @@ const worlds: World[] = [
   {
     id: "work",
     title: "Work",
-    copy: <p>associate at <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>, working on <a href="https://withikigai.com" target="_blank" rel="noopener noreferrer">ikigai Launchpad</a> in Taipei.</p>,
+    copy: <p>associate at <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>, working on <a href="https://www.886studios.com/launchpad" target="_blank" rel="noopener noreferrer">886 Launchpad</a> in Taipei.</p>,
     href: "/work",
   },
   {

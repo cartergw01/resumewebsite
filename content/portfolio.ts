@@ -28,7 +28,7 @@ export const workRoles = [
       "Working alongside the founders of Twitch and Guitar Hero to build an accelerator that backs early-stage startups and brings a slice of Silicon Valley to Asia.",
     bullets: [
       "Screened and interviewed 350+ startups for the accelerator pipeline.",
-      "Helped select and support 15+ ikigai Launchpad teams through workshops, office hours, investor matching, and Demo Day.",
+      "Helped select and support 15+ 886 Launchpad teams through workshops, office hours, investor matching, and Demo Day.",
       "Lead Launch Station, newsletters, events, website updates, and founder communications.",
     ],
   },
@@ -96,7 +96,7 @@ export const workPageExperience = [
     dates: "October 2024 - Present",
     details: [
       "Lead deal sourcing for a new accelerator. Screen and interview 350+ early-stage startups, own the full application pipeline from inbound through review, run diligence on 100+ startups, design and manage the admissions process, and contribute to final selection decisions.",
-      "Serve on the core team that launched ikigai Launchpad in Taiwan, helping shape the selection rubric and supporting 15+ batch teams through workshops, office hours, investor matching, partnerships, and corporate perks.",
+      "Serve on the core team that launched 886 Launchpad in Taiwan, helping shape the selection rubric and supporting 15+ batch teams through workshops, office hours, investor matching, partnerships, and corporate perks.",
       "Spearhead Launch Station, a community-building program for founders, and manage newsletters, socials, website updates, events, and Demo Day planning.",
     ],
   },
@@ -362,7 +362,7 @@ export const projects = [
     image: timerImage.src,
     mobilePreview: { scale: 1.08, position: "50% 50%" },
     imagePosition: "50% 50%",
-    description: "A beautiful & sleek countdown timer for events that I host for ikigai Launchpad",
+    description: "A beautiful & sleek countdown timer for events that I host for 886 Launchpad",
   },
   {
     title: "Night night, Ko",
