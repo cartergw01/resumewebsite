@@ -23,6 +23,10 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   overflow: visible;
   overscroll-behavior: contain;
+  /* Tapping quickly turns pages; it doesn't zoom. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
 }
 .dialog::backdrop { background: #030611ad; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .dismiss { position: relative; z-index: 2; display: flex; justify-content: flex-end; gap: 4px; margin: 0 var(--arrow-space) 8px; }
@@ -59,7 +63,7 @@
 .xLink { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; color: var(--post-text); border-radius: 50%; text-decoration: none; }
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--post-line) transparent; }
 .post { padding: 0 16px; animation: arrive 140ms ease-out; }
-.text { font-size: 17px; line-height: 24px; letter-spacing: normal; }
+.text { cursor: text; font-size: 17px; line-height: 24px; letter-spacing: normal; }
 .text p { margin: 0 0 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .text p:last-child { margin-bottom: 0; }
 .source { margin-top: 16px; padding-bottom: 16px; color: var(--post-muted); font-size: 15px; line-height: 20px; }

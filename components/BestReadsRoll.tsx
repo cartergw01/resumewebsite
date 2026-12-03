@@ -1,176 +1,225 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./BestReads.module.css";
 
-const UNROLL_MS = 520;
-// How far the roll has to be pulled down before letting go unrolls it.
-const PULL = 28;
-// Whether the section's roll is unrolled, for the rolled-up parts under each year.
-const RollContext = createContext(false);
+// How much of a section lies open above the roll to start with, in px.
+const SHOWN = 400;
+// A finger held this long on the roll has hold of it, whichever way it moves next.
+const HOLD_MS = 180;
+// How close to the top or bottom of the screen a drag starts moving the page along too.
+const EDGE = 130;
+const EDGE_SPEED = 1; // px/ms, right at the edge
+const GLIDE_MS = 325; // how quickly a thrown roll slows down
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// The roll gives under a pull, less the further it goes, up to this far.
-const give = (pull: number) => 44 * (1 - Math.exp(-pull / 70));
-
-// The rest of a section, rolled up like a parchment at the foot of the paper.
-// A tap of the roll unrolls it, and so does pulling it down (by finger or
-// mouse): each year's other stories open under that year's own heading, all
-// together. The roll stays where it is on screen both ways, the paper coming
-// out of it and winding back into it above, so what the reader is looking at
-// doesn't jump (most of the new stories open above them).
+// The rest of a section, wound up like a scroll at the foot of the paper. Hold
+// the roll and drag: it stays under the finger (or mouse) and the paper comes
+// out above it, line by line, then stays wherever it is let go. Dragging back up
+// winds it in again. Held near the edge of the screen, the page moves along so
+// one drag can go on. A tap unrolls the whole section, or rolls it all back up.
+//
+// The height is set directly, not through React, so it keeps up with the drag.
+// `open` only says whether the whole section is out.
 export default function BestReadsRoll({ topic, children }: { topic: string; children: ReactNode }) {
   const id = useId();
   const roll = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const toggle = useRef<() => void>(() => {});
   const [open, setOpen] = useState(false);
-  const state = useRef({ open, pulled: false });
-  state.current.open = open;
 
-  const toggle = () => {
-    if (sheet.current) holdInPlace(sheet.current);
-    setOpen(!state.current.open);
-  };
-
-  // A pull down unrolls it. Only a pull that starts downwards is the roll's:
-  // any other swipe across it scrolls the page as usual, and once unrolled the
-  // roll is only tapped to roll it back up.
   useEffect(() => {
-    const element = roll.current;
-    if (!element) return;
-    let startX = 0, startY = 0, pull = 0;
-    let pulling: boolean | null = null;
-    const begin = (x: number, y: number) => { startX = x; startY = y; pull = 0; pulling = null; };
-    const follow = (x: number, y: number) => {
-      const dx = x - startX, dy = y - startY;
-      if (pulling === null) {
-        pulling = !state.current.open && dy > 0 && dy >= Math.abs(dx);
-        if (pulling) element.dataset.pulling = "";
-      }
-      if (!pulling) return false;
-      pull = Math.max(0, dy);
-      element.style.translate = `0 ${give(pull).toFixed(1)}px`;
-      return true;
+    const handle = roll.current, paper = sheet.current, inner = content.current;
+    if (!handle || !paper || !inner) return;
+    const root = document.documentElement;
+    let height = SHOWN;
+    let whole = false;
+    let frame = 0;
+    let dragged = false;
+
+    const full = () => inner.offsetHeight;
+    const least = () => Math.min(SHOWN, full());
+    const set = (next: number) => {
+      height = Math.max(least(), Math.min(full(), next));
+      paper.style.height = `${height}px`;
     };
-    const finish = () => {
-      const was = pulling;
-      pulling = null;
-      if (was === null) return;
-      // A drag, either way, is never also a click.
-      state.current.pulled = true;
-      setTimeout(() => { state.current.pulled = false; }, 400);
-      if (!was) return;
-      delete element.dataset.pulling;
-      element.style.translate = "";
-      if (pull >= PULL) toggle();
+    // Stories still wound up can't be tabbed to or read out.
+    const settle = () => {
+      if (!full()) return; // This section isn't showing.
+      set(whole ? full() : height);
+      whole = height >= full() - 1;
+      setOpen(whole);
+      const top = inner.getBoundingClientRect().top;
+      for (const part of inner.querySelectorAll<HTMLElement>("section, li")) {
+        const hidden = !whole && part.getBoundingClientRect().top - top >= height - 8;
+        part.inert = hidden;
+        if (hidden) part.setAttribute("aria-hidden", "true"); else part.removeAttribute("aria-hidden");
+      }
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      root.style.overflowAnchor = "";
+    };
+    // The browser's own scroll anchoring is off while the paper moves, so the two don't both correct for it.
+    const run = (step: (now: number, elapsed: number) => boolean) => {
+      stop();
+      root.style.overflowAnchor = "none";
+      let last = performance.now();
+      const tick = (now: number) => {
+        const elapsed = Math.max(0, Math.min(40, now - last));
+        last = now;
+        if (step(now, elapsed)) frame = requestAnimationFrame(tick);
+        else { stop(); settle(); }
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    // Instant: the site scrolls smoothly, which would always trail the roll.
+    const scrollPage = (by: number) => window.scrollBy({ top: by, behavior: "instant" });
+
+    // Unrolling goes down the page from where the roll was. Rolling up keeps the roll
+    // where it is on screen, so the reader isn't left far below the paper.
+    toggle.current = () => {
+      const from = height, to = whole ? least() : full(), up = to < from;
+      const place = handle.getBoundingClientRect().top;
+      const keep = () => { if (up) scrollPage(handle.getBoundingClientRect().top - place); };
+      whole = !up;
+      setOpen(whole);
+      if (reducedMotion()) { set(to); keep(); settle(); return; }
+      const started = performance.now(), lasts = Math.min(1400, 450 + Math.abs(to - from) * .25);
+      run(now => {
+        const part = Math.max(0, Math.min(1, (now - started) / lasts));
+        set(from + (to - from) * (1 - (1 - part) ** 3));
+        keep();
+        return part < 1;
+      });
     };
 
-    // Touch: Safari decides on the first move whether a touch scrolls, so the
-    // roll claims the touch there or not at all.
-    let touch: number | null = null;
+    // One drag, by finger or mouse. The roll's place is worked out from where the
+    // pointer and the page are now, so it is always exactly under the finger.
+    let drag: { start: number; y: number; offset: number; speed: number; lastY: number; time: number } | null = null;
+    const grab = (startY: number) => {
+      stop();
+      drag = { start: startY, y: startY, offset: height - startY - scrollY, speed: 0, lastY: startY, time: performance.now() };
+      whole = false;
+      handle.dataset.pulling = "";
+      run((_, elapsed) => {
+        if (!drag) return false;
+        const low = drag.y - (innerHeight - EDGE), high = EDGE - drag.y;
+        const push = low > 0 && drag.y > drag.start ? Math.min(1, low / EDGE) : high > 0 && drag.y < drag.start ? -Math.min(1, high / EDGE) : 0;
+        // Only while there is paper left to move that way.
+        if (push > 0 ? height < full() : push < 0 && height > least()) scrollPage(push * EDGE_SPEED * elapsed);
+        set(drag.y + scrollY + drag.offset);
+        return true;
+      });
+    };
+    const moveTo = (y: number) => {
+      if (!drag) return;
+      const now = performance.now(), elapsed = now - drag.time;
+      if (elapsed > 0) drag.speed = drag.speed * .3 + (y - drag.lastY) / elapsed * .7;
+      drag.y = drag.lastY = y;
+      drag.time = now;
+    };
+    const letGo = (thrown: boolean) => {
+      if (!drag) return;
+      set(drag.y + scrollY + drag.offset);
+      let speed = thrown && performance.now() - drag.time < 80 ? drag.speed : 0;
+      drag = null;
+      stop();
+      delete handle.dataset.pulling;
+      // A drag is never also a click.
+      dragged = true;
+      setTimeout(() => { dragged = false; }, 60);
+      if (Math.abs(speed) < .25 || reducedMotion()) { settle(); return; }
+      // Thrown, it rolls on a little by itself.
+      run((_, elapsed) => {
+        set(height + speed * elapsed);
+        speed *= Math.exp(-elapsed / GLIDE_MS);
+        return Math.abs(speed) > .03 && height > least() && height < full();
+      });
+    };
+
+    // Touch: Safari decides on the first move whether a touch scrolls the page, so
+    // the roll claims it there or not at all. A pull down is the roll's. A quick
+    // swipe up over it still scrolls the page; held first, it winds the paper in.
+    let touch: { id: number; x: number; y: number; time: number } | null = null;
     const touchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) { touch = null; return; }
-      touch = event.touches[0].identifier;
-      begin(event.touches[0].clientX, event.touches[0].clientY);
+      if (event.touches.length !== 1) { touch = null; letGo(false); return; }
+      const point = event.touches[0];
+      if (frame) { stop(); settle(); }
+      touch = { id: point.identifier, x: point.clientX, y: point.clientY, time: event.timeStamp };
     };
     const touchMove = (event: TouchEvent) => {
-      const point = Array.from(event.changedTouches).find(t => t.identifier === touch);
-      if (!point) return;
-      if (pulling === false) return;
-      if (follow(point.clientX, point.clientY) && event.cancelable) event.preventDefault();
-      else touch = null;
+      const point = touch && Array.from(event.changedTouches).find(item => item.identifier === touch!.id);
+      if (!touch || !point) return;
+      if (!drag) {
+        const dx = point.clientX - touch.x, dy = point.clientY - touch.y;
+        const held = event.timeStamp - touch.time >= HOLD_MS;
+        const canMove = dy > 0 ? height < full() - 1 : height > least() + 1;
+        if (!event.cancelable || Math.abs(dy) < Math.abs(dx) || !dy || !canMove || (dy < 0 && !held)) { touch = null; return; }
+        grab(touch.y);
+      }
+      event.preventDefault();
+      moveTo(point.clientY);
     };
-    const touchEnd = () => { if (touch !== null) { touch = null; finish(); } };
+    const touchEnd = (event: TouchEvent) => {
+      if (!touch || !Array.from(event.changedTouches).some(item => item.identifier === touch!.id)) return;
+      touch = null;
+      letGo(event.type === "touchend");
+    };
 
-    // Mouse: the same pull, held with pointer capture.
+    // Mouse: the same drag, held with pointer capture.
+    let press: number | null = null;
     const pointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      begin(event.clientX, event.clientY);
-      element.setPointerCapture(event.pointerId);
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      if (frame) { stop(); settle(); }
+      press = event.clientY;
+      handle.setPointerCapture(event.pointerId);
     };
     const pointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || !element.hasPointerCapture(event.pointerId)) return;
-      if (pulling === null && Math.hypot(event.clientX - startX, event.clientY - startY) < 4) return;
-      if (pulling !== false) follow(event.clientX, event.clientY);
+      if (event.pointerType === "touch" || press === null) return;
+      if (!drag) {
+        if (Math.abs(event.clientY - press) < 4) return;
+        grab(press);
+      }
+      moveTo(event.clientY);
     };
-    const pointerUp = (event: PointerEvent) => { if (event.pointerType === "mouse") finish(); };
+    const pointerUp = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || press === null) return;
+      press = null;
+      letGo(event.type === "pointerup");
+    };
+    const click = () => { if (!dragged) toggle.current(); };
+    const menu = (event: Event) => { if (touch) event.preventDefault(); };
 
-    element.addEventListener("touchstart", touchStart, { passive: true });
-    element.addEventListener("touchmove", touchMove, { passive: false });
-    element.addEventListener("touchend", touchEnd);
-    element.addEventListener("touchcancel", touchEnd);
-    element.addEventListener("pointerdown", pointerDown);
-    element.addEventListener("pointermove", pointerMove);
-    element.addEventListener("pointerup", pointerUp);
-    element.addEventListener("pointercancel", pointerUp);
+    // A resize, late fonts, or the section showing.
+    const observer = new ResizeObserver(() => { if (!frame) settle(); });
+    observer.observe(inner);
+    const controller = new AbortController();
+    const { signal } = controller;
+    handle.addEventListener("touchstart", touchStart, { passive: true, signal });
+    handle.addEventListener("touchmove", touchMove, { passive: false, signal });
+    handle.addEventListener("touchend", touchEnd, { signal });
+    handle.addEventListener("touchcancel", touchEnd, { signal });
+    handle.addEventListener("pointerdown", pointerDown, { signal });
+    handle.addEventListener("pointermove", pointerMove, { signal });
+    handle.addEventListener("pointerup", pointerUp, { signal });
+    handle.addEventListener("pointercancel", pointerUp, { signal });
+    handle.addEventListener("click", click, { signal });
+    handle.addEventListener("contextmenu", menu, { signal });
     return () => {
-      element.removeEventListener("touchstart", touchStart);
-      element.removeEventListener("touchmove", touchMove);
-      element.removeEventListener("touchend", touchEnd);
-      element.removeEventListener("touchcancel", touchEnd);
-      element.removeEventListener("pointerdown", pointerDown);
-      element.removeEventListener("pointermove", pointerMove);
-      element.removeEventListener("pointerup", pointerUp);
-      element.removeEventListener("pointercancel", pointerUp);
+      controller.abort();
+      observer.disconnect();
+      stop();
     };
   }, []);
 
-  const press = () => {
-    if (state.current.pulled) return;
-    toggle();
-  };
-
-  return (
-    <RollContext.Provider value={open}>
-      <div ref={sheet} id={id}>{children}</div>
-      <button ref={roll} type="button" className={styles.roll} aria-controls={id} aria-expanded={open}
-        aria-label={open ? `Roll up the rest of ${topic}` : `Unroll the rest of ${topic}`} onClick={press} />
-    </RollContext.Provider>
-  );
-}
-
-// While the paper above the roll unrolls or rolls up, scroll the page along so
-// the roll stays put on screen, until it has stopped moving (a busy page can
-// start or finish the glide a little late). It follows the foot of the paper,
-// not the roll itself, which may still be springing back from a pull. The
-// browser's own scroll anchoring is off meanwhile, so the two don't both
-// correct for it.
-function holdInPlace(element: HTMLElement) {
-  const root = document.documentElement;
-  const bottom = element.getBoundingClientRect().bottom;
-  const start = performance.now();
-  let still = 0;
-  root.style.overflowAnchor = "none";
-  const follow = () => {
-    const drift = element.getBoundingClientRect().bottom - bottom;
-    // Instant: the site scrolls smoothly, which would always trail the roll.
-    if (Math.abs(drift) >= .5) window.scrollBy({ top: drift, behavior: "instant" });
-    still = Math.abs(drift) < .5 ? still + 1 : 0;
-    const elapsed = performance.now() - start;
-    if (elapsed < 2000 && (elapsed < UNROLL_MS || still < 3)) requestAnimationFrame(follow);
-    else root.style.overflowAnchor = "";
-  };
-  requestAnimationFrame(follow);
-}
-
-// A year's stories past the first few, rolled up under that year until the
-// section's roll is pressed.
-export function RolledUp({ children }: { children: ReactNode }) {
-  const open = useContext(RollContext);
-  const content = useRef<HTMLDivElement>(null);
-  const [full, setFull] = useState(0);
-
-  // Follow the content's height (a resize, late fonts, the section showing).
-  useEffect(() => {
-    const element = content.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => setFull(element.offsetHeight));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div className={styles.unrolled} style={{ height: open ? full : 0 }} aria-hidden={!open} inert={!open}>
-      <div ref={content}>{children}</div>
+  return <>
+    <div ref={sheet} id={id} className={styles.sheet} style={{ height: SHOWN }}>
+      <div ref={content} className={styles.sheetContent}>{children}</div>
     </div>
-  );
+    <button ref={roll} type="button" className={styles.roll} aria-controls={id} aria-expanded={open}
+      aria-label={open ? `Roll up the rest of ${topic}` : `Unroll the rest of ${topic}`} />
+  </>;
 }

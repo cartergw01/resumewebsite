@@ -1399,9 +1399,8 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
 .fa-subscribe {
   position: relative;
-  max-width: 880px;
-  margin-top: clamp(4rem, 8vw, 7rem);
-  padding-left: clamp(0rem, 2.2vw, 1.5rem);
+  max-width: 856px;
+  margin: clamp(4rem, 8vw, 7rem) auto 0;
   padding-bottom: clamp(3rem, 6vw, 5rem);
 }
 

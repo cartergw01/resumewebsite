@@ -229,6 +229,37 @@ test("a long tweet still scrolls vertically, and a pinch-zoomed reader pans inst
   expect(await articleId(dialog)).toBe(zoomedId);
 });
 
+test("a tap anywhere on the right goes to the next tweet, and anywhere on the left goes back", async ({ page, isMobile }) => {
+  await page.goto(`/?thought=${thoughts[0].id}#writing`);
+  const dialog = page.getByRole("dialog", { name: "Posts by Carter" });
+  await expect(dialog).toHaveAttribute("data-note-motion", "idle");
+  const { width, height } = page.viewportSize()!;
+  const tap = (x: number, y: number) => isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  const shows = (index: number) => expect(dialog.locator("article")).toHaveAttribute("data-thought-id", thoughts[(index + thoughts.length) % thoughts.length].id);
+  const text = async () => (await dialog.locator("article p").first().boundingBox())!;
+  // On the words, then in the empty space below and beside the card.
+  let box = await text();
+  await tap(width * .75, box.y + 10);
+  await shows(1);
+  await tap(width * .75, height - 12);
+  await shows(2);
+  await tap(width - 6, height / 2);
+  await shows(3);
+  box = await text();
+  await tap(width * .25, box.y + 10);
+  await shows(2);
+  await tap(width * .25, height - 12);
+  await shows(1);
+  await tap(6, height / 2);
+  await shows(0);
+  // Quick taps in one place all count.
+  for (let i = 0; i < 4; i++) await tap(width * .8, height / 2);
+  await shows(4);
+  // The buttons keep their own jobs.
+  await dialog.getByRole("button", { name: "Close thoughts" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test("dragging a tweet with a mouse selects text instead of paging", async ({ page, isMobile }) => {
   test.skip(isMobile, "Mouse input.");
   await page.goto(`/?thought=${thoughts[0].id}#writing`);

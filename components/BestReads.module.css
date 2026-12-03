@@ -50,10 +50,12 @@ a.lead, a.story { color: inherit; text-decoration: none; border-radius: 2px; }
 .note { display: -webkit-box; margin: .4rem 0 0; overflow: hidden; color: #3a2f22; font: 400 .85rem/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 q.note, q.pull { quotes: "“" "”"; }
 
-/* The rest of each year, rolled up under it. It opens to its full height, all
-   the years at once, when the section's roll is pressed. */
-.unrolled { overflow: hidden; transition: height 520ms var(--cw-ease); }
-.unrolled .columns { margin-top: 0; }
+/* The paper above the roll, cut off where it winds in (BestReadsRoll sets the
+   height). Clipped, not hidden, so tabbing to a link can't scroll it inside. */
+.sheet { position: relative; overflow: hidden; overflow: visible clip; }
+.sheetContent { display: flow-root; padding-bottom: 1rem; }
+/* The paper curls away from the light just before the roll takes it. */
+.sheet::after { content: ""; position: absolute; inset: auto calc(-1 * var(--pad-x)) 0; height: 2.25rem; background: linear-gradient(#5b3f1c00, #5b3f1c1f 60%, #5b3f1c52); pointer-events: none; }
 /* The roll: rendered in Blender (scripts/blender/parchment_roll.py), the
    paper wound on a rod with a turned walnut knob at each end, lit from the top
    of the page and seen from above like the sheet. It comes in three pieces, the
@@ -70,27 +72,32 @@ q.note, q.pull { quotes: "“" "”"; }
   display: block;
   width: calc(100% + 2 * var(--pad-x) + 2 * var(--roll-knob));
   height: var(--roll-h);
-  margin: .6rem calc(-1 * var(--pad-x) - var(--roll-knob)) calc(-1 * var(--pad-b) - var(--roll-h) * .55);
+  margin: calc(var(--roll-h) * -.15) calc(-1 * var(--pad-x) - var(--roll-knob)) calc(-1 * var(--pad-b) - var(--roll-h) * .55);
   padding: 0;
   border: 0;
   background:
     url("/blender/parchment-roll-left-41faa14a.webp") left / auto 100% no-repeat,
     url("/blender/parchment-roll-right-512f23bc.webp") right / auto 100% no-repeat,
     url("/blender/parchment-roll-middle-f5158079.webp") center / calc(100% - 2 * var(--roll-end) + 8px) 100% no-repeat;
-  cursor: pointer;
+  cursor: grab;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   transition: translate 240ms var(--cw-ease);
 }
 .roll:focus { outline: none; }
-/* Pressed, it gives a little; pulled, it follows the finger (BestReadsRoll). */
+/* Pressed, it gives a little; dragged, it stays under the finger (BestReadsRoll). */
 .roll:active { translate: 0 2px; }
-.roll[data-pulling] { transition: none; cursor: grabbing; }
+.roll[data-pulling] { translate: none; transition: none; cursor: grabbing; }
+/* The roll is thin on a phone; a fingertip's reach around it counts too. */
+.roll::after { content: ""; position: absolute; inset: min(0px, (var(--roll-h) - 52px) / 2) 0; }
 
 @media (hover: hover) {
   .sections button[aria-pressed="false"]:hover { color: var(--ink); }
   a:hover :is(.leadTitle, .headline) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   /* The roll gives a little, to show it can be pressed. */
-  .roll:hover { translate: 0 2px; }
+  .roll:not([data-pulling]):hover { translate: 0 2px; }
 }
 :global(html:not([data-pointer-input])) .paper :is(a, button):focus-visible { outline: 2px solid #b8412f; outline-offset: 3px; }
 
@@ -101,7 +108,7 @@ q.note, q.pull { quotes: "“" "”"; }
   .sections button { flex: none; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .unrolled, .roll { transition: none; }
+  .roll { transition: none; }
 }
 @media (max-width: 600px) {
   .paper { rotate: 0deg; }

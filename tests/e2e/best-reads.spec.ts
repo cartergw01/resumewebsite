@@ -5,15 +5,12 @@ const sections = JSON.parse(readFileSync(new URL("../../content/best-reads.json"
   topic: string;
   picks: { year: number; title: string; href: string }[];
 }[];
-// Stories under each year on the open sheet; the rest are rolled up.
-const SHOWN = 2;
 // A section's stories after the lead, counted by year, newest first.
 const yearsOf = (picks: { year: number }[]) => {
   const counts = new Map<number, number>();
   for (const pick of picks.slice(1)) counts.set(pick.year, (counts.get(pick.year) ?? 0) + 1);
   return [...counts].sort(([a], [b]) => b - a);
 };
-const showing = (picks: { year: number }[]) => 1 + yearsOf(picks).reduce((sum, [, count]) => sum + Math.min(count, SHOWN), 0);
 const newspaper = (page: Page) => page.getByRole("region", { name: "A collection of my favorite books, essays, and articles" });
 
 test("the newspaper opens on its first section, with every section named in the bar", async ({ page }) => {
@@ -30,90 +27,136 @@ test("the newspaper opens on its first section, with every section named in the 
   await expect(paper.getByRole("article")).toHaveCount(1);
 });
 
-test("every year's round-up shows in every section, under its own heading", async ({ page }) => {
+const general = sections.find(section => section.topic === "General")!;
+async function openGeneral(page: Page) {
+  await page.goto("/writing");
+  const paper = newspaper(page);
+  await paper.getByRole("button", { name: general.topic, exact: true }).click();
+  const article = paper.getByRole("article", { name: general.topic });
+  const roll = article.locator('button[class*="roll"]');
+  const sheet = article.locator('[class*="BestReads_sheet__"]');
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+  // With the roll in the upper half of the screen there is room to drag it.
+  const centre = () => roll.evaluate(node => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
+  await roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .35, behavior: "instant" }));
+  const height = () => sheet.evaluate(node => node.getBoundingClientRect().height);
+  return { article, roll, centre, height, links: article.getByRole("link") };
+}
+
+test("every section starts on its newest stories, and its roll holds all the rest", async ({ page }) => {
   await page.goto("/writing");
   const paper = newspaper(page);
   for (const { topic, picks } of sections) {
     await paper.getByRole("button", { name: topic, exact: true }).click();
     const article = paper.getByRole("article", { name: topic });
-    // Year headings, newest first, one for each year with stories after the lead.
-    await expect(article.getByRole("heading", { level: 3 }).filter({ hasText: /^\d{4}$/ })).toHaveText(yearsOf(picks).map(([year]) => String(year)));
-    // The lead plus up to two stories from each year, each linking out in a new tab.
     const links = article.getByRole("link");
-    await expect(links).toHaveCount(showing(picks));
+    await expect(article.getByRole("heading", { level: 3 }).nth(1)).toHaveText(String(yearsOf(picks)[0][0]));
+    // What is still rolled up can't be tabbed to or read out.
+    await expect.poll(() => links.count()).toBeLessThan(picks.length);
+    await article.getByRole("button", { name: `Unroll the rest of ${topic}` }).press("Enter");
+    await expect(article.getByRole("button", { name: `Roll up the rest of ${topic}` })).toHaveAttribute("aria-expanded", "true");
+    await expect(links).toHaveCount(picks.length);
     await expect(links.nth(1)).toHaveAttribute("target", "_blank");
+    // Each year once, newest first.
+    await expect(article.getByRole("heading", { level: 3 }).filter({ hasText: /^\d{4}$/ })).toHaveText(yearsOf(picks).map(([year]) => String(year)));
   }
 });
 
-test("a long section's other stories are rolled up until the roll is pressed, each under its own year", async ({ page }) => {
-  await page.goto("/writing");
-  const paper = newspaper(page);
-  const { topic, picks } = sections.reduce((longest, section) => section.picks.length > longest.picks.length ? section : longest);
-  await paper.getByRole("button", { name: topic, exact: true }).click();
-  const article = paper.getByRole("article", { name: topic });
-  const links = article.getByRole("link");
-  const years = article.getByRole("heading", { level: 3 }).filter({ hasText: /^\d{4}$/ });
-  await expect(links).toHaveCount(showing(picks));
-
-  // Pressing the roll unrolls the rest, each year's stories under that year:
-  // no year's heading shows twice. The roll stays where it was on screen.
-  const unroll = paper.getByRole("button", { name: `Unroll the rest of ${topic}` });
-  await unroll.scrollIntoViewIfNeeded();
-  const closedAt = (await unroll.boundingBox())!.y;
-  await unroll.click();
-  const rollUp = paper.getByRole("button", { name: `Roll up the rest of ${topic}` });
-  await expect(rollUp).toHaveAttribute("aria-expanded", "true");
-  await expect(links).toHaveCount(picks.length);
-  await expect(years).toHaveText(yearsOf(picks).map(([year]) => String(year)));
-  await page.waitForTimeout(700);
-  expect(Math.abs((await rollUp.boundingBox())!.y - closedAt)).toBeLessThan(4);
-
-  // Rolling it back up keeps the roll where it was on screen too.
-  const before = (await rollUp.boundingBox())!.y;
-  await rollUp.click();
-  const roll = paper.getByRole("button", { name: `Unroll the rest of ${topic}` });
+test("a tap unrolls the paper down the page, and rolling it up keeps the roll in place", async ({ page, isMobile }) => {
+  const { article, roll, centre, links } = await openGeneral(page);
+  const press = () => isMobile ? roll.tap() : roll.click();
+  const top = () => article.evaluate(node => node.getBoundingClientRect().top);
+  const before = await top();
+  await press();
+  await expect(links).toHaveCount(general.picks.length);
+  expect(Math.abs(await top() - before)).toBeLessThan(2);
+  await roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .5, behavior: "instant" }));
+  const at = (await centre()).y;
+  await press();
   await expect(roll).toHaveAttribute("aria-expanded", "false");
-  await expect(links).toHaveCount(showing(picks));
-  await page.waitForTimeout(700);
-  expect(Math.abs((await roll.boundingBox())!.y - before)).toBeLessThan(4);
+  await expect.poll(() => links.count()).toBeLessThan(general.picks.length);
+  expect(Math.abs((await centre()).y - at)).toBeLessThan(4);
 });
 
-test("pulling the roll down unrolls it; a short tug doesn't", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Touch pulls are checked on the iOS Simulator; this drives a mouse.");
-  await page.goto("/writing");
-  const paper = newspaper(page);
-  const { topic, picks } = sections.find(section => section.topic === "General")!;
-  await paper.getByRole("button", { name: topic, exact: true }).click();
-  const links = paper.getByRole("article", { name: topic }).getByRole("link");
-  const roll = paper.getByRole("button", { name: `Unroll the rest of ${topic}` });
-  await roll.scrollIntoViewIfNeeded();
-  const pull = async (by: number) => {
-    const box = (await roll.boundingBox())!;
-    const x = box.x + box.width / 2, y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let step = 1; step <= 6; step++) await page.mouse.move(x, y + by * step / 6);
-    await page.mouse.up();
-  };
-  // A tug short of the mark springs back, and isn't taken for a tap.
-  await pull(12);
+test("dragging the roll with a mouse brings the paper out under it, both ways", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The touch drag is covered separately.");
+  const { roll, centre, height, links } = await openGeneral(page);
+  const start = await centre(), closed = await height(), shown = await links.count();
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Every bit of the drag shows as much more paper, with the roll still under the mouse.
+  for (const by of [40, 90, 150, 220]) {
+    await page.mouse.move(start.x, start.y + by, { steps: 4 });
+    await expect.poll(async () => Math.abs(await height() - closed - by)).toBeLessThan(2);
+    expect(Math.abs((await centre()).y - start.y - by)).toBeLessThan(4);
+  }
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  // It stays where it was let go, and that wasn't a click.
   await page.waitForTimeout(300);
+  expect(Math.abs(await height() - closed - 220)).toBeLessThan(2);
   await expect(roll).toHaveAttribute("aria-expanded", "false");
-  await expect(links).toHaveCount(showing(picks));
-  // A real pull unrolls it.
-  await pull(80);
-  await expect(paper.getByRole("button", { name: `Roll up the rest of ${topic}` })).toHaveAttribute("aria-expanded", "true");
-  await expect(links).toHaveCount(picks.length);
+  expect(await links.count()).toBeGreaterThan(shown);
+  // Back up winds it in.
+  const now = await centre();
+  await page.mouse.move(now.x, now.y);
+  await page.mouse.down();
+  await page.mouse.move(now.x, now.y - 100, { steps: 6 });
+  await expect.poll(async () => Math.abs(await height() - closed - 120)).toBeLessThan(2);
+  await page.waitForTimeout(120);
+  await page.mouse.up();
 });
 
-test("the roll unrolls from the keyboard too", async ({ page }) => {
+test("holding the roll near the bottom of the screen keeps unrolling", async ({ page, isMobile }) => {
+  test.skip(isMobile, "This drives a mouse.");
+  const { centre, height } = await openGeneral(page);
+  const start = await centre(), closed = await height(), bottom = page.viewportSize()!.height - 20;
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x, bottom, { steps: 8 });
+  await expect.poll(height, { timeout: 8000 }).toBeGreaterThan(closed + bottom - start.y + 300);
+  expect(Math.abs((await centre()).y - bottom)).toBeLessThan(30);
+  await page.mouse.up();
+});
+
+test("a finger drags the roll, and a quick swipe up over it still scrolls the page", async ({ page, context, browserName, isMobile }) => {
+  test.skip(!isMobile || browserName !== "chromium", "Real touches need mobile Chromium.");
+  const { centre, height, roll } = await openGeneral(page);
+  const session = await context.newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) => session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const drag = async (from: { x: number; y: number }, by: number, hold = 0) => {
+    await send("touchStart", from.x, from.y);
+    await page.waitForTimeout(hold);
+    for (let step = 1; step <= 10; step++) { await send("touchMove", from.x, from.y + by * step / 10); await page.waitForTimeout(16); }
+  };
+  const closed = await height(), start = await centre(), scrolled = await page.evaluate(() => scrollY);
+  await drag(start, 200);
+  await expect.poll(async () => Math.abs(await height() - closed - 200)).toBeLessThan(2);
+  expect(Math.abs((await centre()).y - start.y - 200)).toBeLessThan(4);
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+  await page.waitForTimeout(120);
+  await send("touchEnd");
+  await page.waitForTimeout(200);
+  const out = await height();
+  expect(Math.abs(out - closed - 200)).toBeLessThan(2);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+  // Held first, dragging up winds it back in.
+  await drag(await centre(), -80, 260);
+  await expect.poll(async () => Math.abs(await height() - out + 80)).toBeLessThan(2);
+  await page.waitForTimeout(120);
+  await send("touchEnd");
+  // A quick swipe up is the page's.
+  const left = await height();
+  await drag(await centre(), -150);
+  await send("touchEnd");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled + 60);
+  expect(await height()).toBe(left);
+});
+
+test("the subscribe box sits in the middle of the page", async ({ page }) => {
   await page.goto("/writing");
-  const paper = newspaper(page);
-  const { topic, picks } = sections.find(section => section.topic === "General")!;
-  await paper.getByRole("button", { name: topic, exact: true }).click();
-  await paper.getByRole("button", { name: `Unroll the rest of ${topic}` }).focus();
-  await page.keyboard.press("Enter");
-  await expect(paper.getByRole("article", { name: topic }).getByRole("link")).toHaveCount(picks.length);
+  const [left, right] = await page.locator(".fa-card").evaluate(node => { const box = node.getBoundingClientRect(); return [box.left, document.documentElement.clientWidth - box.right]; });
+  expect(Math.abs(left - right)).toBeLessThan(1.5);
 });
 
 test("the list view no longer repeats the reading lists", async ({ page }) => {

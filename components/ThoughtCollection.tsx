@@ -83,7 +83,18 @@ export default function ThoughtCollection({ initialId, origin, onClose }: { init
 
   return createPortal(<dialog ref={dialog} className={styles.dialog} aria-label="Posts by Carter" data-direct-navigation data-thought-collection
     onCancel={event => { event.preventDefault(); dismiss(); }}
-    onClick={event => { if (event.target === event.currentTarget || (event.target as HTMLElement).hasAttribute("data-note-frame")) dismiss(); }}>
+    onMouseDown={event => {
+      // Quick clicks turn several pages; they shouldn't also select a word each time.
+      if (event.detail > 1 && !(event.target as HTMLElement).closest("a, button")) event.preventDefault();
+    }}
+    onClick={event => {
+      // Anywhere on the left half of the screen goes back, anywhere on the right goes on,
+      // on the card or around it. The × and Escape close it.
+      if (!several || (event.target as HTMLElement).closest("a, button, [data-note-dismiss]")) return;
+      // Selecting text, or panning a zoomed page, isn't turning it.
+      if (!getSelection()?.isCollapsed || event.currentTarget.hasAttribute("data-zoomed")) return;
+      step(event.clientX < window.innerWidth / 2 ? -1 : 1);
+    }}>
     <div className={styles.dismiss} data-note-dismiss>
       <button className={styles.close} type="button" aria-label="Shuffle thoughts" title="Shuffle" disabled={!several} onClick={() => choose(randomThought(current.id))}>
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="m18 3 3 3-3 3M18 15l3 3-3 3M3 6h2c5 0 9 12 14 12h2M3 18h2c2 0 4-2 6-5M14 9c2-2 3-3 5-3h2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -94,7 +105,7 @@ export default function ThoughtCollection({ initialId, origin, onClose }: { init
     </div>
     <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{`${index + 1} of ${thoughts.length}`}</span>
     {/* Previous and Next sit outside the card, one on each side of it. */}
-    <div className={styles.frame} data-note-frame>
+    <div className={styles.frame}>
       <button className={styles.arrow} type="button" aria-label="Previous thought" disabled={!several} onClick={() => step(-1)}>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="m15 18-6-6 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
