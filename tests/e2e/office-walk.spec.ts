@@ -188,10 +188,37 @@ test("each room's full copy types into the text box, and Enter finishes it", asy
   await expect(story).toContainText("UC Santa Cruz");
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.keyboard.press("Enter");
-  await expect(story.locator('span[style*="hidden"]')).toHaveCount(0);
+  await expect(story).toHaveCSS("clip-path", "none");
   // Both paragraphs of the copy, at once.
   await expect(story).toContainText("stepped up and revived the club");
   await expect(story).toContainText("wrote 15+ memos");
+});
+
+test("the story's letters stay put while it types and when it finishes", async ({ page }) => {
+  await page.goto("/work");
+  const story = page.locator('[class*="textBoxPage"]');
+  const places = () => story.evaluate(node => {
+    const edge = node.getBoundingClientRect(), range = document.createRange(), found: string[] = [];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode as Text;
+      for (let at = 0; at < text.length; at++) {
+        if (/\s/.test(text.data[at])) continue;
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        const letter = range.getBoundingClientRect();
+        found.push(`${text.data[at]} ${(letter.left - edge.left).toFixed(1)} ${(letter.top - edge.top).toFixed(1)}`);
+      }
+    }
+    return found;
+  });
+  for (const room of ["Community & content", "Building 886 Launchpad", "Slug Fund Investment Group"]) {
+    await sendTo(page, room);
+    await expect(story).not.toHaveCSS("clip-path", "none");
+    const typing = await places();
+    await expect(story).toHaveCSS("clip-path", "none", { timeout: 15_000 });
+    expect(await places()).toEqual(typing);
+  }
 });
 
 test("the office and the text box fit on one screen without scrolling", async ({ page }, testInfo) => {
@@ -315,7 +342,7 @@ test("on a phone a long story shows there is more, and a tap reads on", async ({
   const arrow = page.locator('[class*="OfficeExplorer_textBoxMore"]');
   await expect(arrow).toBeVisible();
   // The whole story is there to scroll to, with nothing left blank below the fold.
-  await expect(page.locator('[class*="textBoxPage"] span[style*="hidden"]')).toHaveCount(0);
+  await expect(page.locator('[class*="textBoxPage"]')).toHaveCSS("clip-path", "none");
   // Tapping pages down until the end, where the arrow goes.
   await expect(async () => {
     // In the box's top padding, so the tap can't land on one of the story's links.

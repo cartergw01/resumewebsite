@@ -34,7 +34,7 @@ const objectNear = ([x, y]: Point) => officeObjectAt(x, y)?.id ?? null;
 const screenNear = ([x, y]: Point) => officeScreenAt(x, y);
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Kept out of React's way: once a page is on screen its characters are wrapped one by one.
+// Kept out of React's way, so the letters being typed out stay the same text nodes.
 const StoryPage = memo(function StoryPage({ node }: { node: ReactNode }) {
   return <div>{node}</div>;
 });
@@ -278,55 +278,65 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
     return () => watch.disconnect();
   }, [view, measureMore]);
 
-  // Type the story out when the room changes. The text is all there from the start, so the box
-  // doesn't jump and links stay real; only the characters' visibility moves.
-  useEffect(() => {
+  // Type the story out when the room changes. The words are laid out once, as they will stay, and a
+  // clip uncovers them letter by letter. Wrapping each letter in an element instead changes the
+  // spacing and the line breaks, so the text would jump when the typing ended.
+  useLayoutEffect(() => {
     const box = storyEl.current;
     if (firstPage.current) { firstPage.current = false; return; }
     if (!box || preview || reducedMotion()) return;
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-    const letters: HTMLSpanElement[] = [];
-    for (const node of nodes) {
-      const fragment = document.createDocumentFragment();
-      for (const character of node.data) {
-        const letter = document.createElement("span");
-        letter.textContent = character;
-        letter.style.visibility = "hidden";
-        letters.push(letter);
-        fragment.append(letter);
-      }
-      node.replaceWith(fragment);
+    const letters: [Text, number][] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      for (let at = 0; at < node.length; at++) letters.push([node, at]);
     }
+    const range = document.createRange();
+    const place = (index: number) => {
+      const [node, at] = letters[index];
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect();
+    };
     // Only this page of the box types out. What's below the fold is simply there when you get to it,
-    // so scrolling never finds a blank, and screen readers and Tab always have all of it.
+    // and screen readers and Tab always have all of it.
     const fold = (storyBody.current?.getBoundingClientRect().bottom ?? Infinity) - 14;
     let low = 0, high = letters.length;
     while (low < high) {
       const middle = (low + high) >> 1;
-      if (letters[middle].getBoundingClientRect().bottom > fold) high = middle; else low = middle + 1;
+      if (place(middle).bottom > fold) high = middle; else low = middle + 1;
     }
     const end = low;
     let frame = 0, shown = 0;
     const started = performance.now();
-    const finish = () => {
+    const beginning = requestAnimationFrame(() => setTyping(true));
+    const stop = () => {
+      cancelAnimationFrame(beginning);
       cancelAnimationFrame(frame);
-      for (const letter of letters) letter.replaceWith(document.createTextNode(letter.textContent ?? ""));
-      box.normalize();
+      box.style.clipPath = "";
       finishTyping.current = null;
-      setTyping(false);
     };
+    const finish = () => { stop(); setTyping(false); };
     const tick = (now: number) => {
       const target = Math.min(end, Math.floor((now - started) / 1000 * TYPE_RATE));
-      while (shown < target) letters[shown++].style.visibility = "";
-      if (shown >= end) { finish(); return; }
+      if (target >= end) { finish(); return; }
+      if (target > shown) {
+        shown = target;
+        // Every line above this one, and this one as far as the last letter typed. Measured as it
+        // goes, so resizing mid-sentence is fine. A space at a line's end has no size: wait for the next letter.
+        const letter = place(shown - 1);
+        if (letter.width) {
+          const edge = box.getBoundingClientRect();
+          const top = letter.top - edge.top, right = letter.right - edge.left, bottom = letter.bottom - edge.top;
+          box.style.clipPath = `polygon(0 0, 100% 0, 100% ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, 0 ${bottom}px)`;
+        }
+      }
       frame = requestAnimationFrame(tick);
     };
+    box.style.clipPath = "inset(0 0 100% 0)";
     finishTyping.current = finish;
     frame = requestAnimationFrame(tick);
-    const beginning = requestAnimationFrame(() => setTyping(true));
-    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(beginning); finishTyping.current = null; };
+    return stop;
   }, [selected, preview]);
 
   // The camera keeps him in the middle of the frame, stopping at the walls.
