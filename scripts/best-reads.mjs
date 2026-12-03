@@ -8,17 +8,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readEssayContent } from "./essay-content.mjs";
 
-// The newspaper's sections, in alphabetical order. General is the catch-all. The
-// headings in the posts changed a little from year to year; each one files
-// under one of these.
+// The newspaper's sections, in alphabetical order but for Culture & Politics,
+// which Carter wants last. General is the catch-all. The headings in the posts
+// changed a little from year to year; each one files under one of these.
 export const SECTIONS = [
   ["Books", ["Books"]],
-  ["Culture & Politics", ["Culture & Society", "Politics", "Politics & Culture"]],
   ["General", ["General", "Various Topics"]],
   ["Life", ["Life", "Life & Philosophy"]],
   ["Relationships", ["Relationships"]],
   ["Technology & Business", ["Technology & Business"]],
   ["Work & Creativity", ["Work", "Creative Work"]],
+  ["Culture & Politics", ["Culture & Society", "Politics", "Politics & Culture"]],
 ];
 const topicOf = (heading) => SECTIONS.find(([, headings]) => headings.includes(heading))?.[0];
 
@@ -76,8 +76,9 @@ export function picksFrom(html, year) {
   return picks;
 }
 
-// By title, whatever the capitals, skipping any quote mark it opens on.
-const sortTitle = ({ title }) => title.replace(/^[^\p{L}\p{N}]+/u, "");
+// By title, whatever the capitals, skipping an opening quote mark and then any
+// The, A or An, as a library does: The Second Mountain is under S.
+const sortTitle = ({ title }) => title.replace(/^[^\p{L}\p{N}]+/u, "").replace(/^(the|an?)\s+/i, "");
 export const byTitle = (a, b) => sortTitle(a).localeCompare(sortTitle(b), "en");
 
 export function bySection(picks) {

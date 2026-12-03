@@ -37,11 +37,10 @@ test("a heading that isn't in a section stops the script instead of losing picks
   assert.throws(() => bySection([{ year: 2026, heading: "Sports", title: "t", author: "a", href: "https://x.test", quote: "" }]), /Sports/);
 });
 
-test("sections and their picks are in alphabetical order, ignoring capitals and opening quote marks", () => {
-  const titles = ["no exit", "The End", "“Build”", "Chaos", "Behold"].map(title => ({ title }));
-  assert.deepEqual(titles.sort(byTitle).map(({ title }) => title), ["Behold", "“Build”", "Chaos", "no exit", "The End"]);
-  const topics = saved.map(({ topic }) => topic);
-  assert.deepEqual(topics, [...topics].sort());
+test("picks are in alphabetical order, ignoring capitals, opening quote marks and a leading The, A or An", () => {
+  const titles = ["no exit", "The Second Mountain", "Supercommunicators", "Same as Ever", "“Build”", "A Chaos", "Behold"].map(title => ({ title }));
+  assert.deepEqual(titles.sort(byTitle).map(({ title }) => title), ["Behold", "“Build”", "A Chaos", "no exit", "Same as Ever", "The Second Mountain", "Supercommunicators"]);
+  assert.equal(saved.at(-1).topic, "Culture & Politics");
   for (const { picks } of saved) assert.deepEqual(picks, [...picks].sort(byTitle));
 });
 
