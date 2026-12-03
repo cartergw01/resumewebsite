@@ -45,7 +45,7 @@ test("occupied rooms react, screens wake when approached, and turning away rests
   await face(page, "up", mobile);
   await expect(page.locator(life)).toHaveAttribute("data-attention", "desk");
 
-  await enter(page, "Building ikigai Launchpad", mobile);
+  await enter(page, "Building 886 Launchpad", mobile);
   await expect(page.locator(life)).toHaveAttribute("data-room", "accelerator");
   await expect(page.locator(`${life} [class*="presentationBar"]`)).toHaveCount(4);
   await expect(page.locator(`${life} [class*="steam"]`)).toHaveCount(0);

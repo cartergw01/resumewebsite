@@ -133,8 +133,8 @@ function CurrentWork() {
           ))}
         </div>
         <figure className={styles.photo}>
-          <Image src={batchPhoto} alt="The ikigai Launchpad Spring '25 batch gathered on the floor, smiling at the camera" sizes="(min-width: 720px) 640px, calc(100vw - 40px)" quality={90} placeholder="blur" />
-          <figcaption>ikigai Launchpad Spring &apos;25 batch</figcaption>
+          <Image src={batchPhoto} alt="The 886 Launchpad Spring '25 batch gathered on the floor, smiling at the camera" sizes="(min-width: 720px) 640px, calc(100vw - 40px)" quality={90} placeholder="blur" />
+          <figcaption>886 Launchpad Spring &apos;25 batch</figcaption>
         </figure>
       </div>
     </section>

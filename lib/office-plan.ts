@@ -20,7 +20,7 @@ type Stop = {
 
 export const officeStops = [
   { id: "now", label: "886 Studios", box: [4, 4, 84, 112], floor: [4, 36, 84, 80], point: [44, 80], facing: "up" },
-  { id: "accelerator", label: "Building ikigai Launchpad", box: [92, 4, 100, 112], floor: [92, 36, 100, 80], point: [140, 76], facing: "up" },
+  { id: "accelerator", label: "Building 886 Launchpad", box: [92, 4, 100, 112], floor: [92, 36, 100, 80], point: [140, 76], facing: "up" },
   { id: "founders", label: "Finding founders", box: [196, 4, 84, 112], floor: [196, 36, 84, 80], point: [216, 92], facing: "up" },
   { id: "community", label: "Community & content", box: [284, 4, 84, 112], floor: [284, 36, 84, 80], point: [328, 96], facing: "left" },
   { id: "research", label: "Contrary Research", box: [4, 152, 112, 112], floor: [4, 184, 112, 80], point: [56, 216], facing: "left" },
@@ -56,7 +56,7 @@ export const officeObjects: readonly OfficeObject[] = [
   guest("freya", "Freya", [119, 73, 16, 17]),
   guest("kai", "Kai Huang, Guitar Hero", [128, 30, 16, 22], `${TEAM}/kai`),
   guest("kevin", "Kevin Lin, Twitch", [144, 30, 16, 22], `${TEAM}/kevin-lin`),
-  { id: "pitch", room: "accelerator", label: "ikigai Launchpad", href: "https://886studios.com/programs", box: [106, 6, 72, 26], reach: [160, 39, 12, 22] },
+  { id: "pitch", room: "accelerator", label: "886 Launchpad", href: "https://886studios.com/programs", box: [106, 6, 72, 26], reach: [160, 39, 12, 22] },
   { id: "founder-chat", room: "founders", label: "Founders", href: OFFICE_PORTFOLIO, box: [263, 52, 16, 21], reach: [246, 80, 34, 16], person: true },
   { id: "founder-1", room: "community", label: "Founders", href: OFFICE_PORTFOLIO, box: [336, 39, 16, 19], reach: [330, 70, 14, 10], person: true },
   { id: "founder-2", room: "community", label: "Founders", href: OFFICE_PORTFOLIO, box: [350, 39, 16, 19], reach: [358, 61, 10, 14], person: true },

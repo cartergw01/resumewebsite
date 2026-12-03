@@ -18,9 +18,9 @@ and push; the site updates in a minute or two.
 
 **886 Studios** is a venture capital firm in Taiwan started by the founders of Twitch, Guitar Hero, and Kabam.
 
-### Building ikigai Launchpad
+### Building 886 Launchpad
 
-[ikigai Launchpad](https://886studios.com/programs) is our Taipei accelerator and the main way we invest. Teams get funding, mentorship from our partners, a program designed for speed & durable growth, and access to our network in Taiwan and Silicon Valley.
+[886 Launchpad](https://886studios.com/programs) is our Taipei accelerator and the main way we invest. Teams get funding, mentorship from our partners, a program designed for speed & durable growth, and access to our network in Taiwan and Silicon Valley.
 
 I was on the core team that built it, shaping how we select teams and run the program, and have since worked directly with 15+ portfolio teams.
 

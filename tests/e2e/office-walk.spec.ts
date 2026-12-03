@@ -84,7 +84,7 @@ test("focused rooms accept Enter without a preceding Tab event", async ({ page }
   await expect(explorer).toHaveAttribute("data-view", "list");
   await page.getByRole("button", { name: "Tour the office" }).click();
   await expect(explorer).toHaveAttribute("data-view", "office");
-  await page.getByRole("button", { name: "Building ikigai Launchpad", exact: true }).focus();
+  await page.getByRole("button", { name: "Building 886 Launchpad", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(explorer).toHaveAttribute("data-selected", "accelerator");
 });
@@ -94,7 +94,7 @@ test("ikigai has two walkable outer aisles and conversations from different side
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/work");
-  await sendTo(page, "Building ikigai Launchpad");
+  await sendTo(page, "Building 886 Launchpad");
   await expect(page.locator("[data-office-explorer]")).toHaveAttribute("data-selected", "accelerator");
   const prompt = page.locator('[class*="OfficeExplorer_prompt"]');
   const openPerson = async (name: string, path: string) => {
@@ -211,7 +211,7 @@ test("tabbing to the details gives the arrow keys back, and people can be reache
   const explorer = page.locator("[data-office-explorer]");
   await expect(explorer).toBeVisible();
   await expect(async () => {
-    await sendTo(page, "Building ikigai Launchpad");
+    await sendTo(page, "Building 886 Launchpad");
     await expect(explorer).toHaveAttribute("data-selected", "accelerator");
   }).toPass();
   await expect(page.locator(worker)).toHaveAttribute("data-walking", "false", { timeout: 5000 });

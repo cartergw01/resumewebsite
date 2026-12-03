@@ -10,7 +10,7 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
 export default function IslandLine({ id }: { id: "work" | "writing" | "projects" }) {
   switch (id) {
     case "work":
-      return <>associate at <Out href="https://886studios.com">886 Studios</Out>, working on <Out href="https://withikigai.com">ikigai Launchpad</Out> in Taipei.</>;
+      return <>associate at <Out href="https://886studios.com">886 Studios</Out>, working on <Out href="https://www.886studios.com/launchpad">886 Launchpad</Out> in Taipei.</>;
     case "writing":
       return <>essays on human nature, culture, and technology at <Out href={siteConfig.social.substack}><em>flying Arrows</em></Out>.</>;
     case "projects":

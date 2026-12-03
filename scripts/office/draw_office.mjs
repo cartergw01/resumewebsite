@@ -304,7 +304,7 @@ wallFace(120, HALL_BOTTOM, 96, 32, "#1c2c50", "#182746", "#0b1424", "#2a3a62");
 wallFace(220, HALL_BOTTOM, 88, 32, "#e7d9b8", "#dccca8", "#8a6a48", "#6d5238");
 wallFace(312, HALL_BOTTOM, 56, 32, "#e9c9a0", "#e0bc90", "#b0683f", "#8a4f2e");
 
-inlay(["Building ikigai", "Launchpad"], 142, 97, FLOORS_886[1], 100);
+inlay(["Building 886", "Launchpad"], 142, 97, FLOORS_886[1], 100);
 inlay(["Finding", "founders"], 238, 97, FLOORS_886[2], 84);
 inlay(["Community", "& content"], 326, 97, FLOORS_886[3], 84, true);
 inlay(["Contrary Research"], 60, 253, FLOORS_LOWER[0], 112);
@@ -336,7 +336,7 @@ const SEAT = "#7c8796";
   plant(70, 32);
 }
 
-// ---- Building ikigai Launchpad: demo day, a pitch and the batch in rows. ----
+// ---- Building 886 Launchpad: demo day, a pitch and the batch in rows. ----
 {
   rect(106, 6, 72, 26, LINE); rect(107, 7, 70, 24, "#f7f5ec");
   rect(110, 9, 28, 3, PURPLE); rect(110, 14, 20, 1, "#8a8f98"); rect(110, 17, 24, 1, "#8a8f98"); rect(110, 20, 16, 1, "#8a8f98");
