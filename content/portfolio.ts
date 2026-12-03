@@ -95,9 +95,10 @@ export const workPageExperience = [
     role: "Venture Associate",
     dates: "October 2024 - Present",
     details: [
-      "Lead deal sourcing for a new accelerator. Screen and interview 350+ early-stage startups, own the full application pipeline from inbound through review, run diligence on 100+ startups, design and manage the admissions process, and contribute to final selection decisions.",
-      "Serve on the core team that launched 886 Launchpad in Taiwan, helping shape the selection rubric and supporting 15+ batch teams through workshops, office hours, investor matching, partnerships, and corporate perks.",
-      "Spearhead Launch Station, a community-building program for founders, and manage newsletters, socials, website updates, events, and Demo Day planning.",
+      "Lead deal sourcing and own the pipeline from first outreach to final decision. Screen and interview 350+ early-stage startups, run diligence on 100+ startups, and design and manage the admissions process.",
+      "Find founders through cold outreach, events, referrals, and an AI agent I built to spot early builders online. Now building a scout network to reach founders in places the team can't cover itself.",
+      "Served on the core team that built 886 Launchpad, the firm's Taipei accelerator, shaping team selection and how the program runs. Have since worked directly with 15+ portfolio teams through workshops, office hours, investor matching, partnerships, and corporate perks.",
+      "Created Launch Station, a residency for 20+ builders. Host hackathons, pitch nights, and co-founder matching events, plan Demo Day, write the newsletter, run socials, and rebuilt the website.",
     ],
   },
   {
@@ -124,9 +125,9 @@ export const workPageExperience = [
     details: [
       "Performed fundamental research on public companies and supported the development of investment theses.",
       "Contributed to written reports and stock pitches presented within the fund.",
-      "Assisted in restructuring the club, recruiting, managing projects and presentations, and leading meetings and discussions.",
-      "Created and led a team of venture analysts that researched early-stage companies and developed 15+ investment memos for a fantasy VC portfolio.",
-      "Led equity analysts that performed due diligence, developed in-depth research reports, and presented stock pitches.",
+      "Stepped up and revived the club after leadership graduated during COVID, recruiting, managing projects and presentations, and leading meetings and discussions.",
+      "Went from equity analyst to head of the equity analyst team, leading analysts that performed due diligence, developed in-depth research reports, and presented stock pitches.",
+      "Started and led a venture analyst team that researched early-stage companies and wrote 15+ investment memos for a fantasy VC portfolio.",
     ],
   },
   {
