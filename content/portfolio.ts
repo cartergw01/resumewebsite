@@ -356,7 +356,7 @@ export const projects = [
     description: "A Texas Hold'em poker odds calculator that tracks hand strength, position, pot equity, and decision math in real time as you play through a hand.",
   },
   {
-    title: "ikigai Timer",
+    title: "886 Timer",
     id: "ikigai-timer",
     href: "https://886studios.com/timer",
     image: timerImage.src,
