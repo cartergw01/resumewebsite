@@ -34,8 +34,49 @@ async function openGeneral(page: Page) {
   const centre = () => roll.evaluate(node => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
   await roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .35, behavior: "instant" }));
   const height = () => sheet.evaluate(node => node.getBoundingClientRect().height);
+  // The roll shows once that it pulls; let it finish.
+  await page.waitForTimeout(600);
+  await expect(roll).not.toHaveAttribute("data-hint", "");
   return { article, roll, centre, height, links: article.getByRole("link") };
 }
+
+test("the roll lets out a little paper once, when it's first seen, and winds it back", async ({ page }) => {
+  await page.goto("/writing");
+  const roll = newspaper(page).getByRole("button", { name: "Unroll the rest of Books" });
+  const height = () => newspaper(page).locator('[class*="BestReads_sheet__"]').first().evaluate(node => (node as HTMLElement).offsetHeight);
+  const closed = await height();
+  const show = () => roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .5, behavior: "instant" }));
+  await show();
+  await expect.poll(height, { intervals: [50] }).toBeGreaterThan(closed + 20);
+  await expect.poll(height).toBe(closed);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+  // Only once.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForTimeout(200);
+  await show();
+  await page.waitForTimeout(900);
+  expect(await height()).toBe(closed);
+});
+
+test("reduced motion leaves the roll still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { roll, height } = await openGeneral(page);
+  const closed = await height();
+  await page.waitForTimeout(400);
+  expect(await height()).toBe(closed);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+});
+
+test("every section's name is on the paper, none cut off", async ({ page }) => {
+  await page.goto("/writing");
+  const paper = newspaper(page);
+  const edge = (await paper.boundingBox())!;
+  for (const { topic } of sections) {
+    const name = (await paper.getByRole("button", { name: topic, exact: true }).boundingBox())!;
+    expect(name.x).toBeGreaterThan(edge.x);
+    expect(name.x + name.width).toBeLessThan(edge.x + edge.width);
+  }
+});
 
 test("every section is one alphabetical list of equals, and its roll holds the rest", async ({ page }) => {
   await page.goto("/writing");

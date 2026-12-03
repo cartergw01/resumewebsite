@@ -1555,9 +1555,11 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 @media (max-width: 560px) {
   .fa-card {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .fa-logo {
+    align-self: flex-start;
     width: 64px;
     height: 64px;
   }

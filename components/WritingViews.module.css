@@ -7,7 +7,8 @@
 .frame {
   --wood: linear-gradient(145deg, #5a3b22, #3a2414);
   position: relative;
-  margin: calc(2.75rem + 4px) 0 clamp(3rem, 7vw, 5rem);
+  /* The tabs' height, then room between them and the line above. */
+  margin: calc(2.75rem + clamp(1.1rem, 2.2vw, 1.75rem)) 0 clamp(3rem, 7vw, 5rem);
   padding: clamp(.75rem, 1.6vw, 1.25rem);
   border-radius: 0 6px 6px 6px;
   background: var(--wood);
@@ -66,6 +67,12 @@
 .paper.paper.paper :global(.archive-meta) { color: #7a6a55; }
 .paper.paper.paper :global(.archive-row) { border-bottom-color: #2a211726; }
 .paper.paper.paper :global(.archive-row:hover) { border-bottom-color: #b8412f80; }
+/* "View" ends where the row's rule does, level with the subtitle's last line. */
+@media (min-width: 761px) {
+  .paper.paper.paper :global(.archive-row) { grid-template-columns: 7.4rem minmax(0, 1fr) max-content; }
+  .paper.paper.paper :global(.archive-main) { max-width: 38rem; }
+  .paper.paper.paper :global(.archive-action) { translate: 0 -.4rem; }
+}
 .paper.paper.paper :global(.archive-action) { --cta-line: 184 65 47; color: #2a2117; }
 .paper.paper.paper :global(.archive-row:is(:hover, :focus-visible) .archive-action) { color: #b8412f; }
 .paper.paper.paper :global(.archive-row:focus-visible) { outline-color: #b8412f; }

@@ -69,7 +69,7 @@
 }
 .cover { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #d8cdb8; }
 .cover img { object-fit: cover; }
-.date { margin-top: .15rem; color: #7a6a52; font: 500 .6875rem/1.2 var(--font-sans), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.date { margin-top: .15rem; color: #5f5039; font: 500 .75rem/1.2 var(--font-sans), system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .title { font: 600 1.0625rem/1.2 Georgia, "Times New Roman", serif; text-wrap: balance; }
 
 /* The reading sheet: the card you picked, bigger, pinned up on its own. A row
@@ -242,17 +242,16 @@
 }
 
 /* Tweets are short notes, so they're a pad of sticky notes pinned under the
-   essays, in the cork's bottom-right corner. On a phone, a strip across the bottom. */
-.cork { display: grid; gap: clamp(1.75rem, 3.4vw, 2.75rem); }
+   essays, a strip across the bottom of the cork. */
+.cork { display: grid; gap: clamp(1.9rem, 3.4vw, 2.75rem); }
 .pad {
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(7.5rem, 11vw, 9.5rem);
-  aspect-ratio: 1;
-  justify-self: end;
-  margin-top: .35rem;
-  padding: 1.1rem .8rem .8rem;
+  width: 100%;
+  min-height: clamp(3.25rem, 5.5vw, 4.25rem);
+  margin-top: .25rem;
+  padding: .9rem .75rem .7rem;
   border: 0;
   background: none;
   cursor: pointer;
@@ -265,9 +264,10 @@
   box-shadow: 0 2px 0 #0000001a, 0 8px 18px #00000052;
   transition: transform 260ms var(--cw-ease);
 }
-.note:nth-child(1) { background: #dfb54c; transform: rotate(5deg); }
-.note:nth-child(2) { background: #e9c25a; transform: rotate(-3.5deg); }
-.note:nth-child(3) { transform: rotate(1.2deg); }
+/* The wider the strip, the less it can turn before its ends stick out. */
+.note:nth-child(1) { background: #dfb54c; transform: rotate(.5deg); }
+.note:nth-child(2) { background: #e9c25a; transform: rotate(-.4deg); }
+.note:nth-child(3) { transform: rotate(.15deg); }
 /* The top note curls up a little from its bottom-right corner. */
 .note:nth-child(3)::after {
   content: "";
@@ -284,20 +284,18 @@
   color: #4a3410;
   font: italic 600 clamp(.9375rem, 1.25vw, 1.0625rem)/1.25 Georgia, "Times New Roman", serif;
   text-align: center;
-  rotate: 1.2deg;
+  rotate: .15deg;
   transition: translate 260ms var(--cw-ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .pad:hover .note:nth-child(3), .pad:hover .padLabel { translate: 0 -5px; }
-  .pad:hover .note:nth-child(3) { transform: rotate(-.5deg); }
+  .pad:hover .note:nth-child(3) { transform: rotate(-.15deg); }
 }
 .pad:active .note:nth-child(3) { transform: rotate(0deg) scale(.98); }
 .pad[data-open] .note:nth-child(3), .pad[data-open] .padLabel { translate: 0 -8px; }
 :global(html:not([data-pointer-input])) .pad:focus-visible { outline: 2px solid #fff1cd; outline-offset: 6px; }
 .pad:focus { outline: none; }
 @media (max-width: 700px) {
-  .cork { gap: 1.9rem; }
-  .pad { width: 100%; aspect-ratio: auto; min-height: 3.25rem; margin-top: .25rem; padding: .9rem .75rem .7rem; }
   .note:nth-child(1) { transform: rotate(1.2deg); }
   .note:nth-child(2) { transform: rotate(-.9deg); }
   .note:nth-child(3) { transform: rotate(.3deg); }
