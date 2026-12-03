@@ -22,8 +22,10 @@ test("the newspaper opens on its first section, with every section named in the 
 });
 
 const general = sections.find(section => section.topic === "General")!;
-async function openGeneral(page: Page) {
+async function openGeneral(page: Page, room = false) {
   await page.goto("/writing");
+  // The paper is last on the page, so the roll sits low on the screen. Room below lets a test drag it clear of the edge, where the page moves along too.
+  if (room) await page.locator("main").evaluate(node => { node.style.paddingBottom = "100vh"; });
   const paper = newspaper(page);
   await paper.getByRole("button", { name: general.topic, exact: true }).click();
   const article = paper.getByRole("article", { name: general.topic });
@@ -34,8 +36,49 @@ async function openGeneral(page: Page) {
   const centre = () => roll.evaluate(node => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
   await roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .35, behavior: "instant" }));
   const height = () => sheet.evaluate(node => node.getBoundingClientRect().height);
+  // The roll shows once that it pulls; let it finish.
+  await page.waitForTimeout(600);
+  await expect(roll).not.toHaveAttribute("data-hint", "");
   return { article, roll, centre, height, links: article.getByRole("link") };
 }
+
+test("the roll lets out a little paper once, when it's first seen, and winds it back", async ({ page }) => {
+  await page.goto("/writing");
+  const roll = newspaper(page).getByRole("button", { name: "Unroll the rest of Books" });
+  const height = () => newspaper(page).locator('[class*="BestReads_sheet__"]').first().evaluate(node => (node as HTMLElement).offsetHeight);
+  const closed = await height();
+  const show = () => roll.evaluate(node => window.scrollBy({ top: node.getBoundingClientRect().top - innerHeight * .5, behavior: "instant" }));
+  await show();
+  await expect.poll(height, { intervals: [50] }).toBeGreaterThan(closed + 20);
+  await expect.poll(height).toBe(closed);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+  // Only once.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForTimeout(200);
+  await show();
+  await page.waitForTimeout(900);
+  expect(await height()).toBe(closed);
+});
+
+test("reduced motion leaves the roll still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { roll, height } = await openGeneral(page);
+  const closed = await height();
+  await page.waitForTimeout(400);
+  expect(await height()).toBe(closed);
+  await expect(roll).toHaveAttribute("aria-expanded", "false");
+});
+
+test("every section's name is on the paper, none cut off", async ({ page }) => {
+  await page.goto("/writing");
+  const paper = newspaper(page);
+  const edge = (await paper.boundingBox())!;
+  for (const { topic } of sections) {
+    const name = (await paper.getByRole("button", { name: topic, exact: true }).boundingBox())!;
+    expect(name.x).toBeGreaterThan(edge.x);
+    expect(name.x + name.width).toBeLessThan(edge.x + edge.width);
+  }
+});
 
 test("every section is one alphabetical list of equals, and its roll holds the rest", async ({ page }) => {
   await page.goto("/writing");
@@ -78,7 +121,7 @@ test("a tap unrolls the paper down the page, and rolling it up keeps the roll in
 
 test("dragging the roll with a mouse brings the paper out under it, both ways", async ({ page, isMobile }) => {
   test.skip(isMobile, "The touch drag is covered separately.");
-  const { roll, centre, height, links } = await openGeneral(page);
+  const { roll, centre, height, links } = await openGeneral(page, true);
   const start = await centre(), closed = await height(), shown = await links.count();
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -119,7 +162,7 @@ test("holding the roll near the bottom of the screen keeps unrolling", async ({ 
 
 test("a finger drags the roll, and a quick swipe up over it still scrolls the page", async ({ page, context, browserName, isMobile }) => {
   test.skip(!isMobile || browserName !== "chromium", "Real touches need mobile Chromium.");
-  const { centre, height, roll } = await openGeneral(page);
+  const { centre, height, roll } = await openGeneral(page, true);
   const session = await context.newCDPSession(page);
   const send = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) => session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   const drag = async (from: { x: number; y: number }, by: number, hold = 0) => {
@@ -151,8 +194,25 @@ test("a finger drags the roll, and a quick swipe up over it still scrolls the pa
   expect(await height()).toBe(left);
 });
 
-test("the subscribe box sits in the middle of the page", async ({ page }) => {
+test("at the foot of the page a finger can still pull the roll, and the page follows", async ({ page, context, browserName, isMobile }) => {
+  test.skip(!isMobile || browserName !== "chromium", "Real touches need mobile Chromium.");
+  const { centre, height } = await openGeneral(page);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  const session = await context.newCDPSession(page);
+  const start = await centre(), closed = await height(), end = start.y + 150;
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  for (let step = 1; step <= 10; step++) { await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y: start.y + 15 * step }] }); await page.waitForTimeout(16); }
+  // Held there, more and more paper comes out with the roll still under the finger.
+  await expect.poll(height).toBeGreaterThan(closed + 350);
+  expect(Math.abs((await centre()).y - end)).toBeLessThan(30);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+});
+
+test("the subscribe box sits in the middle of the page, between the board and the favorite reads", async ({ page }) => {
   await page.goto("/writing");
+  const top = (selector: string) => page.locator(selector).evaluate(node => node.getBoundingClientRect().top);
+  expect(await top(".fa-card")).toBeGreaterThan(await top('[class*="WritingViews_frame"]'));
+  expect(await top(".fa-card")).toBeLessThan(await top('[class*="BestReads_paper"]'));
   const [left, right] = await page.locator(".fa-card").evaluate(node => { const box = node.getBoundingClientRect(); return [box.left, document.documentElement.clientWidth - box.right]; });
   expect(Math.abs(left - right)).toBeLessThan(1.5);
 });

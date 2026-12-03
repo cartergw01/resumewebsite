@@ -11,6 +11,10 @@ const HOLD_MS = 180;
 const EDGE = 130;
 const EDGE_SPEED = 1; // px/ms, right at the edge
 const GLIDE_MS = 325; // how quickly a thrown roll slows down
+const HINT = 48; // how much paper the roll lets out, once, to show that it pulls
+const HINT_MS = 1300;
+// Once a visit to the page, and never after a visitor has already moved a roll.
+let hinted = false;
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The rest of a section, wound up like a scroll at the foot of the paper. Hold
@@ -60,6 +64,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     const stop = () => {
       cancelAnimationFrame(frame);
       frame = 0;
+      delete handle.dataset.hint;
       root.style.overflowAnchor = "";
     };
     // The browser's own scroll anchoring is off while the paper moves, so the two don't both correct for it.
@@ -81,6 +86,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     // Unrolling goes down the page from where the roll was. Rolling up keeps the roll
     // where it is on screen, so the reader isn't left far below the paper.
     toggle.current = () => {
+      hinted = true;
       const from = height, to = whole ? least() : full(), up = to < from;
       const place = handle.getBoundingClientRect().top;
       const keep = () => { if (up) scrollPage(handle.getBoundingClientRect().top - place); };
@@ -101,6 +107,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     let drag: { start: number; y: number; offset: number; speed: number; lastY: number; time: number } | null = null;
     const grab = (startY: number) => {
       stop();
+      hinted = true;
       drag = { start: startY, y: startY, offset: height - startY - scrollY, speed: 0, lastY: startY, time: performance.now() };
       whole = false;
       handle.dataset.pulling = "";
@@ -193,6 +200,27 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     const click = () => { if (!dragged) toggle.current(); };
     const menu = (event: Event) => { if (touch) event.preventDefault(); };
 
+    // The first time a roll is properly on screen, it lets out a little paper and
+    // winds it back, so it's clear there is more inside and that it moves.
+    const hint = () => {
+      if (hinted || frame || drag || height > least() + 1 || full() < least() + HINT || reducedMotion()) return;
+      hinted = true;
+      const from = height, started = performance.now();
+      run(now => {
+        const part = Math.max(0, Math.min(1, (now - started) / HINT_MS));
+        set(from + HINT * Math.sin(Math.PI * part) ** 2);
+        return part < 1;
+      });
+      handle.dataset.hint = "";
+    };
+    // Clear of the phone's tab bar, but reachable with the paper last on a tall screen.
+    let soon = 0;
+    const seen = new IntersectionObserver(([entry]) => {
+      clearTimeout(soon);
+      if (entry.isIntersecting) soon = window.setTimeout(hint, 350);
+    }, { rootMargin: "0px 0px -120px 0px", threshold: .5 });
+    seen.observe(handle);
+
     // A resize, late fonts, or the section showing.
     const observer = new ResizeObserver(() => { if (!frame) settle(); });
     observer.observe(inner);
@@ -211,6 +239,8 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     return () => {
       controller.abort();
       observer.disconnect();
+      seen.disconnect();
+      clearTimeout(soon);
       stop();
     };
   }, []);
