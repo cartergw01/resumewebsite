@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./BestReads.module.css";
 
 // How much of a section lies open above the roll to start with, in px.
-const SHOWN = 400;
+const SHOWN = 480;
 // A finger held this long on the roll has hold of it, whichever way it moves next.
 const HOLD_MS = 180;
 // How close to the top or bottom of the screen a drag starts moving the page along too.
@@ -51,7 +51,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
       whole = height >= full() - 1;
       setOpen(whole);
       const top = inner.getBoundingClientRect().top;
-      for (const part of inner.querySelectorAll<HTMLElement>("section, li")) {
+      for (const part of inner.querySelectorAll<HTMLElement>("li")) {
         const hidden = !whole && part.getBoundingClientRect().top - top >= height - 8;
         part.inert = hidden;
         if (hidden) part.setAttribute("aria-hidden", "true"); else part.removeAttribute("aria-hidden");

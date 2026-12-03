@@ -5,19 +5,12 @@ import styles from "./BestReads.module.css";
 
 const years = sections.flatMap(section => section.picks.map(pick => pick.year));
 
-type Pick = (typeof sections)[number]["picks"][number];
-// A section's stories after the lead, by year, newest first.
-const byYear = (picks: Pick[]) => [...new Set(picks.map(pick => pick.year))]
-  .sort((a, b) => b - a)
-  .map(year => ({ year, picks: picks.filter(pick => pick.year === year) }))
-  .filter(group => group.picks.length > 0);
-
 // Under the board, the picks from Carter's yearly "Best Things I Read"
 // round-ups (content/best-reads.json, from scripts/best-reads.mjs), laid out as
-// a newspaper: one section at a time, its first pick as the lead story with the
-// quote pulled out, then every other story in columns under a heading for each
-// year, on a parchment that unrolls from the foot of the paper. Every
-// section is in the HTML; the sections bar only picks which one shows.
+// a newspaper: one section at a time, every pick the same size and in
+// alphabetical order, so none ranks above another, on a parchment that unrolls
+// from the foot of the paper. Every section is in the HTML; the sections bar
+// only picks which one shows.
 export default function BestReads() {
   return (
     <section className={styles.paper} aria-labelledby="best-reads-title">
@@ -27,54 +20,27 @@ export default function BestReads() {
       </header>
       <BestReadsSections topics={sections.map(({ topic }) => topic)}>
         {sections.map(({ topic, picks }) => {
-          const [lead, ...rest] = picks;
-          const groups = byYear(rest);
           // A book's line is Carter's own note about it; an essay's is a quote from it.
           const Note = topic === "Books" ? "p" : "q";
           return (
             <article key={topic} aria-label={topic}>
-              <a className={styles.lead} href={lead.href} target="_blank" rel="noopener noreferrer">
-                <div>
-                  <span className={styles.kicker}>{topic} · {lead.year}</span>
-                  <h3 className={styles.leadTitle}>{lead.title}</h3>
-                  <span className={styles.byline}>by {lead.author}</span>
-                </div>
-                <Note className={styles.pull}>{lead.quote}</Note>
-              </a>
-              <BestReadsRoll topic={topic}><Years topic={topic} groups={groups} note={Note} /></BestReadsRoll>
+              <BestReadsRoll topic={topic}>
+                <ul className={styles.columns}>
+                  {picks.map(pick => (
+                    <li key={pick.href}>
+                      <a className={styles.story} href={pick.href} target="_blank" rel="noopener noreferrer">
+                        <h3 className={styles.headline}>{pick.title}</h3>
+                        <span className={styles.byline}>by {pick.author}</span>
+                        <Note className={styles.note}>{pick.quote}</Note>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </BestReadsRoll>
             </article>
           );
         })}
       </BestReadsSections>
     </section>
-  );
-}
-
-// A heading for each year, then its stories in columns.
-function Years({ topic, groups, note }: { topic: string; groups: { year: number; picks: Pick[] }[]; note: "p" | "q" }) {
-  return groups.map(group => {
-    const id = `best-reads-${topic}-${group.year}`.replace(/\W+/g, "-");
-    return (
-      <section key={group.year} aria-labelledby={id}>
-        <h3 id={id} className={styles.year}>{group.year}</h3>
-        <Stories picks={group.picks} note={note} />
-      </section>
-    );
-  });
-}
-
-function Stories({ picks, note: Note }: { picks: Pick[]; note: "p" | "q" }) {
-  return (
-    <ul className={styles.columns}>
-      {picks.map(pick => (
-        <li key={pick.href}>
-          <a className={styles.story} href={pick.href} target="_blank" rel="noopener noreferrer">
-            <h4 className={styles.headline}>{pick.title}</h4>
-            <span className={styles.byline}>by {pick.author}</span>
-            <Note className={styles.note}>{pick.quote}</Note>
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }

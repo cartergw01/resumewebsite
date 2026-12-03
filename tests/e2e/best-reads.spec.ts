@@ -5,12 +5,6 @@ const sections = JSON.parse(readFileSync(new URL("../../content/best-reads.json"
   topic: string;
   picks: { year: number; title: string; href: string }[];
 }[];
-// A section's stories after the lead, counted by year, newest first.
-const yearsOf = (picks: { year: number }[]) => {
-  const counts = new Map<number, number>();
-  for (const pick of picks.slice(1)) counts.set(pick.year, (counts.get(pick.year) ?? 0) + 1);
-  return [...counts].sort(([a], [b]) => b - a);
-};
 const newspaper = (page: Page) => page.getByRole("region", { name: "A collection of my favorite books, essays, and articles" });
 
 test("the newspaper opens on its first section, with every section named in the bar", async ({ page }) => {
@@ -43,22 +37,26 @@ async function openGeneral(page: Page) {
   return { article, roll, centre, height, links: article.getByRole("link") };
 }
 
-test("every section starts on its newest stories, and its roll holds all the rest", async ({ page }) => {
+test("every section is one alphabetical list of equals, and its roll holds the rest", async ({ page }) => {
   await page.goto("/writing");
   const paper = newspaper(page);
   for (const { topic, picks } of sections) {
     await paper.getByRole("button", { name: topic, exact: true }).click();
     const article = paper.getByRole("article", { name: topic });
     const links = article.getByRole("link");
-    await expect(article.getByRole("heading", { level: 3 }).nth(1)).toHaveText(String(yearsOf(picks)[0][0]));
     // What is still rolled up can't be tabbed to or read out.
     await expect.poll(() => links.count()).toBeLessThan(picks.length);
     await article.getByRole("button", { name: `Unroll the rest of ${topic}` }).press("Enter");
     await expect(article.getByRole("button", { name: `Roll up the rest of ${topic}` })).toHaveAttribute("aria-expanded", "true");
     await expect(links).toHaveCount(picks.length);
     await expect(links.nth(1)).toHaveAttribute("target", "_blank");
-    // Each year once, newest first.
-    await expect(article.getByRole("heading", { level: 3 }).filter({ hasText: /^\d{4}$/ })).toHaveText(yearsOf(picks).map(([year]) => String(year)));
+    // The titles are the only headings, in the saved alphabetical order, all one size.
+    const headings = article.getByRole("heading");
+    await expect(headings).toHaveText(picks.map(({ title }) => title));
+    expect(await headings.evaluateAll(nodes => new Set(nodes.map(node => getComputedStyle(node).fontSize)).size)).toBe(1);
+    // Read across, then down.
+    const places = await headings.evaluateAll(nodes => nodes.map(node => { const box = node.closest("li")!; return { x: box.offsetLeft, y: box.offsetTop }; }));
+    for (let i = 1; i < places.length; i++) expect(places[i].y > places[i - 1].y || places[i].x > places[i - 1].x).toBe(true);
   }
 });
 

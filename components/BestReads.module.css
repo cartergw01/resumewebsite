@@ -29,26 +29,16 @@
 
 .section { margin-top: 1.1rem; }
 .section[hidden] { display: none; }
-a.lead, a.story { color: inherit; text-decoration: none; border-radius: 2px; }
+a.story { color: inherit; text-decoration: none; border-radius: 2px; }
 
-/* The lead story, with its quote pulled out beside it. */
-/* No rule under it: the first year's heading brings its own. */
-.lead { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 1.5rem; padding-bottom: .35rem; }
-.kicker { display: block; margin-bottom: .5rem; color: #b8412f; font: 700 .7rem/1 Georgia, "Times New Roman", serif; letter-spacing: .16em; text-transform: uppercase; }
-.leadTitle { margin: 0; font: 700 clamp(1.3rem, 2.6vw, 1.75rem)/1.1 Georgia, "Times New Roman", serif; text-wrap: balance; }
-.byline { display: block; margin-top: .45rem; color: #5b4c38; font: italic 400 .9rem/1.3 Georgia, "Times New Roman", serif; }
-.pull { display: -webkit-box; align-self: center; margin: 0; padding-left: 1.4rem; overflow: hidden; border-left: 1px solid var(--rule); font: italic 400 clamp(.95rem, 1.3vw, 1.02rem)/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
-
-/* The rest of the section, a heading for each year's round-up, then its stories in columns. */
-/* One line per year: the year sits on it, and the stories under it are spaced, not ruled. */
-.year { margin: 1rem 0 0; padding-top: .6rem; border-top: 1px solid var(--rule); color: #b8412f; font: 700 .7rem/1 Georgia, "Times New Roman", serif; letter-spacing: .16em; }
-.columns { margin: .7rem 0 0; padding: 0; list-style: none; columns: 2 14rem; column-gap: 1.6rem; column-rule: 1px solid var(--rule); }
-.columns li { break-inside: avoid; padding-bottom: 1rem; }
+/* Two stories to a row, read across then down, so the alphabet carries on in order as the paper unrolls. */
+.columns { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1.6rem; margin: 0; padding: 0; list-style: none; }
+.columns::before { content: ""; position: absolute; inset: 0 auto 0 50%; border-left: 1px solid var(--rule); }
 .story { display: block; }
 .headline { margin: 0; font: 700 1rem/1.25 Georgia, "Times New Roman", serif; text-wrap: balance; }
-.story .byline { margin-top: .3rem; font-size: .82rem; font-style: normal; }
+.byline { display: block; margin-top: .3rem; color: #5b4c38; font: 400 .82rem/1.3 Georgia, "Times New Roman", serif; }
 .note { display: -webkit-box; margin: .4rem 0 0; overflow: hidden; color: #3a2f22; font: 400 .85rem/1.5 Georgia, "Times New Roman", serif; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-q.note, q.pull { quotes: "“" "”"; }
+q.note { quotes: "“" "”"; }
 
 /* The paper above the roll, cut off where it winds in (BestReadsRoll sets the
    height). Clipped, not hidden, so tabbing to a link can't scroll it inside. */
@@ -95,7 +85,7 @@ q.note, q.pull { quotes: "“" "”"; }
 
 @media (hover: hover) {
   .sections button[aria-pressed="false"]:hover { color: var(--ink); }
-  a:hover :is(.leadTitle, .headline) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover .headline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   /* The roll gives a little, to show it can be pressed. */
   .roll:not([data-pulling]):hover { translate: 0 2px; }
 }
@@ -113,6 +103,6 @@ q.note, q.pull { quotes: "“" "”"; }
 @media (max-width: 600px) {
   .paper { rotate: 0deg; }
   .title { font-size: clamp(1.25rem, 6vw, 1.5rem); }
-  .lead { grid-template-columns: 1fr; }
-  .pull { margin-top: 1rem; padding: .9rem 0 0; border-top: 1px solid var(--rule); border-left: 0; }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns::before { display: none; }
 }

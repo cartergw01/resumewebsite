@@ -8,17 +8,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readEssayContent } from "./essay-content.mjs";
 
-// The newspaper's sections, in order, with General (the catch-all) last. The
+// The newspaper's sections, in alphabetical order. General is the catch-all. The
 // headings in the posts changed a little from year to year; each one files
 // under one of these.
 export const SECTIONS = [
   ["Books", ["Books"]],
-  ["Technology & Business", ["Technology & Business"]],
   ["Culture & Politics", ["Culture & Society", "Politics", "Politics & Culture"]],
-  ["Life", ["Life", "Life & Philosophy"]],
-  ["Work & Creativity", ["Work", "Creative Work"]],
-  ["Relationships", ["Relationships"]],
   ["General", ["General", "Various Topics"]],
+  ["Life", ["Life", "Life & Philosophy"]],
+  ["Relationships", ["Relationships"]],
+  ["Technology & Business", ["Technology & Business"]],
+  ["Work & Creativity", ["Work", "Creative Work"]],
 ];
 const topicOf = (heading) => SECTIONS.find(([, headings]) => headings.includes(heading))?.[0];
 
@@ -76,6 +76,10 @@ export function picksFrom(html, year) {
   return picks;
 }
 
+// By title, whatever the capitals, skipping any quote mark it opens on.
+const sortTitle = ({ title }) => title.replace(/^[^\p{L}\p{N}]+/u, "");
+export const byTitle = (a, b) => sortTitle(a).localeCompare(sortTitle(b), "en");
+
 export function bySection(picks) {
   for (const pick of picks) {
     if (!topicOf(pick.heading)) throw new Error(`"${pick.heading}" (${pick.year}) isn't in a section yet: add it to SECTIONS in scripts/best-reads.mjs`);
@@ -83,7 +87,7 @@ export function bySection(picks) {
   return SECTIONS.map(([topic]) => ({
     topic,
     picks: picks.filter((pick) => topicOf(pick.heading) === topic)
-      .sort((a, b) => b.year - a.year)
+      .sort(byTitle)
       .map(({ year, title, author, href, quote }) => ({ year, title, author, href, quote })),
   }));
 }

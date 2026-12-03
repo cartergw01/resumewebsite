@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readEssayContent } from "../../scripts/essay-content.mjs";
-import { bySection, picksFrom, SECTIONS } from "../../scripts/best-reads.mjs";
+import { bySection, byTitle, picksFrom, SECTIONS } from "../../scripts/best-reads.mjs";
 
 const saved = JSON.parse(readFileSync(new URL("../../content/best-reads.json", import.meta.url), "utf8"));
 
@@ -35,6 +35,14 @@ test("each pick keeps its heading, author, clean link and quote", () => {
 
 test("a heading that isn't in a section stops the script instead of losing picks", () => {
   assert.throws(() => bySection([{ year: 2026, heading: "Sports", title: "t", author: "a", href: "https://x.test", quote: "" }]), /Sports/);
+});
+
+test("sections and their picks are in alphabetical order, ignoring capitals and opening quote marks", () => {
+  const titles = ["no exit", "The End", "“Build”", "Chaos", "Behold"].map(title => ({ title }));
+  assert.deepEqual(titles.sort(byTitle).map(({ title }) => title), ["Behold", "“Build”", "Chaos", "no exit", "The End"]);
+  const topics = saved.map(({ topic }) => topic);
+  assert.deepEqual(topics, [...topics].sort());
+  for (const { picks } of saved) assert.deepEqual(picks, [...picks].sort(byTitle));
 });
 
 test("the saved newspaper has every section in order, every round-up, and no empty picks", async () => {
