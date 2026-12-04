@@ -86,7 +86,9 @@ test("reduced motion retains feedback without ambient animation", async ({ page 
   await page.goto("/work");
   await enter(page, "Finding founders", info.project.name.startsWith("mobile"));
   await expect(page.locator(life)).toHaveAttribute("data-attention", "scan");
-  expect(await page.locator(life).evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  // WebKit briefly still lists the 0.001ms reduced-motion transitions after they
+  // finish; only ones still playing count as animation.
+  expect(await page.locator(life).evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState !== "finished").length)).toBe(0);
   await expect(page.locator(`${life} [class*="screenLight"]`)).toBeVisible();
   await expect(page.locator(`${life} [class*="steam"]`).first()).toBeHidden();
 });
