@@ -115,16 +115,19 @@ export default function LivingIsland({ artwork, landmark, world, preview, poster
     <IslandLink href={`/${world}`} title={island.title} prompt={island.prompt} landmark={landmark} workshop={world === "projects"}>
       <span ref={visualRef} className={`${styles.island} ${motionStyles.artwork}`} data-island-visual data-reads="island-light:filter" data-living-island={world} data-motion-running="false">
         {/* On phones the island overhangs the screen by 3rem each side, so it
-            shows at ~115vw; asking for 90vw made phones upscale a smaller file. */}
+            shows at ~115vw; asking for 90vw made phones upscale a smaller file.
+            decoding="sync": with Next's default async decoding, WebKit (every
+            iPhone browser) painted the island blank for a frame whenever the
+            layers above it changed, as when the light switch's canvas starts. */}
         <Image src={island.src} alt="" width={island.width} height={island.height}
-          sizes={warm ? "(max-width: 760px) 115vw, 68vw" : "(max-width: 760px) 60vw, 34vw"} loading="eager"
+          sizes={warm ? "(max-width: 760px) 115vw, 68vw" : "(max-width: 760px) 60vw, 34vw"} loading="eager" decoding="sync"
           quality={75} draggable={false} className={`${motionStyles.image} ${world === "work" ? motionStyles.nightImage : ""}`}
           data-lights-on={world === "projects" ? "projects" : undefined} />
         {world === "projects" && warm && darkWanted && "darkSrc" in island && island.darkSrc ? <Image src={island.darkSrc as string} alt="" width={island.width} height={island.height}
-          sizes="(max-width: 760px) 115vw, 68vw" loading="eager" data-lights-off="projects"
+          sizes="(max-width: 760px) 115vw, 68vw" loading="eager" decoding="sync" data-lights-off="projects"
           quality={75} draggable={false} className={motionStyles.image} /> : null}
         {world === "work" && warm && dayWanted && "daySrc" in city && city.daySrc ? <Image src={city.daySrc as string} alt="" width={island.width} height={island.height}
-          sizes="(max-width: 760px) 115vw, 68vw" loading="lazy" data-city-time="day"
+          sizes="(max-width: 760px) 115vw, 68vw" loading="lazy" decoding="sync" data-city-time="day"
           quality={75} draggable={false} className={`${motionStyles.image} ${motionStyles.dayImage}`} /> : null}
         {warm && "depthSrc" in island && island.depthSrc ? <ParallaxStill depthSrc={island.depthSrc as string} focus={island.landmark} room={world === "projects" ? "projects" : undefined}
           masks={world === "projects" && "lightMasks" in island ? island.lightMasks as LightMasks : undefined} className={styles.parallax} /> : null}
