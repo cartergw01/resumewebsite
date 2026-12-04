@@ -226,6 +226,9 @@
     column-gap: 0;
     align-content: start;
   }
+  /* The arrows now sit where the page's back arrow is, and that arrow showed
+     through the backdrop as a second chevron. Hide it while an essay is open. */
+  :global(body):has(.dialog[open]) :global(.site-nav-return) { visibility: hidden; }
   .count { grid-area: count; justify-self: center; padding-inline: .25rem; }
   .close { grid-area: close; }
   .prev, .next { justify-self: center; }

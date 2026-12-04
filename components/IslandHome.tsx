@@ -97,7 +97,7 @@ export default function IslandHome() {
           <section
             key={stop.id}
             id={stop.id}
-            className={`${styles.scene} ${styles[stop.id]}`}
+            className={[styles.scene, styles[stop.id]].filter(Boolean).join(" ")}
             data-island-scene
             data-active={index === 0}
             aria-labelledby={index === 0 ? "hero-title" : `${stop.id}-heading`}
