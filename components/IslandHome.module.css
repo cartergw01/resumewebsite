@@ -692,6 +692,11 @@
 .life[data-live] { opacity: 1; }
 .island[data-parallax="on"]:not([data-entry-still]) > img { opacity: 0 !important; transition: opacity 0s 220ms !important; }
 .island[data-entry-still] > .parallax { opacity: 0; transition: none; }
+/* Phones show the canvas only while it plays a light switch, from that
+   switch's first frame: the images would otherwise start their own crossfade
+   underneath. Afterwards it fades back out over the images. */
+.island[data-parallax="switch"] > .parallax { opacity: 1; transition: none; }
+.island[data-parallax="switch"]:not([data-entry-still]) > img { opacity: 0 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .parallax, .life { transition: none; } }
 
 /* Real 3D flights between islands (lib/island-flight.ts): drawn over the sky,

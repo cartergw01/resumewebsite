@@ -81,16 +81,22 @@ for (const [world, room] of [["writing", "study"], ["projects", "workshop"]] as 
 }
 
 for (const [world, room] of [["writing", "study"], ["projects", "workshop"]] as const) {
-  test(`settling on the ${room} readies its staged switch, on phones too`, async ({ page }) => {
+  test(`settling on the ${room} readies its staged switch, on phones too`, async ({ page, isMobile }) => {
     await page.goto(`/#${world}`);
     const visual = page.locator(`#${world} [data-island-visual]`);
-    // The lights-off still and the light masks load once the room is settled,
-    // and the canvas that plays the switch takes over from the images.
+    // The lights-off still and the light masks load once the room is settled.
     await expect(visual).toHaveAttribute("data-lights-gl", "ready", { timeout: 30_000 });
-    await expect(visual).toHaveAttribute("data-parallax", "on");
+    // With a mouse the canvas draws the parallax; on phones the images stay
+    // until the switch plays, so the settled island never swaps under the eye.
+    if (isMobile) {
+      await page.waitForTimeout(500);
+      await expect(visual).not.toHaveAttribute("data-parallax");
+    } else await expect(visual).toHaveAttribute("data-parallax", "on");
     await expect(page.locator(`img[data-lights-off="${world}"]`)).toHaveCount(1);
     await page.getByRole("switch", { name: `${room} lights` }).click();
     await expect(page.locator("html")).toHaveAttribute(`data-${world}-lights`, "off");
+    // On phones the canvas plays the switch, then hands back to the images.
+    if (isMobile) await expect(visual).not.toHaveAttribute("data-parallax", { timeout: 5_000 });
     // The switch didn't wait: everything it needed was already there.
     await expect(page.getByRole("switch", { name: `${room} lights` })).not.toHaveAttribute("aria-busy", "true");
   });

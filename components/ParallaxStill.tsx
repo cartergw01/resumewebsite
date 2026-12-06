@@ -205,6 +205,13 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       }
       const flip = playing();
       draw();
+      // Phones keep showing the images at rest and hand over to the canvas only
+      // while it plays a switch. Swapping a settled island for its canvas a
+      // moment after arrival showed as a flicker: the two differ by a hair.
+      if (!parallax) {
+        if (flip) { if (visual.dataset.parallax !== "switch") visual.dataset.parallax = "switch"; }
+        else if (visual.dataset.parallax === "switch") delete visual.dataset.parallax;
+      }
       const moving = Math.abs(target[0] - current[0]) > 1e-5 || Math.abs(target[1] - current[1]) > 1e-5 || daylight !== dayTarget || !!flip;
       frame = moving ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
@@ -246,7 +253,6 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     const lightsReady = () => {
       if (staged && twinLoaded && masksLoaded && ready) {
         visual.dataset.lightsGl = "ready";
-        if (!parallax) visual.dataset.parallax = "on";
       }
     };
     const sync = () => {
@@ -315,8 +321,8 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       resize();
       sync();
       // The canvas now shows the still (and its day twin); the images stay as
-      // the source and fallback for transitions. A switch-only canvas takes
-      // over once it can play the switch.
+      // the source and fallback for transitions. A switch-only canvas shows
+      // only while it plays a switch (tick).
       if (parallax) visual.dataset.parallax = "on";
       if (staged) {
         try {

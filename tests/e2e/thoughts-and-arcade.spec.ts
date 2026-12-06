@@ -30,7 +30,7 @@ test("desk thoughts open randomly, shuffle without immediate repeats, and leave 
   await page.addInitScript(id => localStorage.setItem("carter-thoughts-last-v1", id), thoughts[0].id);
   await page.goto("/#writing");
   await expect(page).toHaveTitle(/Carter/);
-  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   await openObject(page, "[data-thought-cards]", isMobile);
   const dialog = page.getByRole("dialog", { name: "Posts by Carter" });
   await expect(dialog).toBeVisible();
@@ -324,7 +324,7 @@ test("the bird flies to the notes, the reader opens as it lands, and it flies ho
   page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#writing");
-  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   const bird = page.locator("[data-thought-bird]");
   const flyer = page.locator("[data-bird-flyer]");
   const wing = flyer.locator("g > path").nth(5);
@@ -460,7 +460,7 @@ test("the note stack handles interrupted lifts and reduced motion", async ({ pag
     };
   });
   await page.goto("/#writing");
-  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(page.locator('#writing [data-island-visual]')).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   const dialog = page.getByRole("dialog", { name: "Posts by Carter" });
   await openObject(page, "[data-thought-cards]", isMobile);
   await expect(dialog).toHaveAttribute("data-note-motion", "opening");
@@ -494,7 +494,7 @@ test("the cabinet loads the game on demand, reloads it, and releases it on close
   page.on("pageerror", error => errors.push(error.message));
   await page.route("https://taipeirun.com/", route => { gameRequests++; return route.fulfill({ contentType: "text/html", body: gameFixture }); });
   await page.goto("/#projects");
-  await expect(page.locator('#projects [data-island-visual]')).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(page.locator('#projects [data-island-visual]')).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   expect(gameRequests).toBe(0);
   const videoWasPlaying = await page.locator("[data-background-video]").evaluate((video: HTMLVideoElement) => !video.paused);
   await openObject(page, '[data-workshop-object="taipei-run"]', isMobile);

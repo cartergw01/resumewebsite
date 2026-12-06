@@ -50,7 +50,19 @@ export default function IslandLife({ world, life, className }: { world: "work" |
     const resize = () => {
       ratio = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1 : 1.5);
       width = canvas.clientWidth; height = canvas.clientHeight;
-      canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
+      const pixelWidth = Math.max(1, Math.round(width * ratio)), pixelHeight = Math.max(1, Math.round(height * ratio));
+      // Resizing a canvas wipes it. Safari's toolbar resizes the page as a
+      // swipe begins, which blinked the lamps and lights out until the next
+      // frame: keep the same size untouched, and carry the picture across.
+      if (canvas.width === pixelWidth && canvas.height === pixelHeight) return;
+      let held: HTMLCanvasElement | undefined;
+      if (canvas.width > 1 && canvas.height > 1) {
+        held = document.createElement("canvas");
+        held.width = canvas.width; held.height = canvas.height;
+        held.getContext("2d")?.drawImage(canvas, 0, 0);
+      }
+      canvas.width = pixelWidth; canvas.height = pixelHeight;
+      if (held) { context.setTransform(1, 0, 0, 1, 0, 0); context.drawImage(held, 0, 0, pixelWidth, pixelHeight); }
     };
     const along = (points: Point[], t: number) => {
       const f = Math.max(0, Math.min(.9999, t)) * (points.length - 1);

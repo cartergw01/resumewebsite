@@ -11,11 +11,14 @@ import ThoughtCards from "./ThoughtCards";
 import StudyClock from "./StudyClock";
 import { ROOM_LIGHTS_INTENT, storedLightsOn } from "@/lib/room-lights";
 import type { NotebookEssay } from "@/lib/workshop-entry";
+import { useStillSizes } from "@/lib/use-still-sizes";
 import styles from "./IslandHome.module.css";
 
 export default function WritingIsland({ artwork: island, landmark, pages }: { artwork: IslandArtworks["writing"]; landmark: IslandLandmark; pages: NotebookEssay[] }) {
   const visualRef = useRef<HTMLSpanElement>(null);
   const [warm, setWarm] = useState(false);
+  const stillRef = useRef<HTMLImageElement>(null);
+  const stillSizes = useStillSizes(stillRef, warm);
   // The desk without its notebook, shown while the Writing entry lifts the
   // notebook off it, loads when someone reaches for the island.
   const [liftWanted, setLiftWanted] = useState(false);
@@ -56,8 +59,8 @@ export default function WritingIsland({ artwork: island, landmark, pages }: { ar
               iPhone browser) painted the island blank for a frame whenever the
               layers above it changed, as when the light switch's canvas starts. */}
           <Image
-            src={island.src} alt="" width={island.width} height={island.height}
-            sizes={warm ? "(max-width: 760px) 115vw, 68vw" : "(max-width: 760px) 60vw, 34vw"} loading="eager" decoding="sync" quality={75} draggable={false}
+            ref={stillRef} src={island.src} alt="" width={island.width} height={island.height}
+            sizes={stillSizes} loading="eager" decoding="sync" quality={75} draggable={false}
             className={styles.writingPoster} data-lights-on="writing"
           />
           {warm && darkWanted && "darkSrc" in island && island.darkSrc ? <Image

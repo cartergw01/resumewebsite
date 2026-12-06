@@ -58,3 +58,16 @@ test("late fonts do not move the phone intro and islands", async ({ page, isMobi
     expect(shift, `${width}px delayed font CLS`).toBeLessThan(.05);
   }
 });
+
+test("full island stills download in the background and swap in only once decoded", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "intro");
+  for (const world of ["work", "writing", "projects"]) {
+    const still = page.locator(`#${world} [data-island-visual] > img`).first();
+    // Upgraded while the islands are still small on the opening view...
+    await expect(still).toHaveAttribute("sizes", "(max-width: 760px) 115vw, 68vw", { timeout: 15_000 });
+    // ...and from a file already in hand, so a showing island never waits on it.
+    expect(await still.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  }
+  await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
+});

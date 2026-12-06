@@ -267,11 +267,15 @@ test("on phones a quick double tap only travels; tapping the arrived island's la
   await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
 });
 
-test("the first crossing reuses decoded previews and upgrades on travel", async ({ page }) => {
+test("the first crossing starts from a decoded still: the shared preview, or the full still once it's in hand", async ({ page }) => {
   await page.goto("/");
   await expect.poll(() => page.locator("#intro img").first().evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
   const preview = page.locator("#work [data-island-visual] img").first();
-  expect(await preview.evaluate((node: HTMLImageElement) => node.currentSrc)).toBe(await page.locator('#intro [data-overview-island="work"] img').evaluate((node: HTMLImageElement) => node.currentSrc));
+  const overview = await page.locator('#intro [data-overview-island="work"] img').evaluate((node: HTMLImageElement) => node.currentSrc);
+  // The full still downloads in the background once the page is idle
+  // (lib/use-still-sizes.ts) and replaces the preview only when decoded.
+  expect(await preview.evaluate((node: HTMLImageElement, shared) => node.currentSrc === shared
+    || (node.sizes === "(max-width: 760px) 115vw, 68vw" && node.complete && node.naturalWidth > 0), overview)).toBe(true);
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
   await page.locator("[data-next-scene]").click();
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "true", { timeout: 10_000 });

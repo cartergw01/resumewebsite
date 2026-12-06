@@ -30,7 +30,7 @@ test("every physical project object opens its own destination without leaving th
   await expect(page.locator('[data-workshop-object="taipei-flix"], [data-workshop-object="ikigai-timer"], [data-curio="flix-print"]')).toHaveCount(0);
   await expect(page.locator('[data-curio="run-print"]')).toHaveCount(0);
   await expect(page.locator('#projects a[href="https://886studios.com"]')).toHaveCount(0);
-  await expect(page.locator("#projects [data-island-visual]")).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(page.locator("#projects [data-island-visual]")).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   await expect(page.locator("html")).toHaveAttribute("data-rocket-transition", "idle");
   for (const [id, href] of Object.entries(destinations)) {
     const object = page.locator(`[data-workshop-object="${id}"]`);
@@ -94,7 +94,7 @@ test("the chip case plays four scored hands, replays, and restores keyboard focu
 test("objects follow the island's perspective and stay inert offstage", async ({ page, isMobile }) => {
   await page.goto("/#projects");
   const visual = page.locator("#projects [data-island-visual]");
-  await expect(visual).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await expect(visual).toHaveAttribute(isMobile ? "data-lights-gl" : "data-parallax", isMobile ? "ready" : "on", { timeout: 30_000 });
   if (!isMobile) {
     const frame = (await visual.boundingBox())!;
     await page.mouse.move(frame.x + frame.width * .3, frame.y + frame.height * .3);
