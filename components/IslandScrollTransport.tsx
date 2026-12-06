@@ -356,11 +356,11 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
         paintRead(index, "island-light", motion.matches || touchScroll.matches ? 1 : outgoing ? 1 - (from === 0 ? 0 : 0.45) * retreat : arrivingLight);
         paintRead(index, "island-lights", motion.matches ? 1 : outgoing ? 1 - retreat : arrivalLight);
         // Distinct, reversible welcomes: city blocks first, then the tower;
-        // the reading lamp precedes warm paper; the workshop screen wakes last.
+        // the reading lamp precedes warm paper. The workshop screen stays lit:
+        // fading it out and back in on arrival read as a flicker.
         for (const [name, first, last] of arrivalLights[worlds[index].id] ?? []) {
           paintRead(index, name, motion.matches ? 1 : outgoing ? 1 - retreat : phase(crossing, first, last));
         }
-        if (worlds[index].id === "projects") paintRead(index, "workshop-screen", motion.matches ? 1 : outgoing ? 1 - retreat : phase(crossing, 0.86, 0.97));
       });
       if (stage.dataset.cameraProgress !== String(cameraProgress)) stage.dataset.cameraProgress = String(cameraProgress);
       // Animate the three camera layers directly. Inherited variables on the
