@@ -195,7 +195,11 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       if (innerWidth !== measuredViewportWidth || innerHeight !== measuredViewportHeight) measure();
       const progress = zoomProgress ?? clamp((window.scrollY - start) / travel);
       if (progress > 0 && !peeking) warm();
-      if (progress > .02 && !stage.dataset.explored && !peeking) stage.dataset.explored = "true";
+      if (progress > .02 && !stage.dataset.explored && !peeking) {
+        stage.dataset.explored = "true";
+        // They have found the swipe: no more peeks this visit.
+        try { sessionStorage.setItem("islands-peek", "1"); } catch { /* Private mode: the peek may repeat. */ }
+      }
       // Soften wheel steps without delaying the scroll-position indicator.
       const elapsed = Math.max(0, Math.min(now - previousFrame, 64));
       const smoothing = 1 - Math.exp(-elapsed / 32);
@@ -1007,21 +1011,40 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     window.addEventListener("scroll", onGestureScroll, { passive: true });
     window.addEventListener("scrollend", onScrollEnd);
     window.addEventListener("keydown", onKey);
-    // Phones: if nobody has touched the opening view after a few seconds,
-    // drift the camera a little toward Work and settle back, once per visit,
-    // so the page shows that it moves. Any touch, wheel or key takes over.
+    // Phones: while the opening view sits idle, drift the camera a little
+    // toward Work and settle back, so the page shows that it moves. Many
+    // visitors never guess they can swipe, so it starts soon and repeats a
+    // few times. A touch only pauses it (tapping the name is not swiping);
+    // it stops for the visit once they have actually moved the page.
+    const PEEK_FIRST = 1800, PEEK_AGAIN = 4200, PEEK_MAX = 3;
     let peekTimer = 0;
     let peekFrame = 0;
-    let interacted = false;
-    const stopPeek = () => { interacted = true; window.clearTimeout(peekTimer); if (peekFrame) { cancelAnimationFrame(peekFrame); peekFrame = 0; } peeking = false; };
+    let peeks = 0;
     const peekSeen = () => { try { return sessionStorage.getItem("islands-peek") === "1"; } catch { return false; } };
-    const peek = () => {
-      if (zoomProgress !== null || interacted || motion.matches || activeIndex !== 0 || stage.dataset.entering || glideFrame || window.scrollY - start > 2 || peekSeen()) return;
-      try { sessionStorage.setItem("islands-peek", "1"); } catch { /* Private mode: the peek may repeat. */ }
+    const peekDone = () => peeks >= PEEK_MAX || !!stage.dataset.explored || peekSeen();
+    const schedulePeek = (delay: number) => {
+      window.clearTimeout(peekTimer);
+      if (touchScroll.matches && !motion.matches && !peekDone()) peekTimer = window.setTimeout(peek, delay);
+    };
+    const stopPeek = () => {
+      window.clearTimeout(peekTimer);
+      if (peekFrame) { cancelAnimationFrame(peekFrame); peekFrame = 0; }
+      if (peeking) { peeking = false; delete stage.dataset.peeking; }
+    };
+    const onPeekIntent = () => {
+      stopPeek();
+      schedulePeek(PEEK_AGAIN);
+    };
+    function peek() {
+      if (peekDone()) return;
+      // Not now (zoomed, flying in, mid-glide or away from the top): try later.
+      if (zoomProgress !== null || activeIndex !== 0 || stage.dataset.entering || glideFrame || window.scrollY - start > 2) { schedulePeek(PEEK_AGAIN); return; }
+      peeks += 1;
       // Far enough that Work starts to come forward, well short of a stop.
       const depth = travel * (0.46 / duration);
-      const out = 750, hold = 180, back = 850, began = performance.now();
+      const out = 750, hold = 220, back = 850, began = performance.now();
       peeking = true;
+      stage.dataset.peeking = "true";
       const step = (now: number) => {
         const t = now - began;
         const k = t < out ? 1 - Math.pow(1 - t / out, 3)
@@ -1029,13 +1052,13 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
           : t < out + hold + back ? 1 - ease((t - out - hold) / back) : 0;
         window.scrollTo({ top: start + depth * k, behavior: "instant" });
         if (t < out + hold + back) peekFrame = requestAnimationFrame(step);
-        else { peekFrame = 0; peeking = false; }
+        else { peekFrame = 0; peeking = false; delete stage.dataset.peeking; schedulePeek(PEEK_AGAIN); }
       };
       peekFrame = requestAnimationFrame(step);
-    };
+    }
     const peekIntents = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
-    peekIntents.forEach(type => window.addEventListener(type, stopPeek, { passive: true, capture: true }));
-    if (touchScroll.matches && !motion.matches && !peekSeen()) peekTimer = window.setTimeout(peek, 3500);
+    peekIntents.forEach(type => window.addEventListener(type, onPeekIntent, { passive: true, capture: true }));
+    schedulePeek(PEEK_FIRST);
     // Phones: the first time each island comes to rest, it swells gently
     // (tap-hint in IslandHome.module.css) to show it can be tapped. Once that
     // has played through, the island only floats for the rest of the visit.
@@ -1058,7 +1081,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       viewport?.removeEventListener("resize", syncZoom);
       cancelAnimationFrame(zoomRestoreFrame);
       delete stage.dataset.zoomed;
-      peekIntents.forEach(type => window.removeEventListener(type, stopPeek, { capture: true }));
+      peekIntents.forEach(type => window.removeEventListener(type, onPeekIntent, { capture: true }));
       delete document.documentElement.dataset.islandsQuiet;
       delete document.documentElement.dataset.islandSwipe;
       touchScroll.removeEventListener("change", syncSwipe);

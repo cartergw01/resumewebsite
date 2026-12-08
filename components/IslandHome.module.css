@@ -293,6 +293,22 @@
 .scrollHint:hover .scrollArrow svg, .scrollHint:focus-visible .scrollArrow svg { opacity: 1; }
 .stage[data-travelling="true"] .scrollArrow svg { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .scrollArrow svg { animation: none; } }
+/* Touch screens: a bob is too quiet for people who don't know the page
+   moves, so the arrows travel upward and fade like a fingertip swiping, on
+   a loop. Longhands keep the travelling pause above in force. The arrow
+   box is turned over on touch, so +Y here is up on screen. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .scrollHint:not([data-last="true"]) .scrollArrow svg { animation-name: arrow-rise; animation-duration: 1.6s; animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  .scrollHint { transition: text-shadow 400ms ease, color 400ms ease; }
+  /* While the page drifts toward Work by itself, the cue lights up too. */
+  .stage[data-peeking] .scrollHint { color: #fffaf0; text-shadow: 0 0 18px #ffe3adaa, 0 0 34px #b9d9ff55, 0 1px 6px #030611; }
+}
+@keyframes arrow-rise {
+  0% { transform: translateY(-8px); opacity: 0; }
+  25% { opacity: 1; }
+  70% { transform: translateY(7px); opacity: 1; }
+  100% { transform: translateY(11px); opacity: 0; }
+}
 /* One fine trail ties the labels together, with room above for readable text. */
 .chapters { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(30rem, 48vw); height: 60px; padding: 0 18px; box-sizing: border-box; transition: opacity 240ms ease; }
 /* Reserve the row so the centered cue stays still when the chapters appear.
