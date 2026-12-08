@@ -19,9 +19,23 @@
 @media (hover: hover) and (pointer: fine) {
   .birdTarget:hover .birdBody { transform: translateY(-2px) rotate(-4deg); }
   .birdTarget:hover .birdWing { transform: rotate(-12deg); }
-  .birdTarget:hover .birdArt { filter: drop-shadow(0 3px 2px #07101a66) brightness(1.12); }
   .layer:has(.target:hover, .birdTarget:hover) .noteTop { transform: translateY(-4px) rotate(-2deg); }
 }
+/* Desktop: as on the Projects island, the notes and the bird (both open the
+   tweets) glow a little so a mouse user can tell they do something, glow more
+   while either is hovered, and swell once when the island comes to rest. Each
+   filter keeps the same function list in every state so the glow fades
+   smoothly. Lights off keeps its own dimmed filters (above). */
+@media (hover: hover) and (pointer: fine) {
+  :global(html:not([data-writing-lights="off"])) .art { filter: drop-shadow(0 0 3px #ffe3ad66) brightness(1); }
+  :global(html:not([data-writing-lights="off"])) .birdArt { filter: drop-shadow(0 2px 1px #07101a55) drop-shadow(0 0 4px #ffe3ad59) brightness(1); }
+  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .target:focus-visible, .birdTarget:hover, .birdTarget:focus-visible) .art { filter: drop-shadow(0 0 7px #ffe3adcc) brightness(1.14); }
+  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .target:focus-visible, .birdTarget:hover, .birdTarget:focus-visible) .birdArt { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 8px #ffe3adb3) brightness(1.14); }
+  :global(html:not([data-writing-lights="off"])) .layer[data-cue-state="playing"] .art { animation: notes-glow 1800ms 700ms ease-in-out; }
+  :global(html:not([data-writing-lights="off"])) .layer[data-cue-state="playing"] .birdArt { animation: bird-glow 1800ms 100ms ease-in-out; }
+}
+@keyframes notes-glow { 45% { filter: drop-shadow(0 0 7px #ffe3adcc) brightness(1.14); } }
+@keyframes bird-glow { 45% { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 8px #ffe3adb3) brightness(1.14); } }
 /* The bird is 85% of its tap area and the branch art, inset so its feet stay on
    the branch (they sit at 40,58 in the 78x68 art). */
 .birdFlyer { position: absolute; left: 7.7%; top: 12.8%; width: 85%; height: 85%; pointer-events: none; transform-origin: 51% 44%; }
@@ -45,5 +59,5 @@
 @keyframes note-lift { 0%, 100% { transform: translateY(0) rotate(0); } 35%, 65% { transform: translateY(-7px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) {
   .layer .noteTop, .layer .birdBody, .layer .birdWing { animation: none; transform: none; transition: none; }
-  .art, .birdArt { transition: none; }
+  .art, .birdArt { transition: none; animation: none !important; }
 }
