@@ -32,7 +32,32 @@
 :global(html[data-projects-lights="off"]) .cue { filter: brightness(.55); }
 :global([data-island-stage][data-overlay]) .cue * { animation: none !important; }
 @keyframes tray-glint { 0%, 100% { opacity: 0; } 30%, 65% { opacity: .85; } }
+/* Desktop: each thing that can be clicked glows a little (a brightened,
+   feathered copy of the island's own still over the object), and more when
+   hovered. It swells once, object by object, when the island comes to rest.
+   No outline: just a little more light on the object itself. */
+.glow { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .glow {
+    position: absolute; display: block; pointer-events: none; border-radius: 50%;
+    background-image: var(--island-still, none); background-repeat: no-repeat;
+    filter: brightness(1.7) saturate(1.15);
+    -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+    opacity: .45; transition: opacity 260ms ease;
+  }
+  /* A faint warm bloom around the object, only while it is lit up. */
+  .glow::after { content: ""; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, #ffe3b04d, #ffe3b000); opacity: 0; transition: opacity 260ms ease; }
+  .target:hover + .glow, .target:focus-visible + .glow { opacity: 1; }
+  .target:hover + .glow::after, .target:focus-visible + .glow::after { opacity: 1; }
+  .objects[data-cue-state="playing"] .glow { animation: glow-arrive 1800ms var(--cue-delay, 0ms) ease-in-out; }
+}
+@keyframes glow-arrive { 0%, 100% { opacity: .45; } 45% { opacity: 1; } }
+/* With the lights off the room is a different still; the lit copy would
+   flash a daytime patch, so the glow waits for the lights. */
+:global(html[data-projects-lights="off"]) .glow { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .cue, .chipTray { transition: none; }
+  .cue, .chipTray, .glow { transition: none; }
+  .objects .glow { animation: none !important; }
   .objects .cue * { animation: none !important; }
 }

@@ -51,7 +51,9 @@ test("project cues settle, leave props quiet, and respect reduced motion", async
   await expect(cues.locator("[data-project-cue]")).toHaveCount(3);
   // Only the chip case glints: no wash over the arcade screen, no trace over the chart.
   await expect(cues.locator('[data-project-cue="taipei-run"] *, [data-project-cue="stocker"] *')).toHaveCount(0);
-  await expect(cues.locator("[data-curio][data-tip], [data-curio] [data-project-cue]")).toHaveCount(0);
+  await expect(cues.locator("[data-curio] [data-project-cue]")).toHaveCount(0);
+  // The cursor's note over an object only ever says "click": it never names what it opens.
+  expect(new Set(await cues.locator("[data-tip]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-tip"))))).toEqual(new Set(["click"]));
   for (const object of await page.locator("[data-workshop-object]").all()) {
     const box = (await object.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(43.9);

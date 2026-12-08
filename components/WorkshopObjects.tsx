@@ -48,6 +48,23 @@ const FOUND_KEY = "carter-workshop-discoveries-v1";
 const labels: Record<string, string> = {
   "poker-odds": "Poker Odds",
 };
+// Desktop: each thing that can be clicked glows a little, so a mouse user can
+// tell it does something, and more on hover (see the CSS). The glow is the
+// island's own still, brightened and feathered over the object's artwork
+// bounds (1200 × 800 space), so the object itself lights up rather than
+// gaining an outline. Placed relative to the object's hit box at (x, y).
+// The cursor's annotation over an object just says "click": what it opens
+// stays a surprise.
+const OBJECT_TIP = "click";
+const glow = (bounds: number[], scale: number, x: number, y: number) => {
+  const [bx, by, bw, bh] = bounds;
+  const spill = Math.max(bw, bh) * scale * .18;
+  const left = bx * scale - spill, top = by * scale - spill;
+  return <span className={styles.glow} aria-hidden="true" style={{
+    left: left - x, top: top - y, width: bw * scale + spill * 2, height: bh * scale + spill * 2,
+    backgroundSize: `${1200 * scale}px ${800 * scale}px`, backgroundPosition: `${-left}px ${-top}px`,
+  }} />;
+};
 
 
 export default function WorkshopObjects() {
@@ -90,6 +107,10 @@ export default function WorkshopObjects() {
     const visual = layer?.closest<HTMLElement>("[data-island-visual]") as (HTMLElement & { parallax?: ParallaxState }) | null;
     if (!layer || !visual) return;
     setVisual(visual);
+    const still = visual.querySelector<HTMLImageElement>("img[data-lights-on]");
+    const applyStill = () => { if (still?.currentSrc) layer.style.setProperty("--island-still", `url("${still.currentSrc}")`); };
+    applyStill();
+    still?.addEventListener("load", applyStill);
     const resize = () => setScale(Math.max(.15, Math.min(visual.clientWidth / 1200, visual.clientHeight / 800)));
     // Use the same depth displacement as the rendered surface. Targets move
     // with their physical objects when the pointer changes the perspective.
@@ -109,7 +130,7 @@ export default function WorkshopObjects() {
     observer.observe(visual);
     visual.addEventListener(ARTWORK_PARALLAX_EVENT, move);
     resize(); move();
-    return () => { observer.disconnect(); visual.removeEventListener(ARTWORK_PARALLAX_EVENT, move); };
+    return () => { observer.disconnect(); visual.removeEventListener(ARTWORK_PARALLAX_EVENT, move); still?.removeEventListener("load", applyStill); };
   }, [scale]);
 
   const closeArcade = () => {
@@ -155,9 +176,10 @@ export default function WorkshopObjects() {
           style={{ left: x, top: y, width, height, "--cue-delay": `${index * 160}ms` } as CSSProperties}>
             {project.id === "poker-odds" || project.id === "taipei-run" ?
               <button ref={project.id === "poker-odds" ? pokerButton : arcadeButton} type="button" className={styles.target} data-workshop-object={project.id}
-                aria-label={label} aria-haspopup="dialog" onClick={project.id === "poker-odds" ? playPoker : playArcade}>{contents}</button> :
+                aria-label={label} aria-haspopup="dialog" data-tip={OBJECT_TIP} onClick={project.id === "poker-odds" ? playPoker : playArcade}>{contents}</button> :
               <a className={styles.target} data-workshop-object={project.id} href={project.href} target="_blank" rel="noopener noreferrer"
-                aria-label={`${label} (opens in a new tab)`} onClick={() => discover(project.id)}>{contents}</a>}
+                aria-label={`${label} (opens in a new tab)`} data-tip={OBJECT_TIP} onClick={() => discover(project.id)}>{contents}</a>}
+            {glow(object.bounds, scale, x, y)}
         </span>;
       })}
       {scale > 0 && (() => {
@@ -165,14 +187,16 @@ export default function WorkshopObjects() {
         const size=Math.max(ballMoved?44:28,Math.min(shotData.regions.ball[2]*scale,64));
         const x=ballHome[0]*scale-size/2,y=ballHome[1]*scale-size/2;
         const clip=curiosityClip(ballHome,[x/scale,y/scale,size/scale,size/scale],allPoints);
-        return <span className={`${styles.position} ${styles.curio}`} data-object-position="basketball" style={{left:x,top:y,width:size,height:size,zIndex:ballMoved?2:undefined}}>
-          <button type="button" className={styles.target} data-workshop-ball aria-label="Shoot the basketball"
+        return <span className={`${styles.position} ${styles.curio}`} data-object-position="basketball"
+          style={{left:x,top:y,width:size,height:size,zIndex:ballMoved?2:undefined,"--cue-delay":`${projects.length*160}ms`} as CSSProperties}>
+          <button type="button" className={styles.target} data-workshop-ball aria-label="Shoot the basketball" data-tip={OBJECT_TIP}
             style={{clipPath:ballMoved?undefined:clip}} onClick={()=>hoopShot.current?.shoot()}>
             <span className={styles.pin} style={{left:"50%",top:"50%"}} />
           </button>
+          {glow([x/scale,y/scale,size/scale,size/scale],scale,x,y)}
         </span>;
       })()}
-      {scale > 0 && islandCurios.map(object => {
+      {scale > 0 && islandCurios.map((object, index) => {
         const [px,py]=object.point;
         const width=Math.max(28,Math.min(object.bounds[2]*scale,64)), height=Math.max(28,Math.min(object.bounds[3]*scale,64));
         const x=px*scale-width/2,y=py*scale-height/2;
@@ -181,12 +205,13 @@ export default function WorkshopObjects() {
         const pin=<span className={styles.pin} style={{left:"50%",top:"50%"}} />;
         const link=curioLinks[object.id];
         return <span key={object.id} className={`${styles.position} ${styles.curio}`} data-object-position={object.id} data-found={found.includes(object.id)}
-          style={{left:x,top:y,width,height}}>
+          style={{left:x,top:y,width,height,"--cue-delay":`${(projects.length+1+index)*160}ms`} as CSSProperties}>
           {link ?
             <a className={styles.target} data-curio={object.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label}
-              style={{clipPath:clip}} onClick={()=>discover(object.id)}>{pin}</a> :
+              data-tip={OBJECT_TIP} style={{clipPath:clip}} onClick={()=>discover(object.id)}>{pin}</a> :
             <button type="button" className={styles.target} data-curio={object.id} aria-label="Read the Declaration of Independence" aria-haspopup="dialog"
-              style={{clipPath:clip}} onClick={event=>readDeclaration(event.currentTarget)}>{pin}</button>}
+              data-tip={OBJECT_TIP} style={{clipPath:clip}} onClick={event=>readDeclaration(event.currentTarget)}>{pin}</button>}
+          {glow(object.bounds,scale,x,y)}
         </span>;
       })}
       </span>
