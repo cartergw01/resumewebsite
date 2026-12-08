@@ -79,8 +79,9 @@
 }
 .scene:first-of-type { opacity: 1; visibility: visible; }
 .scene[data-active="true"] .copy a,
-.scene[data-active="true"] .overviewIsland,
-.scene[data-active="true"] .islandLink { pointer-events: auto; }
+.scene[data-active="true"] .overviewLabel,
+.scene[data-active="true"] .islandHit,
+.scene[data-active="true"] .workshopEntryHit { pointer-events: auto; }
 .copy {
   position: relative;
   z-index: 2;
@@ -723,6 +724,13 @@
 
 /* The workshop entry and physical objects are sibling controls. */
 .workshopEntryHit { position: absolute; inset: 0; z-index: 0; }
+/* The island itself, not its picture's whole box, takes hovers and clicks:
+   IslandLink clips these hit areas to the island's outline, on each stop and
+   in the opening constellation (where the island's name under it stays
+   clickable too). The link around them takes no pointer events of its own
+   (it still shows :hover while its hit area is hovered, and receives the
+   click as it bubbles). */
+.islandHit { position: absolute; inset: 0; z-index: 0; }
 .islandLink[data-island-objects] > [data-island-visual] { position: relative; z-index: 1; pointer-events: none; }
 .workshopEntryHit:focus-visible { outline: none; }
 .scene:has(.workshopEntryHit:focus-visible) .copy h2 a { text-decoration-color: #fff7eae6; }

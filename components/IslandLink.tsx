@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import styles from "./IslandHome.module.css";
 import { beginBookEntry, beginWorkshopEntry, bookOpened } from "@/lib/workshop-entry";
 import { beginWorkEntry, prepareWorkEntry, WORK_PUSH_EASING, workPushScale } from "@/lib/work-entry";
@@ -10,6 +10,7 @@ import { ENTRY_APPROACH_DURATION, ENTRY_LIFT_DELAY, entryPace } from "@/lib/isla
 import { beginEntryLight, cancelEntryLight, type EntryWorld } from "@/lib/entry-light";
 import { tipSide } from "@/lib/island-overview";
 import type { IslandLandmark } from "@/lib/island-artwork";
+import islandOutlines from "@/lib/island-outlines.json";
 
 function landmarkApproach(visual: HTMLElement, link: HTMLElement, focus: IslandLandmark, city = false) {
   const art = link.closest<HTMLElement>("[data-scene-art]")!;
@@ -44,6 +45,33 @@ function landmarkApproach(visual: HTMLElement, link: HTMLElement, focus: IslandL
   return { x, y, scale, origin: `${focusX}px ${focusY}px`, name: focus.name };
 }
 
+// The island still is contained in a box much larger than the island, so a
+// hover or click in the empty corners around it used to count as the island
+// (showing its prompt, lifting it and entering the page). The hit area is
+// clipped to the island's traced outline (scripts/island-outlines.mjs),
+// mapped from the 1200 × 800 render onto the still as it is laid out.
+function useIslandOutline(hit: RefObject<HTMLElement | null>, id: string) {
+  useEffect(() => {
+    const element = hit.current;
+    const outline = (islandOutlines as Record<string, number[][]>)[id];
+    const box = element?.parentElement;
+    const visual = box?.querySelector<HTMLElement>("[data-island-visual]");
+    if (!element || !outline || !box || !visual) return;
+    const clip = () => {
+      const width = visual.offsetWidth, height = visual.offsetHeight;
+      if (!width || !height) return;
+      const fit = Math.min(width / 1200, height / 800);
+      const left = visual.offsetLeft + (width - 1200 * fit) / 2, top = visual.offsetTop + (height - 800 * fit) / 2;
+      element.style.clipPath = `polygon(${outline.map(([x, y]) => `${(left + x * fit).toFixed(1)}px ${(top + y * fit).toFixed(1)}px`).join(",")})`;
+    };
+    const observer = new ResizeObserver(clip);
+    observer.observe(visual);
+    observer.observe(box);
+    clip();
+    return () => { observer.disconnect(); element.style.clipPath = ""; };
+  }, [hit, id]);
+}
+
 const prepareSharp = (link: HTMLElement) => {
   const visual = link.querySelector<HTMLElement>("[data-island-visual]");
   if (visual) prepareWorkEntry(visual);
@@ -53,6 +81,8 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
   const router = useRouter();
   const cleanupRef = useRef<(() => void) | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const hit = useRef<HTMLElement | null>(null);
+  useIslandOutline(hit, title.toLowerCase());
 
   useEffect(() => () => cleanupRef.current?.(), []);
 
@@ -229,7 +259,7 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
 
   if ((workshop || book) && !overview) return (
     <div className={styles.islandLink} data-island-link data-island-objects data-workshop={workshop || undefined} data-world={title.toLowerCase()} tabIndex={-1} {...touchFeedback}>
-      <Link href={href} className={styles.workshopEntryHit} data-island-entry data-workshop-entry={workshop || undefined} data-writing-entry={book || undefined} onClick={enter}
+      <Link ref={hit as RefObject<HTMLAnchorElement | null>} href={href} className={styles.workshopEntryHit} data-island-entry data-workshop-entry={workshop || undefined} data-writing-entry={book || undefined} onClick={enter}
         aria-label={`${title}, ${prompt}`} data-tip={prompt} data-tip-side="nw" draggable={false}>
         <span className="sr-only">{book ? "Read my essays" : "View all projects"}</span>
       </Link>
@@ -268,6 +298,7 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
       onPointerLeave={event => { touch.current = null; delete event.currentTarget.dataset.touchPressed; }}
       onClick={enter}
     >
+      <span ref={hit} className={styles.islandHit} aria-hidden="true" />
       {children}
       {overview && <span className={styles.overviewLabel} data-reads="cue-opacity:opacity:.94">{title}</span>}
     </Link>
