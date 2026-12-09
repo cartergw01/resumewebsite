@@ -120,9 +120,20 @@ a.row:hover .meta { color: var(--simple-text); }
   .section > div:empty { display: none; }
   .label { padding: 0 0 0.6rem; }
 }
+.out { display: none; }
 @media (max-width: 520px) {
-  /* Long project hosts give way to the title on a phone. */
-  .meta { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top { padding-bottom: 2.75rem; }
+  /* A role under its company, not wrapped beside it. */
+  .role { display: block; font-size: 0.875rem; }
+  .dot { display: none; }
+  /* Project addresses would be cut off: an arrow says "opens elsewhere". */
+  .hosts .meta { display: none; }
+  .out { display: block; flex: none; align-self: center; color: var(--simple-dim); }
+  a.row { padding-block: 0.65rem; }
+  /* Small text links keep their look but get a thumb-sized hit area. */
+  .inline { gap: 0.25rem 1.5rem; }
+  .inline a, .aside a, .label a { display: inline-block; padding: 0.7rem 0.15rem; margin: -0.7rem -0.15rem; }
+  .shuffle { min-height: 44px; margin-block: -6px; }
 }
 
 /* ── Arrival ─────────────────────────────────────────────────

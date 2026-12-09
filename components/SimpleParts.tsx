@@ -19,7 +19,9 @@ export function TaipeiTime() {
 type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
 // A list whose rows show their cover or screenshot beside the pointer.
-export function PreviewRows({ rows }: { rows: Row[] }) {
+// `hosts`: the meta is a web address; phones swap it for an arrow rather than
+// cut it off.
+export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: boolean }) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const target = useRef({ x: 0, y: 0 });
@@ -45,7 +47,7 @@ export function PreviewRows({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <ul className={styles.list} onPointerMove={move} onPointerLeave={() => setActive(null)}>
+      <ul className={`${styles.list}${hosts ? ` ${styles.hosts}` : ""}`} onPointerMove={move} onPointerLeave={() => setActive(null)}>
         {rows.map((row) => (
           <li key={row.href}>
             <a
@@ -63,6 +65,11 @@ export function PreviewRows({ rows }: { rows: Row[] }) {
             >
               <span className={styles.title}>{row.title}</span>
               {row.meta ? <span className={styles.meta}>{row.meta}</span> : null}
+              {hosts ? (
+                <svg className={styles.out} width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M5 11 11 5m0 0H6m5 0v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : null}
             </a>
           </li>
         ))}

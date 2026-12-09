@@ -73,7 +73,7 @@ export default function SimplePage() {
         <ul className={styles.list}>
           {workRoles.map((role) => (
             <li key={role.company} className={`${styles.row} ${styles.in}`} style={next()}>
-              <span className={styles.title}>{role.company}<span className={styles.dim}> · {role.role}</span></span>
+              <span className={styles.title}>{role.company}<span className={`${styles.dim} ${styles.role}`}><span className={styles.dot}> · </span>{role.role}</span></span>
               <span className={styles.meta}>{years(role.period)}</span>
             </li>
           ))}
@@ -104,7 +104,7 @@ export default function SimplePage() {
 
       <section className={styles.section} aria-labelledby="simple-projects">
         <h2 id="simple-projects" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/projects">Projects</Link></h2>
-        <PreviewRows rows={projects.map((project) => ({ href: project.href, title: project.title, meta: host(project.href), image: project.image, style: next() }))} />
+        <PreviewRows hosts rows={projects.map((project) => ({ href: project.href, title: project.title, meta: host(project.href), image: project.image, style: next() }))} />
       </section>
 
       <section className={styles.section} aria-labelledby="simple-contact">

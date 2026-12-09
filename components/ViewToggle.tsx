@@ -43,8 +43,8 @@ export function ToSimple() {
         }}
       >
         {/* A plain page of text: the site without its islands. */}
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h9" />
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <path d="M3.5 6h17M3.5 12h17M3.5 18h10" />
         </svg>
       </Link>
       {/* Outside the header: it is transformed (which would pin a fixed
