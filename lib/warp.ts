@@ -129,7 +129,7 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
   // The art (islands, their labels) hands over to its dust in place.
   const art = document.querySelectorAll<HTMLElement>('[data-island-scene][data-active="true"] [data-scene-art], [data-next-scene], [data-scene-nav]');
   art.forEach((element) => animations.push(element.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: WARP_DURATION * 0.24, fill: "forwards" })));
-  document.querySelectorAll<HTMLElement>(".site-nav, [data-view-switch]").forEach((element) => animations.push(element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" })));
+  document.querySelectorAll<HTMLElement>(".site-nav").forEach((element) => animations.push(element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" })));
   document.querySelectorAll<HTMLElement>('[data-island-scene][data-active="true"] [data-scene-copy], [data-island-control]').forEach((element) => {
     const rect = element.getBoundingClientRect();
     const dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);

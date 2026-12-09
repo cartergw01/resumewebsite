@@ -8,7 +8,7 @@ import WritingIsland from "./WritingIsland";
 import IslandLine from "./IslandLine";
 import CityTimeToggle from "./CityTimeToggle";
 import RoomLightSwitch from "./RoomLightSwitch";
-import ViewSwitch from "./ViewSwitch";
+import { ToSimple } from "./ViewToggle";
 import { WorkWindowPreview } from "./WorkRoom";
 import { ownEssays } from "@/content/portfolio";
 import { projectPosters, projectScreenPreview } from "@/lib/project-posters";
@@ -92,8 +92,7 @@ export default function IslandHome() {
           no camera controls that can't move. The island links still work. */}
       <noscript dangerouslySetInnerHTML={{ __html: "<style>#islands{height:100svh!important}[data-next-scene],[data-scene-nav]{display:none!important}</style>" }} />
       <a className={styles.skipLink} href="#islands">Skip to content</a>
-      <SiteNav hidePrimary />
-      <ViewSwitch view="islands" />
+      <SiteNav hidePrimary extra={<ToSimple />} />
       <IslandScrollTransport worlds={stops.map((stop) => ({ id: stop.id, title: "title" in stop ? stop.title : undefined }))}>
         {stops.map((stop, index) => (
           <section

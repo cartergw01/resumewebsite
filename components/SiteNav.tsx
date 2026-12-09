@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "./IntentLink";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import styles from "./MobileContact.module.css";
 import { islandReturn } from "@/lib/island-location";
 import { socialLinks } from "./socialLinks";
@@ -10,6 +10,8 @@ type SiteNavProps = {
   active?: "home" | "work" | "writing" | "projects" | "resume";
   hidePrimary?: boolean;
   readingMode?: boolean;
+  /** One more control at the end of the icon row (the homepage's way to the simple version). */
+  extra?: ReactNode;
 };
 
 const primaryLinks = [
@@ -24,7 +26,7 @@ function externalLinkProps(href: string) {
     : {};
 }
 
-export default function SiteNav({ active = "home", hidePrimary = false, readingMode = false }: SiteNavProps) {
+export default function SiteNav({ active = "home", hidePrimary = false, readingMode = false, extra }: SiteNavProps) {
   const [scrolled, setScrolled] = useState(false);
   // On phones a page's bar steps out of the way as you read down it and comes
   // back as soon as you scroll up (styles in app/globals.css).
@@ -98,6 +100,7 @@ export default function SiteNav({ active = "home", hidePrimary = false, readingM
             {link.icon}
           </a>
         ))}
+        {extra}
       </nav>
     </header>
     {/* Phones: the same Work / Writing / Projects bar as the islands, in the

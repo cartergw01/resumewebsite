@@ -4,7 +4,7 @@ import { ownEssays, projects, readingLists, workPageBio, workPageProfileFacts, w
 import thoughts from "@/content/thoughts.json";
 import { buildMetadata } from "@/lib/seo";
 import { socialLinks } from "@/components/socialLinks";
-import ViewSwitch from "@/components/ViewSwitch";
+import { ToIslands } from "@/components/ViewToggle";
 import { PreviewRows, TaipeiTime, ThoughtShuffle } from "@/components/SimpleParts";
 import styles from "./simple.module.css";
 
@@ -38,7 +38,7 @@ const ownThoughts = thoughts
 export default function SimplePage() {
   return (
     <>
-      <ViewSwitch view="simple" />
+      <ToIslands />
       <main className={styles.page} data-simple-page>
         <header className={styles.intro}>
           <h1 className={styles.name}>
