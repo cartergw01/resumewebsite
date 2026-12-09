@@ -18,7 +18,11 @@ export function ToSimple() {
 
   useEffect(() => {
     if (!warping) return;
-    return runWarp(canvasRef.current!, () => router.push("/simple"));
+    return runWarp(canvasRef.current!, () => {
+      // Tells the simple page to pick up the point of light where this left it.
+      document.documentElement.dataset.arrival = "warp";
+      router.push("/simple");
+    });
   }, [warping, router]);
 
   return (
@@ -50,7 +54,7 @@ export function ToSimple() {
   );
 }
 
-// The simple page's way back, in the same top-right corner the icon was in.
+// The simple page's way back, at the end of its top row.
 export function ToIslands() {
   const router = useRouter();
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/app/simple/simple.module.css";
 
 // What time it is where Carter is.
@@ -16,7 +16,7 @@ export function TaipeiTime() {
   return <span className={styles.time} aria-label={time ? `${time} in Taipei` : undefined}>{time}</span>;
 }
 
-type Row = { href: string; title: string; meta?: string; image?: string };
+type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
 // A list whose rows show their cover or screenshot beside the pointer.
 export function PreviewRows({ rows }: { rows: Row[] }) {
@@ -49,7 +49,8 @@ export function PreviewRows({ rows }: { rows: Row[] }) {
         {rows.map((row) => (
           <li key={row.href}>
             <a
-              className={styles.row}
+              className={`${styles.row} ${styles.in}`}
+              style={row.style}
               href={row.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -100,4 +101,41 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
       </figcaption>
     </figure>
   );
+}
+
+// Coming out of the warp, the point of light the islands fell into is still in
+// the middle of the screen. It arcs up to the name and becomes the dot beside
+// it; the page writes itself in behind it (the --base delay in the CSS).
+export function Arrival() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.arrival !== "warp") return;
+    const remnant = document.querySelector<HTMLElement>("[data-remnant]");
+    // The flag sets every line's delay, so it stays until they have all
+    // finished; clearing it sooner would make them jump ahead.
+    const settled = window.setTimeout(() => { delete root.dataset.arrival; }, 3600);
+    const land = () => remnant?.setAttribute("data-landed", "");
+    if (!remnant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      land();
+      return () => window.clearTimeout(settled);
+    }
+    const point = document.createElement("div");
+    point.className = styles.point;
+    point.setAttribute("aria-hidden", "true");
+    document.body.append(point);
+    // The name is still held 10px low by its rise (see .in); aim for where it ends up.
+    const rect = remnant.getBoundingClientRect();
+    const from = { x: innerWidth / 2, y: innerHeight / 2 };
+    const to = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 - 10 };
+    // A gentle arc: out sideways first, then up into place.
+    const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
+    const flight = point.animate([
+      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
+      { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, offset: 0.55 },
+      { transform: `translate(${to.x}px, ${to.y}px) scale(0.85)` },
+    ], { duration: 820, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+    flight.onfinish = () => { point.remove(); land(); };
+    return () => { flight.cancel(); point.remove(); land(); window.clearTimeout(settled); delete root.dataset.arrival; };
+  }, []);
+  return null;
 }

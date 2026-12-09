@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ownEssays, projects, readingLists, workPageBio, workPageProfileFacts, workRoles } from "@/content/portfolio";
@@ -5,7 +6,7 @@ import thoughts from "@/content/thoughts.json";
 import { buildMetadata } from "@/lib/seo";
 import { socialLinks } from "@/components/socialLinks";
 import { ToIslands } from "@/components/ViewToggle";
-import { PreviewRows, TaipeiTime, ThoughtShuffle } from "@/components/SimpleParts";
+import { Arrival, PreviewRows, TaipeiTime, ThoughtShuffle } from "@/components/SimpleParts";
 import styles from "./simple.module.css";
 
 const homeMetadata = buildMetadata("home");
@@ -36,41 +37,54 @@ const ownThoughts = thoughts
   .map(({ source, date, excerpt, topic }) => ({ source, date, excerpt, topic }));
 
 export default function SimplePage() {
+  // The page writes itself in from the top, one line after another.
+  let step = 0;
+  const next = () => ({ "--d": `${Math.min(step++, 28) * 42}ms` }) as CSSProperties;
+
   return (
-    <>
-      <ToIslands />
-      <main className={styles.page} data-simple-page>
-        <header className={styles.intro}>
-          <h1 className={styles.name}>
+    <main className={styles.page} data-simple-page>
+      <Arrival />
+      <header className={styles.top}>
+        <div>
+          <h1 className={`${styles.name} ${styles.in}`} style={next()}>
             Carter Wang
-            {/* What is left of the sky after it fell into one point. */}
-            <span className={styles.remnant} aria-hidden="true" />
+            {/* The point the islands fell into, carried here and left alight. */}
+            <span className={styles.remnant} data-remnant aria-hidden="true" />
           </h1>
-          {basedIn ? <p className={styles.dim}>{basedIn} <TaipeiTime /></p> : null}
-          <p className={styles.lede}>
+          {basedIn ? <p className={`${styles.dim} ${styles.in}`} style={next()}>{basedIn} <TaipeiTime /></p> : null}
+        </div>
+        <span className={styles.in} style={next()}><ToIslands /></span>
+      </header>
+
+      <section className={styles.section} aria-label="About">
+        <div />
+        <div>
+          <p className={`${styles.lede} ${styles.in}`} style={next()}>
             Backing early-stage startups alongside the founders of Twitch and Guitar Hero at{" "}
             <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>.{" "}
             <Link href="/writing">Writing</Link> and <Link href="/projects">building</Link> things for fun on the side.
           </p>
-          {outsideWork ? <p className={styles.lede}>{outsideWork}</p> : null}
-        </header>
+          {outsideWork ? <p className={`${styles.lede} ${styles.in}`} style={next()}>{outsideWork}</p> : null}
+        </div>
+      </section>
 
-        <section className={styles.section} aria-labelledby="simple-work">
-          <h2 id="simple-work" className={styles.label}><Link href="/work">Work</Link></h2>
-          <ul className={styles.list}>
-            {workRoles.map((role) => (
-              <li key={role.company} className={styles.row}>
-                <span className={styles.title}>{role.company}<span className={styles.dim}> · {role.role}</span></span>
-                <span className={styles.meta}>{years(role.period)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <section className={styles.section} aria-labelledby="simple-work">
+        <h2 id="simple-work" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/work">Work</Link></h2>
+        <ul className={styles.list}>
+          {workRoles.map((role) => (
+            <li key={role.company} className={`${styles.row} ${styles.in}`} style={next()}>
+              <span className={styles.title}>{role.company}<span className={styles.dim}> · {role.role}</span></span>
+              <span className={styles.meta}>{years(role.period)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section className={styles.section} aria-labelledby="simple-writing">
-          <h2 id="simple-writing" className={styles.label}><Link href="/writing">Writing</Link></h2>
-          <PreviewRows rows={ownEssays.map((essay) => ({ href: essay.href, title: essay.title, meta: essay.date.match(/\d{4}/)?.[0], image: essay.image.src }))} />
-          <p className={styles.aside}>
+      <section className={styles.section} aria-labelledby="simple-writing">
+        <h2 id="simple-writing" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/writing">Writing</Link></h2>
+        <div>
+          <PreviewRows rows={ownEssays.map((essay) => ({ href: essay.href, title: essay.title, meta: essay.date.match(/\d{4}/)?.[0], image: essay.image.src, style: next() }))} />
+          <p className={`${styles.aside} ${styles.in}`} style={next()}>
             The best things I read in{" "}
             {readingLists.map((list, index) => (
               <span key={list.href}>
@@ -80,30 +94,30 @@ export default function SimplePage() {
             ))}
             .
           </p>
-        </section>
+        </div>
+      </section>
 
-        <section className={styles.section} aria-labelledby="simple-thoughts">
-          <h2 id="simple-thoughts" className={styles.label}>Thoughts</h2>
-          <ThoughtShuffle thoughts={ownThoughts} />
-        </section>
+      <section className={styles.section} aria-labelledby="simple-thoughts">
+        <h2 id="simple-thoughts" className={`${styles.label} ${styles.in}`} style={next()}>Thoughts</h2>
+        <div className={styles.in} style={next()}><ThoughtShuffle thoughts={ownThoughts} /></div>
+      </section>
 
-        <section className={styles.section} aria-labelledby="simple-projects">
-          <h2 id="simple-projects" className={styles.label}><Link href="/projects">Projects</Link></h2>
-          <PreviewRows rows={projects.map((project) => ({ href: project.href, title: project.title, meta: host(project.href), image: project.image }))} />
-        </section>
+      <section className={styles.section} aria-labelledby="simple-projects">
+        <h2 id="simple-projects" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/projects">Projects</Link></h2>
+        <PreviewRows rows={projects.map((project) => ({ href: project.href, title: project.title, meta: host(project.href), image: project.image, style: next() }))} />
+      </section>
 
-        <section className={styles.section} aria-labelledby="simple-contact">
-          <h2 id="simple-contact" className={styles.label}>Say hi</h2>
-          <ul className={styles.inline}>
-            {socialLinks.map((link) => (
-              <li key={link.label}>
-                <a href={link.href} {...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{link.label}</a>
-              </li>
-            ))}
-            <li><Link href="/resume">Resume</Link></li>
-          </ul>
-        </section>
-      </main>
-    </>
+      <section className={styles.section} aria-labelledby="simple-contact">
+        <h2 id="simple-contact" className={`${styles.label} ${styles.in}`} style={next()}>Say hi</h2>
+        <ul className={`${styles.inline} ${styles.in}`} style={next()}>
+          {socialLinks.map((link) => (
+            <li key={link.label}>
+              <a href={link.href} {...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{link.label}</a>
+            </li>
+          ))}
+          <li><Link href="/resume">Resume</Link></li>
+        </ul>
+      </section>
+    </main>
   );
 }

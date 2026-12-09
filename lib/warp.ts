@@ -223,6 +223,17 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
       context.fillStyle = `rgba(${DEEP}, ${(t - 0.9) / 0.1})`;
       context.fillRect(0, 0, width, height);
     }
+    // One point survives the dark: the simple page picks it up from here and
+    // carries it to the name (components/SimpleParts.tsx, Arrival).
+    if (t > 0.6) {
+      const core = Math.min(1, (t - 0.6) / 0.15);
+      const halo = context.createRadialGradient(cx, cy, 0, cx, cy, 18);
+      halo.addColorStop(0, `rgba(255, 255, 255, ${core})`);
+      halo.addColorStop(0.3, `rgba(${PAPER}, ${core * 0.55})`);
+      halo.addColorStop(1, `rgba(${PAPER}, 0)`);
+      context.fillStyle = halo;
+      context.fillRect(cx - 18, cy - 18, 36, 36);
+    }
 
     if (t < 1) frame = requestAnimationFrame(draw);
     else finish();
