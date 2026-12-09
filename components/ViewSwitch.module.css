@@ -1,0 +1,58 @@
+/* The header's empty left column on the islands; the top of the column's
+   page on the simple version. Same corner, same control, both ways. */
+.switch {
+  --pad: 3px;
+  position: fixed;
+  top: calc(var(--nav-top) + env(safe-area-inset-top) + 5px);
+  left: var(--page-x);
+  z-index: 51;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: var(--pad);
+  border-radius: 999px;
+  background: rgba(255, 247, 234, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 247, 234, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  isolation: isolate;
+}
+.switch[data-page="simple"] { position: absolute; }
+
+.thumb {
+  position: absolute;
+  z-index: -1;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc(50% - var(--pad));
+  border-radius: 999px;
+  background: rgba(255, 247, 234, 0.14);
+  box-shadow: 0 0 14px rgba(255, 247, 234, 0.08);
+  transition: transform 260ms var(--cw-ease);
+}
+.switch[data-on="simple"] .thumb { transform: translateX(100%); }
+
+.option {
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(255, 247, 234, 0.5);
+  font: 500 0.8125rem/1 var(--font-sans);
+  cursor: pointer;
+  transition: color 200ms var(--cw-ease);
+}
+.switch[data-on="islands"] .option:first-of-type,
+.switch[data-on="simple"] .option:last-of-type { color: var(--cw-paper); }
+.switch .option[aria-pressed="false"]:hover { color: rgba(255, 247, 234, 0.85); }
+.option[aria-pressed="true"] { cursor: default; }
+.option:focus-visible { outline: 1px solid rgba(255, 247, 234, 0.55); outline-offset: 1px; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100%;
+}
