@@ -50,9 +50,8 @@ export default function SimplePage() {
         {/* The way back sits where every subpage keeps it: top left. */}
         <span className={`${styles.backRow} ${styles.in}`} style={next()}><ToIslands /></span>
         <h1 className={`${styles.name} ${styles.in}`} style={next()}>
-          Carter Wang
-          {/* The point the islands fell into, carried here and left alight. */}
-          <span className={styles.remnant} data-remnant aria-hidden="true" />
+          {/* The point the islands fell into lands here and runs through the letters. */}
+          <span className={styles.nameText} data-name-text>Carter Wang</span>
         </h1>
         {homeRegion && basedIn ? (
           <p className={`${styles.dim} ${styles.place} ${styles.in}`} style={next()}>
@@ -73,14 +72,14 @@ export default function SimplePage() {
           <p className={`${styles.lede} ${styles.in}`} style={next()}>
             Backing early-stage startups alongside the founders of Twitch and Guitar Hero at{" "}
             <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>.
-            <span className={styles.line}><Link href="/writing">Writing</Link> and <Link href="/projects">building</Link> things for fun on the side.</span>
+            <span className={styles.line}><a href="#simple-writing">Writing</a> and <a href="#simple-projects">building</a> things for fun on the side.</span>
           </p>
           {outsideWork ? <p className={`${styles.lede} ${styles.in}`} style={next()}>{outsideWork}</p> : null}
         </div>
       </section>
 
       <section className={styles.section} aria-labelledby="simple-work">
-        <h2 id="simple-work" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/work">Work</Link></h2>
+        <h2 id="simple-work" className={`${styles.label} ${styles.in}`} style={next()}>Work</h2>
         <ul className={styles.list}>
           {workRoles.map((role) => (
             <li key={role.company} className={`${styles.row} ${styles.in}`} style={next()}>
@@ -92,7 +91,7 @@ export default function SimplePage() {
       </section>
 
       <section className={styles.section} aria-labelledby="simple-writing">
-        <h2 id="simple-writing" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/writing">Writing</Link></h2>
+        <h2 id="simple-writing" className={`${styles.label} ${styles.in}`} style={next()}>Writing</h2>
         <div>
           <PreviewRows rows={ownEssays.map((essay) => ({ href: essay.href, title: essay.title, meta: essay.date.match(/\d{4}/)?.[0], image: essay.image.src, style: next() }))} />
           <p className={`${styles.aside} ${styles.in}`} style={next()}>
@@ -114,7 +113,7 @@ export default function SimplePage() {
       </section>
 
       <section className={styles.section} aria-labelledby="simple-projects">
-        <h2 id="simple-projects" className={`${styles.label} ${styles.in}`} style={next()}><Link href="/projects">Projects</Link></h2>
+        <h2 id="simple-projects" className={`${styles.label} ${styles.in}`} style={next()}>Projects</h2>
         <PreviewRows hosts rows={projects.map((project) => ({ href: project.href, title: project.title, meta: host(project.href), image: project.image, style: next() }))} />
       </section>
 

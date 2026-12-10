@@ -116,33 +116,45 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
 export function Arrival() {
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (root.dataset.arrival !== "warp") return;
-    const remnant = document.querySelector<HTMLElement>("[data-remnant]");
+    const name = document.querySelector<HTMLElement>("[data-name-text]");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The light runs through the name once, then the attribute goes so
+    // nothing of it is left behind.
+    const light = () => {
+      if (!name || still) return;
+      name.addEventListener("animationend", () => name.removeAttribute("data-lit"), { once: true });
+      name.setAttribute("data-lit", "");
+    };
+    if (root.dataset.arrival !== "warp") {
+      // Arriving directly: the name catches the light once it has risen in.
+      const later = window.setTimeout(light, 700);
+      return () => window.clearTimeout(later);
+    }
     // The flag sets every line's delay, so it stays until they have all
     // finished; clearing it sooner would make them jump ahead.
     const settled = window.setTimeout(() => { delete root.dataset.arrival; }, 3600);
-    const land = () => remnant?.setAttribute("data-landed", "");
-    if (!remnant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      land();
-      return () => window.clearTimeout(settled);
-    }
+    if (!name || still) return () => window.clearTimeout(settled);
     const point = document.createElement("div");
     point.className = styles.point;
     point.setAttribute("aria-hidden", "true");
     document.body.append(point);
-    // The name is still held 10px low by its rise (see .in); aim for where it ends up.
-    const rect = remnant.getBoundingClientRect();
+    // It lands on the first letter, where the light then starts its run. The
+    // name is still held 10px low by its rise (see .in); aim for where it ends up.
+    const rect = name.getBoundingClientRect();
     const from = { x: innerWidth / 2, y: innerHeight / 2 };
-    const to = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 - 10 };
+    const to = { x: rect.left + 6, y: rect.top + rect.height / 2 - 10 };
     // A gentle arc: out sideways first, then up into place.
     const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
     const flight = point.animate([
-      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
-      { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, offset: 0.55 },
-      { transform: `translate(${to.x}px, ${to.y}px) scale(0.85)` },
-    ], { duration: 820, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
-    flight.onfinish = () => { point.remove(); land(); };
-    return () => { flight.cancel(); point.remove(); land(); window.clearTimeout(settled); delete root.dataset.arrival; };
+      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)`, opacity: 1 },
+      { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${to.x}px, ${to.y}px) scale(0.9)`, opacity: 1, offset: 0.9 },
+      { transform: `translate(${to.x}px, ${to.y}px) scale(0.4)`, opacity: 0 },
+    ], { duration: 900, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+    // The light passes into the letters as the point goes out.
+    const handoff = window.setTimeout(light, 780);
+    flight.onfinish = () => point.remove();
+    return () => { flight.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); delete root.dataset.arrival; };
   }, []);
   return null;
 }

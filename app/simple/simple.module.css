@@ -38,11 +38,14 @@
 .top .place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
 .between { flex: none; opacity: 0.85; }
 .line { display: block; margin-top: 0.35rem; }
-/* The point the islands fell into, still faintly alight. */
-.remnant {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 6px 1px rgba(255, 247, 234, 0.8), 0 0 18px 4px rgba(255, 247, 234, 0.18);
+/* The name catches the light: a warm band runs through the letters once
+   (left to right, from where the point lands) and is gone. */
+.nameText[data-lit] {
+  background: linear-gradient(100deg, var(--cw-paper) 0 36%, #ffe7b3 44%, #f7c46a 50%, #ffe7b3 56%, var(--cw-paper) 64% 100%) 100% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  /* An even pace, so the band is seen crossing every letter. */
+  animation: catch 1400ms cubic-bezier(0.45, 0, 0.55, 1) both;
 }
 .time { font-variant-numeric: tabular-nums; }
 /* The time belongs to Taipei, so it sits in its parentheses. */
@@ -53,8 +56,8 @@
 /* ── Sections: label column + content ────────────────────── */
 .section { display: grid; grid-template-columns: var(--gutter) minmax(0, 1fr); align-items: start; }
 .section + .section { margin-top: 3.25rem; }
+.label { scroll-margin-top: 1.5rem; }
 .label { margin: 0; padding-top: 0.5rem; font-size: inherit; font-weight: 400; line-height: 1.6; color: var(--simple-dim); }
-.label a:hover { color: var(--simple-text); }
 
 .about > div { grid-column: 1 / -1; }
 .lede { margin: 0; color: var(--simple-text); text-wrap: pretty; }
@@ -144,7 +147,7 @@ a.row:hover .meta { color: var(--simple-text); }
   a.row { padding-block: 0.65rem; }
   /* Small text links keep their look but get a thumb-sized hit area. */
   .inline { gap: 0.25rem 1.5rem; }
-  .inline a, .aside a, .label a { display: inline-block; padding: 0.7rem 0.15rem; margin: -0.7rem -0.15rem; }
+  .inline a, .aside a { display: inline-block; padding: 0.7rem 0.15rem; margin: -0.7rem -0.15rem; }
   .shuffle { min-height: 44px; margin-block: -6px; }
 }
 
@@ -167,13 +170,14 @@ a.row:hover .meta { color: var(--simple-text); }
     animation: draw 1000ms var(--simple-ease) both;
     animation-delay: calc(var(--base) + var(--d, 0ms) + 60ms);
   }
-  .remnant { animation: ember 1.4s var(--simple-ease) both, glimmer 5s ease-in-out 1.4s infinite; }
-  /* Coming from the islands the travelling point becomes this one. */
-  :global(:root[data-arrival="warp"]) .remnant:not([data-landed]) { opacity: 0; animation: none; }
-  .remnant[data-landed] { animation: glimmer 5s ease-in-out infinite; }
+  /* The intro's Writing / building links glide down to their sections. */
+  :global(html):has(.page) { scroll-behavior: smooth; }
   .thoughtText { animation: rise 500ms var(--simple-ease) both; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
 @keyframes draw { from { transform: scaleX(0); } }
-@keyframes ember { from { transform: scale(6); box-shadow: 0 0 36px 16px rgba(255, 247, 234, 0.55); } }
-@keyframes glimmer { 50% { opacity: 0.55; transform: scale(0.8); } }
+@keyframes catch {
+  from { background-position: 100% 0; filter: drop-shadow(0 0 0 rgba(255, 217, 138, 0)); }
+  50% { filter: drop-shadow(0 0 16px rgba(247, 196, 106, 0.5)); }
+  to { background-position: 0% 0; filter: drop-shadow(0 0 0 rgba(255, 217, 138, 0)); }
+}
