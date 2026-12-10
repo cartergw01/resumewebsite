@@ -88,6 +88,9 @@ a.row:hover .meta { color: var(--simple-text); }
 .aside a:hover { text-decoration-color: currentColor; }
 
 .thought { margin: 0; padding: 0.5rem 0 0.9rem; border-bottom: 1px solid var(--simple-line); }
+/* Clips the card while it eases between heights; the margin leaves room
+   for the new post's rise. */
+.thoughtBox { overflow: clip; overflow-clip-margin: 12px; }
 .thoughtText { margin: 0; text-wrap: pretty; }
 .thoughtText a { color: var(--simple-text); }
 .thoughtText a:hover { color: #fff; }
@@ -168,10 +171,12 @@ a.row:hover .meta { color: var(--simple-text); }
   :global(html):has(.page) { scroll-behavior: smooth; }
   /* Out of the warp, the stop waits for the travelling point to become it. */
   :global(:root[data-arrival="warp"]) .stop:not([data-landed]) { opacity: 0; }
-  .thoughtText { animation: rise 500ms var(--simple-ease) both; }
+  .thoughtText { animation: rise 500ms 60ms var(--simple-ease) both; }
+  .thoughtWhen { animation: fade 400ms 60ms ease both; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
 @keyframes draw { from { transform: scaleX(0); } }
+@keyframes fade { from { opacity: 0; } }
 @keyframes cool {
   from { color: #fff; text-shadow: 0 0 10px rgba(255, 247, 234, 0.95), 0 0 26px rgba(247, 196, 106, 0.55); }
 }

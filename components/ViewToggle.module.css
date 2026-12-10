@@ -1,25 +1,31 @@
 /* The icon takes its look from .site-nav-social a, like the social icons;
    only its name, shown on hover or focus, is its own. */
-.icon { position: relative; }
+/* As wide as it is tall, so a thumb finds it as easily as the icons
+   beside it; the glyph's left edge still lines up with the copy (see
+   .site-nav-lead in app/globals.css). */
+.icon { position: relative; min-width: 44px; }
+/* It lifts like the social icons, but a square behind a single point of
+   light reads as a box: no backdrop. */
+:global(.site-nav-social) .icon:hover { background: none; }
 /* A small star, faintly breathing; brighter under the pointer. */
 .point {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--cw-paper);
   box-shadow: 0 0 6px 1px rgba(255, 247, 234, 0.55), 0 0 16px 3px rgba(234, 203, 136, 0.22);
-  opacity: 0.75;
+  opacity: 0.85;
   animation: breathe 4.2s ease-in-out infinite;
   transition: transform 200ms var(--cw-ease), opacity 200ms var(--cw-ease);
 }
 .icon:hover .point, .icon:focus-visible .point { opacity: 1; transform: scale(1.35); animation-play-state: paused; }
-@keyframes breathe { 50% { opacity: 0.45; } }
+@keyframes breathe { 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .point { animation: none; } }
 .icon::after {
   content: attr(data-tip);
   position: absolute;
   top: calc(100% - 4px);
-  left: 10px;
+  left: 18px;
   color: rgba(255, 247, 234, 0.72);
   font: 400 0.75rem/1 var(--font-sans);
   letter-spacing: 0;

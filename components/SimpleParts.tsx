@@ -37,7 +37,11 @@ export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: bool
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
+    // A scroll moves the rows out from under a still pointer: the preview
+    // would be left describing a row it's no longer over.
+    const hide = () => setActive(null);
+    window.addEventListener("scroll", hide, { passive: true });
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", hide); };
   }, [active]);
 
   const move = (event: React.PointerEvent) => {
@@ -87,19 +91,52 @@ export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: bool
 
 type Thought = { source: string; date: string; excerpt: string; topic: string };
 
-// One of Carter's own posts at a time; the arrow deals another.
+// One of Carter's own posts at a time; the arrow deals another. The old one
+// fades out, the card eases to the new one's height, and the new one rises in.
 export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
   const [index, setIndex] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const from = useRef<number | null>(null);
   const thought = thoughts[index];
   const date = new Date(thought.date).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "Asia/Taipei" });
+
+  // After the swap renders: ease from the old height to the new one.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box || from.current === null) return;
+    box.getAnimations().forEach((animation) => animation.cancel());
+    const to = box.offsetHeight;
+    if (Math.abs(to - from.current) > 1) {
+      box.animate([{ height: `${from.current}px` }, { height: `${to}px` }], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    }
+    from.current = null;
+    busy.current = false;
+  }, [index]);
+
+  const deal = () => {
+    const box = boxRef.current;
+    const nextIndex = (index + 1) % thoughts.length;
+    if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return setIndex(nextIndex);
+    if (busy.current) return;
+    busy.current = true;
+    from.current = box.offsetHeight;
+    let dealt = false;
+    const swap = () => { if (!dealt) { dealt = true; setIndex(nextIndex); } };
+    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in", fill: "forwards" }).onfinish = swap;
+    window.setTimeout(swap, 260);
+  };
+
   return (
     <figure className={styles.thought}>
-      <blockquote key={thought.source} className={styles.thoughtText}>
-        <a href={thought.source} target="_blank" rel="noopener noreferrer">{thought.excerpt}</a>
-      </blockquote>
+      <div ref={boxRef} className={styles.thoughtBox}>
+        <blockquote key={thought.source} className={styles.thoughtText}>
+          <a href={thought.source} target="_blank" rel="noopener noreferrer">{thought.excerpt}</a>
+        </blockquote>
+      </div>
       <figcaption className={styles.thoughtMeta}>
-        <span>{thought.topic} · {date}</span>
-        <button type="button" className={styles.shuffle} onClick={() => setIndex((index + 1) % thoughts.length)}>
+        <span key={thought.source} className={styles.thoughtWhen}>{thought.topic} · {date}</span>
+        <button type="button" className={styles.shuffle} onClick={deal}>
           Another
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 8h10m0 0-4.5-4.5M13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

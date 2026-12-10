@@ -11,12 +11,12 @@ import styles from "./simple.module.css";
 
 const homeMetadata = buildMetadata("home");
 
-// An experiment on its own branch: the same site with the islands folded away.
+// The same site with the islands folded away. It shares the homepage's title,
+// description and preview image, under its own address.
 export const metadata: Metadata = {
   ...homeMetadata,
   alternates: { canonical: "/simple" },
   openGraph: { ...homeMetadata.openGraph, url: "/simple" },
-  robots: { index: false, follow: true },
 };
 
 // "Oct 2024 - Present" → "2024 – Now"; "Mar 2023 - Mar 2024" → "2023 – 2024".

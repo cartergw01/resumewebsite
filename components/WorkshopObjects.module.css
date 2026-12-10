@@ -31,6 +31,8 @@
 :global([data-island-stage][data-travelling="true"]) .objects * { pointer-events: none !important; }
 :global([data-island-stage][data-entering]) .objects { visibility: hidden; }
 :global(html[data-projects-lights="off"]) .cue { filter: brightness(.55); }
+/* A light switch flip eases the objects with the room (lib/room-lights.ts). */
+:global(html[data-lights-turning]) .cue { transition: filter 180ms ease, translate 180ms ease; }
 :global([data-island-stage][data-overlay]) .cue * { animation: none !important; }
 @keyframes tray-glint { 0%, 100% { opacity: 0; } 30%, 65% { opacity: .85; } }
 /* Desktop: each thing that can be clicked lights up while hovered (a
