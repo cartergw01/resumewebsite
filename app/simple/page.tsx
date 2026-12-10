@@ -50,8 +50,8 @@ export default function SimplePage() {
         {/* The way back sits where every subpage keeps it: top left. */}
         <span className={`${styles.backRow} ${styles.in}`} style={next()}><ToIslands /></span>
         <h1 className={`${styles.name} ${styles.in}`} style={next()}>
-          {/* The point the islands fell into lands here and runs through the letters. */}
-          <span className={styles.nameText} data-name-text>Carter Wang</span>
+          {/* The point the islands fell into lands as the full stop. */}
+          <span>Carter Wang<span className={styles.stop} data-stop aria-hidden="true">.</span></span>
         </h1>
         {homeRegion && basedIn ? (
           <p className={`${styles.dim} ${styles.place} ${styles.in}`} style={next()}>

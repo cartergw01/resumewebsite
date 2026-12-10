@@ -116,45 +116,59 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
 export function Arrival() {
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const name = document.querySelector<HTMLElement>("[data-name-text]");
+    const stop = document.querySelector<HTMLElement>("[data-stop]");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The light runs through the name once, then the attribute goes so
-    // nothing of it is left behind.
+    // The stop flares once and cools; the attribute goes when it has.
     const light = () => {
-      if (!name || still) return;
-      name.addEventListener("animationend", () => name.removeAttribute("data-lit"), { once: true });
-      name.setAttribute("data-lit", "");
+      if (!stop) return;
+      stop.setAttribute("data-landed", "");
+      if (still) return;
+      stop.addEventListener("animationend", () => stop.removeAttribute("data-lit"), { once: true });
+      stop.setAttribute("data-lit", "");
     };
     if (root.dataset.arrival !== "warp") {
-      // Arriving directly: the name catches the light once it has risen in.
+      // Arriving directly: a faint flare once the name has risen in.
       const later = window.setTimeout(light, 700);
       return () => window.clearTimeout(later);
     }
     // The flag sets every line's delay, so it stays until they have all
     // finished; clearing it sooner would make them jump ahead.
     const settled = window.setTimeout(() => { delete root.dataset.arrival; }, 3600);
-    if (!name || still) return () => window.clearTimeout(settled);
+    if (!stop || still) {
+      light();
+      return () => window.clearTimeout(settled);
+    }
     const point = document.createElement("div");
     point.className = styles.point;
     point.setAttribute("aria-hidden", "true");
+    point.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) scale(2.6)`;
     document.body.append(point);
-    // It lands on the first letter, where the light then starts its run. The
-    // name is still held 10px low by its rise (see .in); aim for where it ends up.
-    const rect = name.getBoundingClientRect();
-    const from = { x: innerWidth / 2, y: innerHeight / 2 };
-    const to = { x: rect.left + 6, y: rect.top + rect.height / 2 - 10 };
-    // A gentle arc: out sideways first, then up into place.
-    const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
-    const flight = point.animate([
-      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)`, opacity: 1 },
-      { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${to.x}px, ${to.y}px) scale(0.9)`, opacity: 1, offset: 0.9 },
-      { transform: `translate(${to.x}px, ${to.y}px) scale(0.4)`, opacity: 0 },
-    ], { duration: 900, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
-    // The light passes into the letters as the point goes out.
-    const handoff = window.setTimeout(light, 780);
-    flight.onfinish = () => point.remove();
-    return () => { flight.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); delete root.dataset.arrival; };
+    let flight: Animation | undefined;
+    let handoff = 0;
+    // Measure two frames on: the page we came from tidies its own layout up
+    // just after this one mounts, which can still move the name (by ~100px
+    // on phones).
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        // Aim for the dot of the full stop, near the baseline. The name is still
+        // held 10px low by its rise (see .in); aim for where it ends up.
+        const rect = stop.getBoundingClientRect();
+        const from = { x: innerWidth / 2, y: innerHeight / 2 };
+        const to = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 - 10 };
+        // A gentle arc: out sideways first, then up into place.
+        const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
+        flight = point.animate([
+          { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)`, opacity: 1 },
+          { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, opacity: 1, offset: 0.55 },
+          { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.9 },
+          { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
+        ], { duration: 900, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+        // The point becomes the stop as it goes out.
+        handoff = window.setTimeout(light, 800);
+        flight.onfinish = () => point.remove();
+      });
+    });
+    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); delete root.dataset.arrival; };
   }, []);
   return null;
 }
