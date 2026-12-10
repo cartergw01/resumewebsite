@@ -15,14 +15,21 @@ export function ToSimple() {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [warping, setWarping] = useState(false);
+  // Where the clicked point of light is: the islands fall into it.
+  const origin = useRef<{ x: number; y: number } | undefined>(undefined);
 
   useEffect(() => {
     if (!warping) return;
     return runWarp(canvasRef.current!, () => {
       // Tells the simple page to pick up the point of light where this left it.
-      document.documentElement.dataset.arrival = "warp";
+      const root = document.documentElement;
+      root.dataset.arrival = "warp";
+      if (origin.current) {
+        root.dataset.arrivalX = String(Math.round(origin.current.x));
+        root.dataset.arrivalY = String(Math.round(origin.current.y));
+      }
       router.push("/simple");
-    });
+    }, origin.current);
   }, [warping, router]);
 
   return (
@@ -39,7 +46,10 @@ export function ToSimple() {
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
           event.preventDefault();
-          if (!warping) setWarping(true);
+          if (warping) return;
+          const point = event.currentTarget.querySelector("span")?.getBoundingClientRect();
+          origin.current = point ? { x: point.left + point.width / 2, y: point.top + point.height / 2 } : undefined;
+          setWarping(true);
         }}
       >
         {/* A single point of light: what the islands collapse into. */}
