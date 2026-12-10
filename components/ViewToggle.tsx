@@ -42,10 +42,8 @@ export function ToSimple() {
           if (!warping) setWarping(true);
         }}
       >
-        {/* A plain page of text: the site without its islands. */}
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-          <path d="M3.5 6h17M3.5 12h17M3.5 18h10" />
-        </svg>
+        {/* A single point of light: what the islands collapse into. */}
+        <span className={styles.point} aria-hidden="true" />
       </Link>
       {/* Outside the header: it is transformed (which would pin a fixed
           canvas to it) and fades out as the warp begins. */}

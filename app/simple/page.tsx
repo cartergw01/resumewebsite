@@ -61,13 +61,14 @@ export default function SimplePage() {
             <svg className={styles.between} width="18" height="10" viewBox="0 0 20 10" fill="none" role="img" aria-label="and">
               <path d="M2.5 5h15M6 1.5 2.5 5 6 8.5M14 1.5 17.5 5 14 8.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span>{basedIn} <TaipeiTime /></span>
+            <span>{basedIn}<TaipeiTime /></span>
           </p>
         ) : null}
       </header>
 
-      <section className={styles.section} aria-label="About">
-        <div />
+      {/* The intro starts at the name's left edge; the side column is only
+          for section names. */}
+      <section className={`${styles.section} ${styles.about}`} aria-label="About">
         <div>
           <p className={`${styles.lede} ${styles.in}`} style={next()}>
             Backing early-stage startups alongside the founders of Twitch and Guitar Hero at{" "}

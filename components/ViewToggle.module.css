@@ -1,6 +1,20 @@
 /* The icon takes its look from .site-nav-social a, like the social icons;
    only its name, shown on hover or focus, is its own. */
 .icon { position: relative; }
+/* A small star, faintly breathing; brighter under the pointer. */
+.point {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cw-paper);
+  box-shadow: 0 0 6px 1px rgba(255, 247, 234, 0.55), 0 0 16px 3px rgba(234, 203, 136, 0.22);
+  opacity: 0.75;
+  animation: breathe 4.2s ease-in-out infinite;
+  transition: transform 200ms var(--cw-ease), opacity 200ms var(--cw-ease);
+}
+.icon:hover .point, .icon:focus-visible .point { opacity: 1; transform: scale(1.35); animation-play-state: paused; }
+@keyframes breathe { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .point { animation: none; } }
 .icon::after {
   content: attr(data-tip);
   position: absolute;
