@@ -268,7 +268,7 @@ const POPOVER_RESET = { margin: 0, padding: 0, border: 0, background: "none", ov
 
 // Pages read with the ordinary pointer and ordinary links: no rocket follows
 // the pointer, and clicking a link there doesn't launch one.
-const plainCursorPage = (pathname: string) => pathname === "/writing" || pathname.startsWith("/writing/");
+const plainCursorPage = (pathname: string) => pathname === "/writing" || pathname.startsWith("/writing/") || pathname === "/simple";
 
 export function RocketCursor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);

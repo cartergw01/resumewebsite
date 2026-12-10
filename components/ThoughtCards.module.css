@@ -22,20 +22,27 @@
   .layer:has(.target:hover, .birdTarget:hover) .noteTop { transform: translateY(-4px) rotate(-2deg); }
 }
 /* Desktop: as on the Projects island, the notes and the bird (both open the
-   tweets) glow a little so a mouse user can tell they do something, glow more
-   while either is hovered, and swell once when the island comes to rest. Each
+   tweets) are unlit at rest, glow while either is hovered, and swell once
+   when the island comes to rest so a mouse user can tell they do something. Each
    filter keeps the same function list in every state so the glow fades
    smoothly. Lights off keeps its own dimmed filters (above). */
 @media (hover: hover) and (pointer: fine) {
-  :global(html:not([data-writing-lights="off"])) .art { filter: drop-shadow(0 0 3px #ffe3ad66) brightness(1); }
-  :global(html:not([data-writing-lights="off"])) .birdArt { filter: drop-shadow(0 2px 1px #07101a55) drop-shadow(0 0 4px #ffe3ad59) brightness(1); }
-  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .target:focus-visible, .birdTarget:hover, .birdTarget:focus-visible) .art { filter: drop-shadow(0 0 7px #ffe3adcc) brightness(1.14); }
-  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .target:focus-visible, .birdTarget:hover, .birdTarget:focus-visible) .birdArt { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 8px #ffe3adb3) brightness(1.14); }
+  :global(html:not([data-writing-lights="off"])) .art { filter: drop-shadow(0 0 0 #ffe3ad00) brightness(1); transition: none; }
+  :global(html:not([data-writing-lights="off"])) .birdArt { filter: drop-shadow(0 2px 1px #07101a55) drop-shadow(0 0 0 #ffe3ad00) brightness(1); transition: none; }
+  /* Lit under the pointer, out the instant it leaves; focus lights them
+     only for the keyboard (a click leaves the notes or bird focused). */
+  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .birdTarget:hover) .art,
+  :global(html:not([data-writing-lights="off"]):not([data-pointer-input])) .layer:has(.target:focus-visible, .birdTarget:focus-visible) .art { filter: drop-shadow(0 0 5px #ffe3ad73) brightness(1.06); transition: filter 200ms ease; }
+  :global(html:not([data-writing-lights="off"])) .layer:has(.target:hover, .birdTarget:hover) .birdArt,
+  :global(html:not([data-writing-lights="off"]):not([data-pointer-input])) .layer:has(.target:focus-visible, .birdTarget:focus-visible) .birdArt { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 5px #ffe3ad66) brightness(1.06); transition: filter 200ms ease; }
+  /* A light switch flip eases them with the room (lib/room-lights.ts). */
+  :global(html[data-lights-turning]) .art { transition: filter 300ms; }
+  :global(html[data-lights-turning]) .birdArt { transition: filter 180ms ease; }
   :global(html:not([data-writing-lights="off"])) .layer[data-cue-state="playing"] .art { animation: notes-glow 1800ms 700ms ease-in-out; }
   :global(html:not([data-writing-lights="off"])) .layer[data-cue-state="playing"] .birdArt { animation: bird-glow 1800ms 100ms ease-in-out; }
 }
-@keyframes notes-glow { 45% { filter: drop-shadow(0 0 7px #ffe3adcc) brightness(1.14); } }
-@keyframes bird-glow { 45% { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 8px #ffe3adb3) brightness(1.14); } }
+@keyframes notes-glow { 45% { filter: drop-shadow(0 0 5px #ffe3ad73) brightness(1.06); } }
+@keyframes bird-glow { 45% { filter: drop-shadow(0 3px 2px #07101a66) drop-shadow(0 0 5px #ffe3ad66) brightness(1.06); } }
 /* The bird is 85% of its tap area and the branch art, inset so its feet stay on
    the branch (they sit at 40,58 in the 78x68 art). */
 .birdFlyer { position: absolute; left: 7.7%; top: 12.8%; width: 85%; height: 85%; pointer-events: none; transform-origin: 51% 44%; }

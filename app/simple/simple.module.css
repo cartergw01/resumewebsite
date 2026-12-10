@@ -1,0 +1,182 @@
+/* The islands folded down to a plain page: same night sky colour, same paper
+   text. The name leads the top row; below it, each section's name sits in a
+   narrow column on the left with its content beside it (stacked on phones). */
+.page {
+  --simple-text: rgba(255, 247, 234, 0.9);
+  --simple-dim: rgba(255, 247, 234, 0.46);
+  --simple-line: rgba(255, 247, 234, 0.09);
+  --simple-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: 8rem;
+  min-height: 100svh;
+  width: min(46rem, 100% - 2.5rem);
+  margin-inline: auto;
+  padding: calc(clamp(1.5rem, 4vh, 2.5rem) + env(safe-area-inset-top)) 0 clamp(5rem, 12vh, 8rem);
+  color: var(--simple-text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+:global(body):has(.page) { background: var(--cw-deep); }
+
+.page a { color: inherit; text-decoration: none; transition: color 150ms ease; }
+.page a:focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
+
+/* ── Top row: who, where, and the way back ───────────────── */
+.top { padding-bottom: clamp(3rem, 9vh, 5rem); }
+.backRow { display: block; margin-bottom: clamp(2.5rem, 7vh, 4rem); }
+/* The one large line on the page, in the homepage's wide cut. */
+.name {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin: 0;
+  color: var(--cw-paper);
+  font-family: var(--font-display); font-stretch: 125%;
+  font-size: clamp(1.75rem, 4.2vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.top .place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.between { flex: none; opacity: 0.85; }
+.line { display: block; margin-top: 0.35rem; }
+/* The full stop is the point of light, cooled. On landing it flares once
+   and settles into the name's own colour. */
+.stop[data-lit] { animation: cool 1100ms var(--simple-ease) both; }
+.time { font-variant-numeric: tabular-nums; }
+/* The time belongs to Taipei, so it sits in its parentheses. */
+.time:not(:empty)::before { content: " ("; }
+.time:not(:empty)::after { content: ")"; }
+.dim { color: var(--simple-dim); margin: 0; }
+
+/* ── Sections: label column + content ────────────────────── */
+.section { display: grid; grid-template-columns: var(--gutter) minmax(0, 1fr); align-items: start; }
+.section + .section { margin-top: 3.25rem; }
+.label { scroll-margin-top: 1.5rem; }
+.label { margin: 0; padding-top: 0.5rem; font-size: inherit; font-weight: 400; line-height: 1.6; color: var(--simple-dim); }
+
+.about > div { grid-column: 1 / -1; }
+.lede { margin: 0; color: var(--simple-text); text-wrap: pretty; }
+.lede + .lede { margin-top: 1.1rem; }
+.lede a { text-decoration: underline; text-decoration-color: var(--simple-dim); text-underline-offset: 3px; }
+.lede a:hover { text-decoration-color: currentColor; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+/* Hairlines are their own layer so they can draw in from the left. */
+.row::before, .list > li:last-child .row::after, .list > li.row:last-child::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: var(--simple-line);
+  transform-origin: left center;
+}
+.row::before { top: 0; }
+.list > li:last-child .row::after, .list > li.row:last-child::after { bottom: 0; }
+.title { flex: 1; min-width: 0; }
+.meta { flex: none; color: var(--simple-dim); font-size: 0.875rem; }
+a.row:hover .title { color: #fff; }
+a.row:hover .meta { color: var(--simple-text); }
+
+.aside { margin: 0.9rem 0 0; color: var(--simple-dim); font-size: 0.875rem; }
+.aside a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
+.aside a:hover { text-decoration-color: currentColor; }
+
+.thought { margin: 0; padding: 0.5rem 0 0.9rem; border-bottom: 1px solid var(--simple-line); }
+/* Clips the card while it eases between heights; the margin leaves room
+   for the new post's rise. */
+.thoughtBox { overflow: clip; overflow-clip-margin: 12px; }
+.thoughtText { margin: 0; text-wrap: pretty; }
+.thoughtText a { color: var(--simple-text); }
+.thoughtText a:hover { color: #fff; }
+.thoughtText a::before { content: "\201C"; }
+.thoughtText a::after { content: "\201D"; }
+.thoughtMeta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.6rem; color: var(--simple-dim); font-size: 0.875rem; }
+.shuffle {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 32px; padding: 0 0.15rem; border: 0; background: none;
+  color: var(--simple-dim); font: inherit; cursor: pointer; transition: color 150ms ease;
+}
+.shuffle:hover { color: var(--simple-text); }
+.shuffle:focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
+
+.inline { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0.5rem 0 0; }
+.inline a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
+.inline a:hover { text-decoration-color: currentColor; }
+
+/* A cover or screenshot that follows the pointer over a list (mouse only). */
+.preview {
+  position: fixed; top: 0; left: 0; z-index: 20;
+  width: 220px; aspect-ratio: 16 / 10;
+  border-radius: 6px; overflow: hidden;
+  background: #0b1020;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 247, 234, 0.08);
+  pointer-events: none;
+  opacity: 0; scale: 0.92;
+  transition: opacity 180ms ease, scale 260ms var(--simple-ease);
+}
+.preview[data-visible="true"] { opacity: 1; scale: 1; }
+.preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; opacity: 0; transition: opacity 160ms ease; }
+.preview img[data-shown="true"] { opacity: 1; }
+@media (hover: none) { .preview { display: none; } }
+
+/* Phones: labels above their content, the way back stays top right. */
+@media (max-width: 680px) {
+  .section { grid-template-columns: minmax(0, 1fr); }
+  .section > div:empty { display: none; }
+  .label { padding: 0 0 0.6rem; }
+}
+.out { display: none; }
+@media (max-width: 520px) {
+  .top { padding-bottom: 2.75rem; }
+  .backRow { margin-bottom: 2.25rem; }
+  /* A role under its company, not wrapped beside it. */
+  .role { display: block; font-size: 0.875rem; }
+  .dot { display: none; }
+  /* Project addresses would be cut off: an arrow says "opens elsewhere". */
+  .hosts .meta { display: none; }
+  .out { display: block; flex: none; align-self: center; color: var(--simple-dim); }
+  a.row { padding-block: 0.65rem; }
+  /* Small text links keep their look but get a thumb-sized hit area. */
+  .inline { gap: 0.25rem 1.5rem; }
+  .inline a, .aside a { display: inline-block; padding: 0.7rem 0.15rem; margin: -0.7rem -0.15rem; }
+  .shuffle { min-height: 44px; margin-block: -6px; }
+}
+
+/* ── Arrival ─────────────────────────────────────────────────
+   Every line rises into place in reading order (--d, set by the page), and
+   the hairlines draw in from the left behind them. Coming out of the warp,
+   it all waits for the point of light to reach the name (--base). */
+.point {
+  position: fixed; top: 0; left: 0; z-index: 30;
+  width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 2px rgba(255, 247, 234, 0.9), 0 0 26px 8px rgba(255, 247, 234, 0.28);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page { --base: 0ms; }
+  :global(:root[data-arrival="warp"]) .page { --base: 560ms; }
+  .in { animation: rise 760ms var(--simple-ease) both; animation-delay: calc(var(--base) + var(--d, 0ms)); }
+  .row::before, .list > li:last-child .row::after, .list > li.row:last-child::after {
+    animation: draw 1000ms var(--simple-ease) both;
+    animation-delay: calc(var(--base) + var(--d, 0ms) + 60ms);
+  }
+  /* The intro's Writing / building links glide down to their sections. */
+  :global(html):has(.page) { scroll-behavior: smooth; }
+  /* Out of the warp, the stop waits for the travelling point to become it. */
+  :global(:root[data-arrival="warp"]) .stop:not([data-landed]) { opacity: 0; }
+  .thoughtText { animation: rise 500ms 60ms var(--simple-ease) both; }
+  .thoughtWhen { animation: fade 400ms 60ms ease both; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes cool {
+  from { color: #fff; text-shadow: 0 0 10px rgba(255, 247, 234, 0.95), 0 0 26px rgba(247, 196, 106, 0.55); }
+}

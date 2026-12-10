@@ -21,9 +21,20 @@ export function storedLightsOn(world: RoomWorld) {
   try { return localStorage.getItem(key(world)) !== "off"; } catch { return true; }
 }
 
+// While a flip plays, the objects that light up on hover ease with the room
+// instead of snapping (their resting state switches off instantly, for the
+// pointer leaving them; see WorkshopObjects.module.css, ThoughtCards.module.css).
+let turning = 0;
+function markTurning() {
+  const root = document.documentElement;
+  root.dataset.lightsTurning = "";
+  window.clearTimeout(turning);
+  turning = window.setTimeout(() => { delete root.dataset.lightsTurning; }, 700);
+}
+
 // remember is false when restoring the last visit's choice, which is instant.
 export function setLights(world: RoomWorld, on: boolean, remember = true) {
-  if (remember && on !== lightsOn(world)) recordFlip(world, on);
+  if (remember && on !== lightsOn(world)) { recordFlip(world, on); markTurning(); }
   if (on) delete document.documentElement.dataset[attribute(world)];
   else document.documentElement.dataset[attribute(world)] = "off";
   if (remember) { try { localStorage.setItem(key(world), on ? "on" : "off"); } catch { /* Private mode keeps the session choice only. */ } }

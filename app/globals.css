@@ -511,6 +511,20 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   justify-self: end;
 }
 
+/* The homepage's way to the simple version: the upper-left corner, where
+   the simple page keeps its way back. Styled like the social icons; the
+   margin lines the glyph up with the copy's left edge. */
+.site-nav .site-nav-lead {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: -15px;
+}
+/* Phones: the header runs wider than the copy, so less pull to line up. */
+@media (max-width: 760px) {
+  .site-nav .site-nav-lead { margin-left: -4px; }
+}
+
 /* ── Links ──────────────────────────────────────────────── */
 .site-nav a {
   display: inline-flex;
