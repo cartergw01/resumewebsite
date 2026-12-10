@@ -55,6 +55,12 @@ export function ToSimple() {
 // The simple page's way back, at the end of its top row.
 export function ToIslands() {
   const router = useRouter();
+  // Have the islands ready before anyone reaches for the way back: phones and
+  // keyboards never hover, so the prefetch below would come too late for them.
+  useEffect(() => {
+    const later = window.setTimeout(() => router.prefetch("/"), 2500);
+    return () => window.clearTimeout(later);
+  }, [router]);
   return (
     <Link
       href="/"
@@ -67,11 +73,16 @@ export function ToIslands() {
         event.preventDefault();
         const page = document.querySelector<HTMLElement>("[data-simple-page]");
         if (!page || matchMedia("(prefers-reduced-motion: reduce)").matches) return router.push("/");
-        // The column folds away before the sky comes back.
+        // The column folds away before the sky comes back. The timer is a
+        // backstop: if the fold never finishes (the tab was switched away mid-
+        // click), the page must not stay folded and blank.
+        let gone = false;
+        const go = () => { if (!gone) { gone = true; router.push("/"); } };
         page.animate([
           { transform: "none", filter: "none", opacity: 1 },
           { transform: "scale(0.94)", filter: "blur(6px)", opacity: 0 },
-        ], { duration: 320, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)", fill: "forwards" }).onfinish = () => router.push("/");
+        ], { duration: 320, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)", fill: "forwards" }).onfinish = go;
+        window.setTimeout(go, 450);
       }}
     >
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
