@@ -48,8 +48,8 @@ const FOUND_KEY = "carter-workshop-discoveries-v1";
 const labels: Record<string, string> = {
   "poker-odds": "Poker Odds",
 };
-// Desktop: each thing that can be clicked glows a little, so a mouse user can
-// tell it does something, and more on hover (see the CSS). The glow is the
+// Desktop: each thing that can be clicked lights up on hover (and once as the
+// island lands, so a mouse user can tell it does something; see the CSS). It is the
 // island's own still, brightened and feathered over the object's artwork
 // bounds (1200 × 800 space), so the object itself lights up rather than
 // gaining an outline. Placed relative to the object's hit box at (x, y).
