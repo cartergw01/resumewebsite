@@ -43,10 +43,6 @@
 /* The full stop is the point of light, cooled. On landing it flares once
    and settles into the name's own colour. */
 .stop[data-lit] { animation: cool 1100ms var(--simple-ease) both; }
-.time { font-variant-numeric: tabular-nums; }
-/* The time belongs to Taipei, so it sits in its parentheses. */
-.time:not(:empty)::before { content: " ("; }
-.time:not(:empty)::after { content: ")"; }
 .dim { color: var(--simple-dim); margin: 0; }
 
 /* ── Sections: label column + content ────────────────────── */

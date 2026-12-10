@@ -3,19 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/app/simple/simple.module.css";
 
-// What time it is where Carter is.
-export function TaipeiTime() {
-  const [time, setTime] = useState("");
-  useEffect(() => {
-    const format = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", hour: "numeric", minute: "2-digit" });
-    const tick = () => setTime(format.format(new Date()));
-    tick();
-    const timer = window.setInterval(tick, 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return <span className={styles.time} aria-label={time ? `${time} in Taipei` : undefined}>{time}</span>;
-}
-
 type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
 // A list whose rows show their cover or screenshot beside the pointer.
