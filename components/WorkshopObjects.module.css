@@ -13,7 +13,7 @@
    to light, so keyboard focus rings them; their clipped hit area would cut
    the ring off, so it is lifted while focused. Never shown for a tap. */
 :global(html:not([data-pointer-input])) .curio .target:focus-visible { clip-path: none !important; outline: 1.5px solid #fff1cd; outline-offset: 2px; }
-.cue { position: absolute; overflow: visible; pointer-events: none; transition: filter 180ms ease, translate 180ms ease; }
+.cue { position: absolute; overflow: visible; pointer-events: none; transition: translate 180ms ease; }
 .cue > *, .cue g > * { pointer-events: none; }
 .chipTray { opacity: 0; }
 .chipTray { transition: opacity 180ms ease; }
@@ -21,7 +21,8 @@
 .objects[data-cue-state="playing"] .chipTray { animation: tray-glint 1600ms var(--cue-delay) ease both; }
 .target:active .cue { translate: 0 1px; filter: brightness(1.25); }
 @media (hover: hover) and (pointer: fine) {
-  .target:hover .cue { filter: brightness(1.2); }
+  /* Brightens in under the pointer, back the instant it leaves. */
+  .target:hover .cue { filter: brightness(1.2); transition: filter 180ms ease, translate 180ms ease; }
   .target:hover .chipTray { opacity: .85; }
 }
 /* The objects sit inside the island's art, so on a scroll they travel, dim
@@ -45,12 +46,15 @@
     filter: brightness(1.4) saturate(1.08);
     -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
     mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-    opacity: 0; transition: opacity 260ms ease;
+    opacity: 0;
   }
   /* A faint warm bloom around the object, only while it is lit up. */
-  .glow::after { content: ""; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, #ffe3b04d, #ffe3b000); opacity: 0; transition: opacity 260ms ease; }
-  .target:hover + .glow, .target:focus-visible + .glow { opacity: .6; }
-  .target:hover + .glow::after, .target:focus-visible + .glow::after { opacity: .5; }
+  .glow::after { content: ""; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, #ffe3b04d, #ffe3b000); opacity: 0; }
+  /* It fades in under the pointer and goes out the instant the pointer
+     leaves. Focus lights it only for the keyboard: a click leaves the
+     object focused (and closing what it opened focuses it again). */
+  .target:hover + .glow, :global(html:not([data-pointer-input])) .target:focus-visible + .glow { opacity: .6; transition: opacity 200ms ease; }
+  .target:hover + .glow::after, :global(html:not([data-pointer-input])) .target:focus-visible + .glow::after { opacity: .5; transition: opacity 200ms ease; }
   .objects[data-cue-state="playing"] .glow { animation: glow-arrive 1800ms var(--cue-delay, 0ms) ease-in-out; }
 }
 @keyframes glow-arrive { 0%, 100% { opacity: 0; } 45% { opacity: .6; } }
