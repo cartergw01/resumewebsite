@@ -581,6 +581,16 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   filter: drop-shadow(0 0 5px rgba(255, 247, 234, 0.35));
 }
 
+/* Hover eases in and goes out the instant the pointer leaves: the transition
+   lives only on the hovered state, so leaving it snaps back. */
+.site-nav a, .site-nav a svg { transition: none; }
+.site-nav a:hover, .site-nav a:focus-visible {
+  transition: color 150ms var(--cw-ease), background 150ms var(--cw-ease), transform 200ms var(--cw-ease), text-shadow 200ms var(--cw-ease);
+}
+.site-nav a:hover svg, .site-nav a:focus-visible svg {
+  transition: transform 200ms var(--cw-ease), filter 200ms var(--cw-ease);
+}
+
 /* Landing page */
 .cosmic-home {
   --journey-r: 143;
