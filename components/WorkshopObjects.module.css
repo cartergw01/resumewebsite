@@ -42,18 +42,18 @@
   .glow {
     position: absolute; display: block; pointer-events: none; border-radius: 50%;
     background-image: var(--island-still, none); background-repeat: no-repeat;
-    filter: brightness(1.7) saturate(1.15);
+    filter: brightness(1.4) saturate(1.08);
     -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
     mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
     opacity: 0; transition: opacity 260ms ease;
   }
   /* A faint warm bloom around the object, only while it is lit up. */
   .glow::after { content: ""; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, #ffe3b04d, #ffe3b000); opacity: 0; transition: opacity 260ms ease; }
-  .target:hover + .glow, .target:focus-visible + .glow { opacity: 1; }
-  .target:hover + .glow::after, .target:focus-visible + .glow::after { opacity: 1; }
+  .target:hover + .glow, .target:focus-visible + .glow { opacity: .6; }
+  .target:hover + .glow::after, .target:focus-visible + .glow::after { opacity: .5; }
   .objects[data-cue-state="playing"] .glow { animation: glow-arrive 1800ms var(--cue-delay, 0ms) ease-in-out; }
 }
-@keyframes glow-arrive { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+@keyframes glow-arrive { 0%, 100% { opacity: 0; } 45% { opacity: .6; } }
 /* With the lights off the room is a different still; the lit copy would
    flash a daytime patch, so the glow waits for the lights. */
 :global(html[data-projects-lights="off"]) .glow { display: none; }
