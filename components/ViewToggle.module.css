@@ -1,11 +1,11 @@
-/* The icon takes every look of its neighbours from .site-nav-social a; only
-   its name, shown on hover or focus, is its own. */
+/* The icon takes its look from .site-nav-social a, like the social icons;
+   only its name, shown on hover or focus, is its own. */
 .icon { position: relative; }
 .icon::after {
   content: attr(data-tip);
   position: absolute;
   top: calc(100% - 4px);
-  right: 10px;
+  left: 10px;
   color: rgba(255, 247, 234, 0.72);
   font: 400 0.75rem/1 var(--font-sans);
   letter-spacing: 0;

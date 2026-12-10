@@ -28,6 +28,8 @@ function years(period: string) {
 
 const host = (href: string) => new URL(href).host.replace(/^www\./, "") + new URL(href).pathname.replace(/\/$/, "");
 const basedIn = workPageProfileFacts.find((fact) => fact.label === "Based In")?.value;
+// "Irvine, California" → "California": where he's from, beside where he lives.
+const homeRegion = workPageProfileFacts.find((fact) => fact.label === "From")?.value.split(", ").pop();
 // Carter's own line about life outside work, from the Work page bio.
 const outsideWork = workPageBio.find((paragraph) => paragraph.startsWith("Outside of work"));
 // His posts, newest first; ones that lean on a quoted post need that context.
@@ -45,15 +47,23 @@ export default function SimplePage() {
     <main className={styles.page} data-simple-page>
       <Arrival />
       <header className={styles.top}>
-        <div>
-          <h1 className={`${styles.name} ${styles.in}`} style={next()}>
-            Carter Wang
-            {/* The point the islands fell into, carried here and left alight. */}
-            <span className={styles.remnant} data-remnant aria-hidden="true" />
-          </h1>
-          {basedIn ? <p className={`${styles.dim} ${styles.in}`} style={next()}>{basedIn} <TaipeiTime /></p> : null}
-        </div>
-        <span className={styles.in} style={next()}><ToIslands /></span>
+        {/* The way back sits where every subpage keeps it: top left. */}
+        <span className={`${styles.backRow} ${styles.in}`} style={next()}><ToIslands /></span>
+        <h1 className={`${styles.name} ${styles.in}`} style={next()}>
+          Carter Wang
+          {/* The point the islands fell into, carried here and left alight. */}
+          <span className={styles.remnant} data-remnant aria-hidden="true" />
+        </h1>
+        {homeRegion && basedIn ? (
+          <p className={`${styles.dim} ${styles.place} ${styles.in}`} style={next()}>
+            <span>{homeRegion}</span>
+            {/* Back and forth between the two. */}
+            <svg className={styles.between} width="18" height="10" viewBox="0 0 20 10" fill="none" role="img" aria-label="and">
+              <path d="M2.5 5h15M6 1.5 2.5 5 6 8.5M14 1.5 17.5 5 14 8.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{basedIn} <TaipeiTime /></span>
+          </p>
+        ) : null}
       </header>
 
       <section className={styles.section} aria-label="About">
@@ -61,8 +71,8 @@ export default function SimplePage() {
         <div>
           <p className={`${styles.lede} ${styles.in}`} style={next()}>
             Backing early-stage startups alongside the founders of Twitch and Guitar Hero at{" "}
-            <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>.{" "}
-            <Link href="/writing">Writing</Link> and <Link href="/projects">building</Link> things for fun on the side.
+            <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>.
+            <span className={styles.line}><Link href="/writing">Writing</Link> and <Link href="/projects">building</Link> things for fun on the side.</span>
           </p>
           {outsideWork ? <p className={`${styles.lede} ${styles.in}`} style={next()}>{outsideWork}</p> : null}
         </div>

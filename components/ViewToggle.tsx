@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { runWarp } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
-// The homepage's way to the simple version: one more quiet icon at the end of
-// the social row. It is a real link (it works before scripts load); with them
+// The homepage's way to the simple version: one quiet icon in the header's
+// upper-left corner. It is a real link (it works before scripts load); with them
 // it collapses the islands first (lib/warp.ts). data-native-navigation keeps
 // the rocket's own link launch out of it.
 export function ToSimple() {

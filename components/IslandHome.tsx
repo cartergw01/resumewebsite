@@ -92,7 +92,7 @@ export default function IslandHome() {
           no camera controls that can't move. The island links still work. */}
       <noscript dangerouslySetInnerHTML={{ __html: "<style>#islands{height:100svh!important}[data-next-scene],[data-scene-nav]{display:none!important}</style>" }} />
       <a className={styles.skipLink} href="#islands">Skip to content</a>
-      <SiteNav hidePrimary extra={<ToSimple />} />
+      <SiteNav hidePrimary lead={<ToSimple />} />
       <IslandScrollTransport worlds={stops.map((stop) => ({ id: stop.id, title: "title" in stop ? stop.title : undefined }))}>
         {stops.map((stop, index) => (
           <section

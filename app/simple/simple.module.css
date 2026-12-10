@@ -22,14 +22,22 @@
 .page a:focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
 
 /* ── Top row: who, where, and the way back ───────────────── */
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1.5rem;
-  padding-bottom: clamp(3rem, 10vh, 5.5rem);
+.top { padding-bottom: clamp(3rem, 9vh, 5rem); }
+.backRow { display: block; margin-bottom: clamp(2.5rem, 7vh, 4rem); }
+/* The one large line on the page, in the homepage's wide cut. */
+.name {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin: 0;
+  color: var(--cw-paper);
+  font-family: var(--font-display); font-stretch: 125%;
+  font-size: clamp(1.75rem, 4.2vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
-.name { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--cw-paper); }
+.top .place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.between { flex: none; opacity: 0.85; }
+.line { display: block; margin-top: 0.35rem; }
 /* The point the islands fell into, still faintly alight. */
 .remnant {
   width: 5px; height: 5px; border-radius: 50%;
@@ -123,6 +131,7 @@ a.row:hover .meta { color: var(--simple-text); }
 .out { display: none; }
 @media (max-width: 520px) {
   .top { padding-bottom: 2.75rem; }
+  .backRow { margin-bottom: 2.25rem; }
   /* A role under its company, not wrapped beside it. */
   .role { display: block; font-size: 0.875rem; }
   .dot { display: none; }
