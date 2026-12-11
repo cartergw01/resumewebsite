@@ -24,6 +24,14 @@ export function ToSimple() {
   const [warping, setWarping] = useState(false);
   const [returning, setReturning] = useState(false);
 
+  // Have the simple page ready before anyone reaches for it: otherwise a
+  // first visitor who clicks without hovering waits on it, with the light
+  // left hanging in the dark for a second before it flies to the name.
+  useEffect(() => {
+    const later = window.setTimeout(() => router.prefetch("/simple"), 2500);
+    return () => window.clearTimeout(later);
+  }, [router]);
+
   useEffect(() => {
     if (!warping) return;
     return runWarp(canvasRef.current!, () => {
@@ -137,6 +145,29 @@ export function ToIslands() {
     const later = window.setTimeout(() => router.prefetch("/"), 2500);
     return () => window.clearTimeout(later);
   }, [router]);
+  // The browser's Back button gets the same way home: the light leaves the
+  // full stop and the islands spiral out of the middle. Next.js swaps the
+  // page out before a popstate listener would hear about it, so this hooks
+  // the moment this page is taken down instead: if the address is already
+  // "/" and "← Islands" didn't set the flags itself, the way home was Back.
+  // A layout cleanup runs before the homepage is painted or reads the flags.
+  useLayoutEffect(() => () => {
+    const root = document.documentElement;
+    if (location.pathname !== "/" || (root.dataset.arrival && root.dataset.arrival !== "warp")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = document.querySelector<HTMLElement>("[data-stop]")?.getBoundingClientRect();
+    const at = rect && rect.width
+      ? { x: rect.left + rect.width * 0.5, y: Math.min(innerHeight - 40, Math.max(40, rect.top + rect.height * 0.72)) }
+      : { x: innerWidth / 2, y: innerHeight / 2 };
+    root.dataset.arrival = "unwarp";
+    root.dataset.returnX = String(Math.round(at.x));
+    root.dataset.returnY = String(Math.round(at.y));
+    window.setTimeout(() => {
+      if (root.dataset.arrival !== "unwarp") return;
+      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
+      document.querySelector("[data-carried-light]")?.remove();
+    }, 8000);
+  }, []);
   return (
     <Link
       href="/"
