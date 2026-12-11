@@ -157,7 +157,9 @@ export function Arrival() {
     }
     // The flag sets every line's delay, so it stays until they have all
     // finished; clearing it sooner would make them jump ahead.
-    const settled = window.setTimeout(() => { delete root.dataset.arrival; }, 3600);
+    // Only this arrival's flag: on the way back out it means something else.
+    const forget = () => { if (root.dataset.arrival === "warp") delete root.dataset.arrival; };
+    const settled = window.setTimeout(forget, 3600);
     if (!stop || still) {
       light();
       return () => window.clearTimeout(settled);
@@ -192,7 +194,7 @@ export function Arrival() {
         flight.onfinish = () => point.remove();
       });
     });
-    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); delete root.dataset.arrival; };
+    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); forget(); };
   }, []);
   return null;
 }

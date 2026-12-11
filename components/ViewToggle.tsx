@@ -1,20 +1,43 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { runWarp } from "@/lib/warp";
+import { islandsReady, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
+
+const DEEP = "rgb(3, 6, 17)"; // --cw-deep
+
+// The point of light carried between the two pages. It is appended to the
+// body, outside React, so it survives the route change; styled inline because
+// neither page's stylesheet is guaranteed on the other.
+function carriedLight(at: { x: number; y: number }) {
+  const existing = document.querySelector<HTMLElement>("[data-carried-light]");
+  if (existing) return existing;
+  const light = document.createElement("div");
+  light.dataset.carriedLight = "";
+  light.setAttribute("aria-hidden", "true");
+  Object.assign(light.style, {
+    position: "fixed", top: "0", left: "0", zIndex: "1001", width: "6px", height: "6px",
+    margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#fff", pointerEvents: "none",
+    boxShadow: "0 0 8px 2px rgba(255, 247, 234, 0.9), 0 0 26px 8px rgba(255, 247, 234, 0.28)",
+    transform: `translate(${at.x}px, ${at.y}px)`,
+  });
+  document.body.append(light);
+  return light;
+}
 
 // The homepage's way to the simple version: one quiet icon in the header's
 // upper-left corner. It is a real link (it works before scripts load); with them
 // it collapses the islands first (lib/warp.ts). data-native-navigation keeps
-// the rocket's own link launch out of it.
+// the rocket's own link launch out of it. Coming back from the simple page, it
+// also pours the islands back out of the middle of the screen (runUnwarp).
 export function ToSimple() {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [warping, setWarping] = useState(false);
+  const [returning, setReturning] = useState(false);
 
   useEffect(() => {
     if (!warping) return;
@@ -24,6 +47,54 @@ export function ToSimple() {
       router.push("/simple");
     });
   }, [warping, router]);
+
+  // Back from the simple page (ToIslands set the flag): the page is hidden
+  // until the light has flown back here and let the islands out again.
+  useLayoutEffect(() => {
+    if (document.documentElement.dataset.arrival === "unwarp") setReturning(true);
+  }, []);
+
+  useEffect(() => {
+    if (!returning) return;
+    const root = document.documentElement;
+    const canvas = canvasRef.current!;
+    // Back to the middle of the screen, where the islands fell in.
+    const to = { x: innerWidth / 2, y: innerHeight / 2 };
+    const from = { x: Number(root.dataset.returnX) || innerWidth / 2, y: Number(root.dataset.returnY) || innerHeight / 2 };
+    const light = carriedLight(from);
+    const reveal: Animation[] = [];
+    let stopUnwarp = () => {};
+    let over = false;
+    const done = () => {
+      if (over) return;
+      over = true;
+      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
+      reveal.forEach((animation) => animation.cancel());
+      light.remove();
+      setReturning(false);
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    // The flight back happens in the dark the simple page left.
+    canvas.style.background = DEEP;
+    const flight = light.animate([
+      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
+      { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
+    ], { duration: 700, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+    Promise.all([flight.finished.catch(() => undefined), islandsReady()]).then(() => {
+      if (over) return;
+      light.remove();
+      canvas.style.background = "";
+      const fade = (element: Element, delay: number, duration: number) =>
+        reveal.push(element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: UNWARP_DURATION * duration, delay: UNWARP_DURATION * delay, easing: "ease-out", fill: "both" }));
+      // The real islands come up under their dust; the header and the scene
+      // controls last.
+      document.querySelectorAll("[data-island-stage]").forEach((element) => fade(element, 0.5, 0.45));
+      document.querySelectorAll(".site-nav, [data-scene-nav], [data-next-scene]").forEach((element) => fade(element, 0.8, 0.2));
+      reveal.push(canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UNWARP_DURATION * 0.25, delay: UNWARP_DURATION * 0.78, fill: "both" }));
+      stopUnwarp = runUnwarp(canvas, to, done);
+    });
+    return () => { stopUnwarp(); done(); };
+  }, [returning]);
 
   return (
     <>
@@ -39,7 +110,7 @@ export function ToSimple() {
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
           event.preventDefault();
-          if (!warping) setWarping(true);
+          if (!warping && !returning) setWarping(true);
         }}
       >
         {/* A single point of light: what the islands collapse into. */}
@@ -47,7 +118,7 @@ export function ToSimple() {
       </Link>
       {/* Outside the header: it is transformed (which would pin a fixed
           canvas to it) and fades out as the warp begins. */}
-      {warping ? createPortal(<canvas ref={canvasRef} className={styles.overlay} aria-hidden="true" />, document.body) : null}
+      {warping || returning ? createPortal(<canvas ref={canvasRef} className={styles.overlay} aria-hidden="true" />, document.body) : null}
     </>
   );
 }
@@ -73,11 +144,36 @@ export function ToIslands() {
         event.preventDefault();
         const page = document.querySelector<HTMLElement>("[data-simple-page]");
         if (!page || matchMedia("(prefers-reduced-motion: reduce)").matches) return router.push("/");
-        // The column folds away before the sky comes back. The timer is a
-        // backstop: if the fold never finishes (the tab was switched away mid-
-        // click), the page must not stay folded and blank.
+        // The full stop lets go of its light, the column folds away, and the
+        // light is carried back to the homepage, which pours the islands out
+        // of it (ToSimple). The timer is a backstop: if the fold never
+        // finishes (the tab was switched away mid-click), the page must not
+        // stay folded and blank.
+        const root = document.documentElement;
+        const stop = document.querySelector<HTMLElement>("[data-stop]");
+        const rect = stop?.getBoundingClientRect();
+        const at = rect ? { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 } : { x: innerWidth / 2, y: innerHeight / 2 };
+        const light = carriedLight(at);
+        if (stop) stop.style.opacity = "0";
+        light.animate([
+          { transform: `translate(${at.x}px, ${at.y}px) scale(1)` },
+          { transform: `translate(${at.x}px, ${at.y}px) scale(2.6)` },
+        ], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" });
         let gone = false;
-        const go = () => { if (!gone) { gone = true; router.push("/"); } };
+        const go = () => {
+          if (gone) return;
+          gone = true;
+          root.dataset.arrival = "unwarp";
+          root.dataset.returnX = String(Math.round(at.x));
+          root.dataset.returnY = String(Math.round(at.y));
+          // If the homepage never picks the light up, nothing stays hidden.
+          window.setTimeout(() => {
+            if (root.dataset.arrival !== "unwarp") return;
+            delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
+            document.querySelector("[data-carried-light]")?.remove();
+          }, 8000);
+          router.push("/");
+        };
         page.animate([
           { transform: "none", filter: "none", opacity: 1 },
           { transform: "scale(0.94)", filter: "blur(6px)", opacity: 0 },

@@ -525,6 +525,10 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   .site-nav .site-nav-lead { margin-left: -4px; }
 }
 
+/* Back from the simple page, the islands wait hidden until the light pours
+   them out again (ToSimple in components/ViewToggle.tsx, lib/warp.ts). */
+:root[data-arrival="unwarp"] :is([data-island-stage], [data-scene-nav], [data-next-scene], .site-nav) { opacity: 0; }
+
 /* ── Links ──────────────────────────────────────────────── */
 .site-nav a {
   display: inline-flex;
