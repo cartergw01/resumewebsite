@@ -1,8 +1,7 @@
 // The collapse from the islands into the simple page. The islands are read
 // pixel by pixel into coloured dust; that dust and the stars fall into one
-// vortex at the point of light that was clicked (the screen's centre if none
-// is given), and everything that falls in feeds that light, which flares once
-// and survives as a single point.
+// vortex at the centre of the screen, and everything that falls in feeds the
+// light there, which flares once and goes out.
 
 const DEEP = "3, 6, 17"; // --cw-deep
 const PAPER = "255, 247, 234"; // --cw-paper
@@ -86,7 +85,7 @@ function sampleIslands(images: HTMLImageElement[], width: number, height: number
   return { motes, colors, step };
 }
 
-export function runWarp(canvas: HTMLCanvasElement, onDone: () => void, origin?: { x: number; y: number }) {
+export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
   const context = canvas.getContext("2d")!;
   const width = innerWidth, height = innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -102,9 +101,8 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void, origin?: 
     return () => fade.cancel();
   }
 
-  const cx = origin?.x ?? width / 2, cy = origin?.y ?? height / 2;
-  // As far as the farthest corner: everything on screen is inside the pull.
-  const reach = Math.max(Math.hypot(cx, cy), Math.hypot(width - cx, cy), Math.hypot(cx, height - cy), Math.hypot(width - cx, height - cy));
+  const cx = width / 2, cy = height / 2;
+  const reach = Math.hypot(cx, cy);
   const images = islandImages();
   const { motes: dust, colors, step } = sampleIslands(images, width, height);
   const starBucket = colors.length;
@@ -118,9 +116,8 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void, origin?: 
   });
   const starCount = Math.round(Math.min(420, (width * height) / 3200));
   for (let n = 0; n < starCount; n++) {
-    // Spread over the screen, wherever the vortex is.
-    const x = Math.random() * width, y = Math.random() * height;
-    const radius = Math.max(40, Math.hypot(x - cx, y - cy)), angle = Math.atan2(y - cy, x - cx);
+    const radius = reach * (0.3 + Math.random() * 0.9), angle = Math.random() * Math.PI * 2;
+    const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius;
     motes.push({ x, y, px: x, py: y, radius, angle, delay: 0, weight: 0.4 + Math.random() * 1.1, spin: (Math.random() - 0.5) * 0.3, star: true, gone: false, bucket: starBucket });
   }
   const total = dust.length || 1;
@@ -143,9 +140,7 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void, origin?: 
   });
   const stage = document.querySelector<HTMLElement>("[data-island-stage]");
   if (stage) {
-    // The islands shrink toward the light, not the middle of the stage.
-    const box = stage.getBoundingClientRect();
-    stage.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`;
+    stage.style.transformOrigin = "50% 50%";
     animations.push(stage.animate([
       { transform: "none", filter: "none", opacity: 1 },
       { transform: "scale(0.96)", filter: "brightness(0.9)", opacity: 1, offset: 0.35 },
@@ -228,18 +223,16 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void, origin?: 
       context.fillStyle = `rgba(${DEEP}, ${(t - 0.9) / 0.1})`;
       context.fillRect(0, 0, width, height);
     }
-    // The clicked point itself, drawn here from the first frame (the header
-    // it sat in fades away), swelling as it takes everything in. It survives
-    // the dark: the simple page picks it up from here and carries it to the
-    // name (components/SimpleParts.tsx, Arrival).
-    {
-      const r = 8 + 10 * Math.min(1, t / 0.6);
-      const halo = context.createRadialGradient(cx, cy, 0, cx, cy, r);
-      halo.addColorStop(0, "rgba(255, 255, 255, 1)");
-      halo.addColorStop(0.3, `rgba(${PAPER}, 0.55)`);
+    // One point survives the dark: the simple page picks it up from here and
+    // carries it to the name (components/SimpleParts.tsx, Arrival).
+    if (t > 0.6) {
+      const core = Math.min(1, (t - 0.6) / 0.15);
+      const halo = context.createRadialGradient(cx, cy, 0, cx, cy, 18);
+      halo.addColorStop(0, `rgba(255, 255, 255, ${core})`);
+      halo.addColorStop(0.3, `rgba(${PAPER}, ${core * 0.55})`);
       halo.addColorStop(1, `rgba(${PAPER}, 0)`);
       context.fillStyle = halo;
-      context.fillRect(cx - r, cy - r, r * 2, r * 2);
+      context.fillRect(cx - 18, cy - 18, 36, 36);
     }
 
     if (t < 1) frame = requestAnimationFrame(draw);

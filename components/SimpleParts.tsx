@@ -134,10 +134,9 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
   );
 }
 
-// Coming out of the warp, the point of light the islands fell into is still
-// where it was clicked (the homepage's top-left corner; the centre if that is
-// unknown). It arcs over to the name and becomes its full stop; the page
-// writes itself in behind it (the --base delay in the CSS).
+// Coming out of the warp, the point of light the islands fell into is still in
+// the middle of the screen. It arcs up to the name and becomes the dot beside
+// it; the page writes itself in behind it (the --base delay in the CSS).
 export function Arrival() {
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -158,12 +157,7 @@ export function Arrival() {
     }
     // The flag sets every line's delay, so it stays until they have all
     // finished; clearing it sooner would make them jump ahead.
-    const forget = () => { delete root.dataset.arrival; delete root.dataset.arrivalX; delete root.dataset.arrivalY; };
-    const settled = window.setTimeout(forget, 3600);
-    const start = {
-      x: Number(root.dataset.arrivalX) || innerWidth / 2,
-      y: Number(root.dataset.arrivalY) || innerHeight / 2,
-    };
+    const settled = window.setTimeout(() => { delete root.dataset.arrival; }, 3600);
     if (!stop || still) {
       light();
       return () => window.clearTimeout(settled);
@@ -171,7 +165,7 @@ export function Arrival() {
     const point = document.createElement("div");
     point.className = styles.point;
     point.setAttribute("aria-hidden", "true");
-    point.style.transform = `translate(${start.x}px, ${start.y}px) scale(2.6)`;
+    point.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) scale(2.6)`;
     document.body.append(point);
     let flight: Animation | undefined;
     let handoff = 0;
@@ -183,7 +177,7 @@ export function Arrival() {
         // Aim for the dot of the full stop, near the baseline. The name is still
         // held 10px low by its rise (see .in); aim for where it ends up.
         const rect = stop.getBoundingClientRect();
-        const from = start;
+        const from = { x: innerWidth / 2, y: innerHeight / 2 };
         const to = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 - 10 };
         // A gentle arc: out sideways first, then up into place.
         const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
@@ -198,7 +192,7 @@ export function Arrival() {
         flight.onfinish = () => point.remove();
       });
     });
-    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); forget(); };
+    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); delete root.dataset.arrival; };
   }, []);
   return null;
 }
