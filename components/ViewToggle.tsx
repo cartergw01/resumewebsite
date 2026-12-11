@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { carriedLight, FLIGHT_DURATION, islandsReady, lightTrail, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
+import { carriedLight, FLIGHT_DURATION, islandsReady, lightTrail, RETURN_ARRIVES, RETURN_EASING, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
 const DEEP = "rgb(3, 6, 17)"; // --cw-deep
@@ -46,31 +46,41 @@ export function ToSimple() {
     // Back to the middle of the screen, where the islands fell in.
     const to = { x: innerWidth / 2, y: innerHeight / 2 };
     const from = { x: Number(root.dataset.returnX) || innerWidth / 2, y: Number(root.dataset.returnY) || innerHeight / 2 };
-    const light = carriedLight(from);
+    // The simple page started the light's flight the moment it was clicked;
+    // it is usually still on its way here.
+    const started = Number(root.dataset.flightStart);
+    const inFlight = Boolean(started) && Boolean(document.querySelector("[data-carried-light]"));
+    const light = carriedLight(from) as HTMLElement & { stopTrail?: () => void };
     const reveal: Animation[] = [];
     let stopUnwarp = () => {};
-    let stopTrail = () => {};
+    let wait = 0;
     let over = false;
     const done = () => {
       if (over) return;
       over = true;
-      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
+      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY; delete root.dataset.flightStart;
+      window.clearTimeout(wait);
       reveal.forEach((animation) => animation.cancel());
-      stopTrail();
+      light.stopTrail?.();
       light.remove();
       setReturning(false);
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
-    // The flight back happens in the dark the simple page left.
+    // The rest of the flight happens in the dark the simple page left.
     canvas.style.background = DEEP;
-    const flight = light.animate([
-      { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
-      { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
-    ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
-    stopTrail = lightTrail(light);
-    Promise.all([flight.finished.catch(() => undefined), islandsReady()]).then(() => {
+    let arrives = started + FLIGHT_DURATION * RETURN_ARRIVES;
+    if (!inFlight) {
+      light.animate([
+        { transform: `translate(${from.x}px, ${from.y}px) scale(1)` },
+        { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
+      ], { duration: FLIGHT_DURATION, easing: RETURN_EASING, fill: "forwards" });
+      lightTrail(light);
+      arrives = performance.now() + FLIGHT_DURATION * RETURN_ARRIVES;
+    }
+    const landed = new Promise<void>((resolve) => { wait = window.setTimeout(resolve, Math.max(0, arrives - performance.now())); });
+    Promise.all([landed, islandsReady()]).then(() => {
       if (over) return;
-      stopTrail();
+      light.stopTrail?.();
       canvas.style.background = "";
       // The same light pours the islands out, shrinking back to a small point
       // and going out as they settle.
@@ -139,21 +149,25 @@ export function ToIslands() {
         event.preventDefault();
         const page = document.querySelector<HTMLElement>("[data-simple-page]");
         if (!page || matchMedia("(prefers-reduced-motion: reduce)").matches) return router.push("/");
-        // The full stop lets go of its light, the column folds away, and the
-        // light is carried back to the homepage, which pours the islands out
-        // of it (ToSimple). The timer is a backstop: if the fold never
-        // finishes (the tab was switched away mid-click), the page must not
-        // stay folded and blank.
+        // The full stop lets go of its light and it sets off for the middle of
+        // the screen at once, while the column fades away under it; the page
+        // changes mid-flight and the homepage pours the islands out of it
+        // when it arrives (ToSimple). The timer is a backstop: if the fade
+        // never finishes (the tab was switched away mid-click), the page must
+        // not stay faded and blank.
         const root = document.documentElement;
         const stop = document.querySelector<HTMLElement>("[data-stop]");
         const rect = stop?.getBoundingClientRect();
         const at = rect ? { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 } : { x: innerWidth / 2, y: innerHeight / 2 };
+        const to = { x: innerWidth / 2, y: innerHeight / 2 };
         const light = carriedLight(at);
         if (stop) stop.style.opacity = "0";
         light.animate([
           { transform: `translate(${at.x}px, ${at.y}px) scale(1)` },
-          { transform: `translate(${at.x}px, ${at.y}px) scale(2.6)` },
-        ], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" });
+          { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
+        ], { duration: FLIGHT_DURATION, easing: RETURN_EASING, fill: "forwards" });
+        lightTrail(light);
+        root.dataset.flightStart = String(performance.now());
         let gone = false;
         const go = () => {
           if (gone) return;
@@ -164,16 +178,17 @@ export function ToIslands() {
           // If the homepage never picks the light up, nothing stays hidden.
           window.setTimeout(() => {
             if (root.dataset.arrival !== "unwarp") return;
-            delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
+            delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY; delete root.dataset.flightStart;
             document.querySelector("[data-carried-light]")?.remove();
           }, 8000);
           router.push("/");
         };
+        // Fast at first, so the click registers the instant it lands.
         page.animate([
           { transform: "none", filter: "none", opacity: 1 },
-          { transform: "scale(0.94)", filter: "blur(6px)", opacity: 0 },
-        ], { duration: 320, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)", fill: "forwards" }).onfinish = go;
-        window.setTimeout(go, 450);
+          { transform: "scale(0.97)", filter: "blur(4px)", opacity: 0 },
+        ], { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }).onfinish = go;
+        window.setTimeout(go, 400);
       }}
     >
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">

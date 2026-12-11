@@ -8,6 +8,10 @@ const PAPER = "255, 247, 234"; // --cw-paper
 export const WARP_DURATION = 1900;
 // The light's trip between the centre and the full stop, the same both ways.
 export const FLIGHT_DURATION = 900;
+// On the way back the light leaves the instant it's clicked, fast at first,
+// and the islands start pouring out once it has all but arrived.
+export const RETURN_EASING = "cubic-bezier(0.25, 0.7, 0.35, 1)";
+export const RETURN_ARRIVES = 0.8;
 
 // The one point of light the whole trip is about. It is a single element on
 // <body>, outside React, so the same light survives the change of page in
@@ -61,10 +65,15 @@ export function lightTrail(light: HTMLElement) {
       tail.style.opacity = String(Math.min(1, length / 24) * Number(style.opacity || 1));
     }
     last = { x, y, t: now };
+    // The light is gone (its page tidied it away): so is its tail.
+    if (!light.isConnected) { tail.remove(); return; }
     frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
-  return () => { cancelAnimationFrame(frame); tail.remove(); };
+  const stop = () => { cancelAnimationFrame(frame); tail.remove(); };
+  // Kept on the light, so whichever page it ends up on can stop it.
+  (light as HTMLElement & { stopTrail?: () => void }).stopTrail = stop;
+  return stop;
 }
 
 type Mote = {
