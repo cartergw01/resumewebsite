@@ -311,20 +311,13 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
   };
 }
 
-// The way back: the light the islands fell into lets them out again, as a
-// release rather than the collapse played backwards. The homepage starts
-// hidden (app/globals.css, :root[data-arrival="unwarp"]). The light holds for
-// a beat, drawing the stars in, then bursts: a shockwave sweeps out across the
-// screen, lifting the dark as it goes and carrying the islands' own pixels out
-// to where they belong. Each island flashes solid the moment the wave has
-// brought all of it, and the stars drop out of hyperspace: long streaks that
-// snap back to points.
-// The burst is the same length as the collapse, so in and out run at one speed.
+// The way back: the light the islands fell into lets them out again. The
+// homepage starts hidden (app/globals.css, :root[data-arrival="unwarp"]);
+// the islands' own pixels stream out of the point along an unwinding spiral
+// and settle where they belong, the stars shoot outward past the edges, the
+// dark lifts, and the real scene fades in under its dust.
+// The same length as the collapse, so in and out run at one speed.
 export const UNWARP_DURATION = WARP_DURATION;
-// The beat before the burst.
-export const UNWARP_HOLD = 360;
-// The share of the burst the shockwave takes to cross the whole screen.
-const RING = 0.5;
 
 export function islandsReady(timeout = 900) {
   return new Promise<void>((resolve) => {
@@ -337,12 +330,6 @@ export function islandsReady(timeout = 900) {
   });
 }
 
-// The wave's radius, as a share of the farthest corner, at a point in the
-// burst (0-1): fast out of the light, slowing as it reaches the edges.
-const ringAt = (t: number) => 1 - Math.pow(1 - Math.min(1, t / RING), 3);
-// When (0-1 through the burst) the wave reaches a share of that distance.
-const ringReaches = (share: number) => RING * (1 - Math.cbrt(1 - Math.min(1, share)));
-
 export function runUnwarp(canvas: HTMLCanvasElement, origin: { x: number; y: number }, onDone: () => void) {
   const context = canvas.getContext("2d")!;
   const width = innerWidth, height = innerHeight;
@@ -354,148 +341,72 @@ export function runUnwarp(canvas: HTMLCanvasElement, origin: { x: number; y: num
 
   const cx = origin.x, cy = origin.y;
   const reach = Math.max(Math.hypot(cx, cy), Math.hypot(width - cx, cy), Math.hypot(cx, height - cy), Math.hypot(width - cx, height - cy));
-  const images = islandImages();
-  const { motes: dust, colors, step } = sampleIslands(images, width, height);
+  const { motes: dust, colors, step } = sampleIslands(islandImages(), width, height);
   const starBucket = colors.length;
   colors.push(`rgb(${PAPER})`);
 
-  // Each island stays hidden until the wave has passed its far edge, then
-  // flashes solid.
-  const snaps = images.map((image) => {
-    const box = paintedRect(image);
-    const far = Math.max(...[[box.left, box.top], [box.right, box.top], [box.left, box.bottom], [box.right, box.bottom]]
-      .map(([x, y]) => Math.hypot(x - cx, y - cy)));
-    const at = UNWARP_HOLD + ringReaches(far / reach) * UNWARP_DURATION;
-    const base = getComputedStyle(image).filter;
-    const own = base === "none" ? "" : `${base} `;
-    return image.animate([
-      { opacity: 0, filter: `${own}brightness(2.6)` },
-      { opacity: 1, filter: `${own}brightness(2.6)`, offset: 0.12 },
-      { opacity: 1, filter: base === "none" ? "brightness(1)" : base },
-    ], { duration: 520, delay: at, easing: "ease-out", fill: "backwards" });
+  type Out = { R: number; theta: number; turn: number; delay: number; span: number; star: boolean; bucket: number; px: number; py: number; born: boolean };
+  const motes: Out[] = dust.map(({ x, y, bucket }) => {
+    const R = Math.hypot(x - cx, y - cy), theta = Math.atan2(y - cy, x - cx);
+    // Near the light first, the far side of each island last: the collapse
+    // played backwards.
+    return { R, theta, turn: 2.4 * (1 - 0.5 * Math.min(1, R / reach)), delay: 0.06 + Math.min(1, R / reach) * 0.3 + Math.random() * 0.1, span: 0.5, star: false, bucket, px: cx, py: cy, born: false };
   });
-
-  // The dust rides the wave out: each grain leaves the light, unwinds, and
-  // lands as the wave reaches its place.
-  type Grain = { R: number; theta: number; turn: number; lands: number; bucket: number; px: number; py: number };
-  const grains: Grain[] = dust.map(({ x, y, bucket }) => {
-    const R = Math.hypot(x - cx, y - cy);
-    return { R, theta: Math.atan2(y - cy, x - cx), turn: 1.6 * (1 - 0.5 * Math.min(1, R / reach)), lands: ringReaches(R / reach), bucket, px: cx, py: cy };
-  });
-  // Stars: drawn in during the hold, then out of hyperspace to points all
-  // over the sky.
-  type Star = { a: number; r0: number; hx: number; hy: number; R: number; delay: number; span: number; px: number; py: number };
-  const starCount = Math.round(Math.min(260, (width * height) / 5000));
-  const stars: Star[] = Array.from({ length: starCount }, () => {
-    const hx = Math.random() * width, hy = Math.random() * height;
-    return { a: Math.atan2(hy - cy, hx - cx), r0: reach * (0.25 + Math.random() * 0.8), hx, hy, R: Math.hypot(hx - cx, hy - cy), delay: Math.random() * 0.08, span: 0.32 + Math.random() * 0.2, px: cx, py: cy };
-  });
+  const starCount = Math.round(Math.min(320, (width * height) / 4200));
+  for (let n = 0; n < starCount; n++) {
+    motes.push({ R: reach * (1.05 + Math.random() * 0.3), theta: Math.random() * Math.PI * 2, turn: 0.6 + Math.random() * 0.5, delay: Math.random() * 0.3, span: 0.42 + Math.random() * 0.2, star: true, bucket: starBucket, px: cx, py: cy, born: false });
+  }
 
   const paths = colors.map(() => new Path2D());
   const start = performance.now();
   const draw = (now: number) => {
-    const elapsed = now - start;
+    const t = Math.min(1, (now - start) / UNWARP_DURATION);
     context.clearRect(0, 0, width, height);
-    context.lineCap = "round";
-
-    if (elapsed < UNWARP_HOLD) {
-      // The hold: the light gathers itself and the stars lean in toward it.
-      const h = elapsed / UNWARP_HOLD;
-      context.fillStyle = `rgb(${DEEP})`;
-      context.fillRect(0, 0, width, height);
-      const pull = new Path2D();
-      for (const star of stars) {
-        const r = star.r0 * (1 - 0.14 * h * h);
-        const tail = 6 + 30 * h * h;
-        pull.moveTo(cx + Math.cos(star.a) * (r + tail), cy + Math.sin(star.a) * (r + tail));
-        pull.lineTo(cx + Math.cos(star.a) * r, cy + Math.sin(star.a) * r);
-      }
-      context.strokeStyle = `rgba(${PAPER}, ${0.15 + 0.45 * h})`;
-      context.lineWidth = 1;
-      context.stroke(pull);
-      const size = 8 + h * h * 0.09 * Math.min(width, height);
-      const glow = context.createRadialGradient(cx, cy, 0, cx, cy, size);
-      glow.addColorStop(0, `rgba(255, 255, 255, ${0.4 + 0.6 * h})`);
-      glow.addColorStop(0.25, `rgba(${PAPER}, ${0.35 * h})`);
-      glow.addColorStop(1, `rgba(${PAPER}, 0)`);
-      context.fillStyle = glow;
-      context.fillRect(cx - size, cy - size, size * 2, size * 2);
-      frame = requestAnimationFrame(draw);
-      return;
-    }
-
-    const t = Math.min(1, (elapsed - UNWARP_HOLD) / UNWARP_DURATION);
-    const ring = ringAt(t) * reach;
-
-    // The dark lifts behind the wave: clear inside it, still night beyond.
-    if (t < RING) {
-      const dark = context.createRadialGradient(cx, cy, Math.max(0, ring - 70), cx, cy, ring + 1);
-      dark.addColorStop(0, `rgba(${DEEP}, 0)`);
-      dark.addColorStop(1, `rgb(${DEEP})`);
-      context.fillStyle = dark;
-      context.fillRect(0, 0, width, height);
-    }
+    // The dark the simple page left lifts off the sky.
+    const dark = Math.max(0, 1 - t / 0.55);
+    if (dark > 0) { context.fillStyle = `rgba(${DEEP}, ${dark})`; context.fillRect(0, 0, width, height); }
 
     for (let i = 0; i < paths.length; i++) paths[i] = new Path2D();
-    for (const grain of grains) {
-      // Gone a moment after landing: its island has snapped solid under it.
-      if (t > grain.lands + 0.1) continue;
-      const radius = Math.min(grain.R, ring * 0.985);
-      const q = grain.R ? radius / grain.R : 1;
-      const angle = grain.theta - grain.turn * Math.pow(1 - q, 1.5);
-      const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius;
-      const trail = q < 1 ? 2 : 0;
-      const path = paths[grain.bucket];
-      path.moveTo(x + (grain.px - x) * trail, y + (grain.py - y) * trail);
-      path.lineTo(x + 0.01, y);
-      grain.px = x; grain.py = y;
-    }
-    const starPath = paths[starBucket];
-    for (const star of stars) {
-      const p = Math.min(1, Math.max(0, (t - star.delay) / star.span));
+    for (const mote of motes) {
+      const p = Math.min(1, Math.max(0, (t - mote.delay) / mote.span));
       if (p <= 0) continue;
-      // Fast out of the light, braking hard: a long streak that shrinks to a point.
-      const ease = 1 - Math.pow(1 - p, 4);
-      const r = star.R * ease;
-      const streak = Math.min(star.R * 0.7, 280) * Math.pow(1 - ease, 1.2);
-      const x = cx + Math.cos(star.a) * r, y = cy + Math.sin(star.a) * r;
-      starPath.moveTo(x - Math.cos(star.a) * streak, y - Math.sin(star.a) * streak);
-      starPath.lineTo(x + 0.01, y);
+      if (mote.star && p >= 1) continue;
+      // Fast out of the light, settling into place.
+      const ease = 1 - Math.pow(1 - p, 3);
+      const radius = mote.R * ease;
+      const angle = mote.theta - mote.turn * Math.pow(1 - ease, 1.5);
+      const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius;
+      if (!mote.born) { mote.born = true; mote.px = x; mote.py = y; }
+      const trail = mote.star ? 2.5 : 1.6 * (1 - ease);
+      const path = paths[mote.bucket];
+      path.moveTo(x + (mote.px - x) * trail, y + (mote.py - y) * trail);
+      path.lineTo(x + 0.01, y);
+      mote.px = x; mote.py = y;
     }
+    context.lineCap = "round";
     for (let i = 0; i < paths.length; i++) {
       const star = i === starBucket;
       context.strokeStyle = colors[i];
-      // The landed stars hand over to the sky's own as the overlay goes.
-      context.globalAlpha = star ? Math.max(0, Math.min(1, (0.85 - t) / 0.25)) : 1;
-      context.lineWidth = star ? 1.4 : Math.max(1, step * 1.1);
+      context.globalAlpha = star ? Math.max(0, 0.9 - t * 0.9) : 1;
+      context.lineWidth = star ? 1.4 : Math.max(1, step * 1.15 * Math.min(1, 0.35 + t));
       context.stroke(paths[i]);
     }
     context.globalAlpha = 1;
 
-    // The shockwave itself: a bright edge, thinning and fading as it widens.
-    if (t < RING) {
-      const w = 1 - t / RING;
-      context.strokeStyle = `rgba(${PAPER}, ${0.75 * Math.pow(w, 0.8)})`;
-      context.lineWidth = 1.5 + 9 * w;
-      context.beginPath();
-      context.arc(cx, cy, Math.max(1, ring), 0, Math.PI * 2);
-      context.stroke();
-    }
-    // The flash of the burst.
-    const flash = Math.max(0, 1 - t / 0.16);
-    if (flash > 0.01) {
-      const size = 10 + (1 - flash) * 0.4 * Math.min(width, height);
+    // The light pours it all out: bright at first, back to a small point.
+    const glow = Math.max(0, 1 - t / 0.5);
+    if (glow > 0.01) {
+      const size = 6 + glow * 0.22 * Math.min(width, height);
       const bloom = context.createRadialGradient(cx, cy, 0, cx, cy, size);
-      bloom.addColorStop(0, `rgba(255, 255, 255, ${flash})`);
-      bloom.addColorStop(0.25, `rgba(${PAPER}, ${flash * 0.55})`);
+      bloom.addColorStop(0, `rgba(255, 255, 255, ${glow})`);
+      bloom.addColorStop(0.2, `rgba(${PAPER}, ${glow * 0.6})`);
       bloom.addColorStop(1, `rgba(${PAPER}, 0)`);
       context.fillStyle = bloom;
       context.fillRect(cx - size, cy - size, size * 2, size * 2);
     }
-
     if (t < 1) frame = requestAnimationFrame(draw);
     else finish();
   };
   frame = requestAnimationFrame(draw);
-  return () => { cancelAnimationFrame(frame); snaps.forEach((animation) => animation.cancel()); };
+  return () => cancelAnimationFrame(frame);
 }
