@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { FLIGHT_DURATION, islandsReady, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
+import { carriedLight, FLIGHT_DURATION, islandsReady, lightTrail, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
 const DEEP = "rgb(3, 6, 17)"; // --cw-deep
@@ -12,21 +12,6 @@ const DEEP = "rgb(3, 6, 17)"; // --cw-deep
 // The point of light carried between the two pages. It is appended to the
 // body, outside React, so it survives the route change; styled inline because
 // neither page's stylesheet is guaranteed on the other.
-function carriedLight(at: { x: number; y: number }) {
-  const existing = document.querySelector<HTMLElement>("[data-carried-light]");
-  if (existing) return existing;
-  const light = document.createElement("div");
-  light.dataset.carriedLight = "";
-  light.setAttribute("aria-hidden", "true");
-  Object.assign(light.style, {
-    position: "fixed", top: "0", left: "0", zIndex: "1001", width: "6px", height: "6px",
-    margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#fff", pointerEvents: "none",
-    boxShadow: "0 0 8px 2px rgba(255, 247, 234, 0.9), 0 0 26px 8px rgba(255, 247, 234, 0.28)",
-    transform: `translate(${at.x}px, ${at.y}px)`,
-  });
-  document.body.append(light);
-  return light;
-}
 
 // The homepage's way to the simple version: one quiet icon in the header's
 // upper-left corner. It is a real link (it works before scripts load); with them
@@ -64,12 +49,14 @@ export function ToSimple() {
     const light = carriedLight(from);
     const reveal: Animation[] = [];
     let stopUnwarp = () => {};
+    let stopTrail = () => {};
     let over = false;
     const done = () => {
       if (over) return;
       over = true;
       delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
       reveal.forEach((animation) => animation.cancel());
+      stopTrail();
       light.remove();
       setReturning(false);
     };
@@ -80,10 +67,18 @@ export function ToSimple() {
       { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
       { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
     ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+    stopTrail = lightTrail(light);
     Promise.all([flight.finished.catch(() => undefined), islandsReady()]).then(() => {
       if (over) return;
-      light.remove();
+      stopTrail();
       canvas.style.background = "";
+      // The same light pours the islands out, shrinking back to a small point
+      // and going out as they settle.
+      reveal.push(light.animate([
+        { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)`, opacity: 1 },
+        { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.75 },
+        { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
+      ], { duration: UNWARP_DURATION, easing: "ease-out", fill: "forwards" }));
       const fade = (element: Element, delay: number, duration: number) =>
         reveal.push(element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: UNWARP_DURATION * duration, delay: UNWARP_DURATION * delay, easing: "ease-out", fill: "both" }));
       // The real islands come up under their dust; the header and the scene

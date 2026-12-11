@@ -9,6 +9,64 @@ export const WARP_DURATION = 1900;
 // The light's trip between the centre and the full stop, the same both ways.
 export const FLIGHT_DURATION = 900;
 
+// The one point of light the whole trip is about. It is a single element on
+// <body>, outside React, so the same light survives the change of page in
+// both directions: the collapse leaves it at the centre, the simple page flies
+// it to the full stop, and the way back flies it home again. Drawing it once
+// means there is no seam where one drawing of it hands over to another.
+export function carriedLight(at: { x: number; y: number }, scale = 1) {
+  const existing = document.querySelector<HTMLElement>("[data-carried-light]");
+  if (existing) return existing;
+  const light = document.createElement("div");
+  light.dataset.carriedLight = "";
+  light.setAttribute("aria-hidden", "true");
+  Object.assign(light.style, {
+    position: "fixed", top: "0", left: "0", zIndex: "1001", width: "6px", height: "6px",
+    margin: "-3px 0 0 -3px", borderRadius: "50%", background: "#fff", pointerEvents: "none",
+    boxShadow: `0 0 8px 2px rgba(${PAPER}, 0.9), 0 0 26px 8px rgba(${PAPER}, 0.28)`,
+    transform: `translate(${at.x}px, ${at.y}px) scale(${scale})`,
+  });
+  document.body.append(light);
+  return light;
+}
+
+// A comet tail behind the light while it flies: it points back along the way
+// the light is actually moving and grows with its speed, so it stretches out
+// mid-flight and draws back in as the light slows to land. Returns a stop.
+export function lightTrail(light: HTMLElement) {
+  const tail = document.createElement("div");
+  tail.setAttribute("aria-hidden", "true");
+  Object.assign(tail.style, {
+    position: "fixed", top: "0", left: "0", zIndex: "1000", width: "0px", height: "5px",
+    marginTop: "-2.5px", transformOrigin: "0 50%", pointerEvents: "none", opacity: "0",
+    background: `linear-gradient(to right, rgba(${PAPER}, 0.8), rgba(${PAPER}, 0.25) 45%, rgba(${PAPER}, 0))`,
+    clipPath: "polygon(0 15%, 100% 50%, 0 85%)", filter: "blur(0.5px)",
+  });
+  document.body.append(tail);
+  let last: { x: number; y: number; t: number } | undefined;
+  let length = 0, frame = 0;
+  const tick = (now: number) => {
+    const style = getComputedStyle(light);
+    const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+    const x = matrix.e, y = matrix.f;
+    if (last && now > last.t) {
+      const dx = x - last.x, dy = y - last.y;
+      const speed = Math.hypot(dx, dy) / ((now - last.t) / 1000);
+      // Eased toward its target so a dropped frame doesn't make it flicker.
+      length += (Math.min(150, speed * 0.085) - length) * 0.35;
+      if (Math.hypot(dx, dy) > 0.2) {
+        tail.style.transform = `translate(${x}px, ${y}px) rotate(${Math.atan2(-dy, -dx)}rad)`;
+      }
+      tail.style.width = `${length}px`;
+      tail.style.opacity = String(Math.min(1, length / 24) * Number(style.opacity || 1));
+    }
+    last = { x, y, t: now };
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => { cancelAnimationFrame(frame); tail.remove(); };
+}
+
 type Mote = {
   x: number; y: number; px: number; py: number;
   radius: number; angle: number;
@@ -95,7 +153,14 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
   context.scale(dpr, dpr);
   const animations: Animation[] = [];
   let frame = 0, finished = false;
-  const finish = () => { if (!finished) { finished = true; onDone(); } };
+  let light: HTMLElement | undefined;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    // If the simple page never picks the light up, it must not stay behind.
+    if (light) { const left = light; window.setTimeout(() => { if (!left.dataset.flying) left.remove(); }, 3000); }
+    onDone();
+  };
 
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const fade = canvas.animate([{ backgroundColor: `rgba(${DEEP}, 0)` }, { backgroundColor: `rgb(${DEEP})` }], { duration: 300, fill: "forwards" });
@@ -225,16 +290,11 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
       context.fillStyle = `rgba(${DEEP}, ${(t - 0.9) / 0.1})`;
       context.fillRect(0, 0, width, height);
     }
-    // One point survives the dark: the simple page picks it up from here and
-    // carries it to the name (components/SimpleParts.tsx, Arrival).
+    // One point survives the dark: the light itself, which the simple page
+    // picks up from here and carries to the name (SimpleParts.tsx, Arrival).
     if (t > 0.6) {
-      const core = Math.min(1, (t - 0.6) / 0.15);
-      const halo = context.createRadialGradient(cx, cy, 0, cx, cy, 18);
-      halo.addColorStop(0, `rgba(255, 255, 255, ${core})`);
-      halo.addColorStop(0.3, `rgba(${PAPER}, ${core * 0.55})`);
-      halo.addColorStop(1, `rgba(${PAPER}, 0)`);
-      context.fillStyle = halo;
-      context.fillRect(cx - 18, cy - 18, 36, 36);
+      light ??= carriedLight({ x: cx, y: cy }, 2.6);
+      light.style.opacity = String(Math.min(1, (t - 0.6) / 0.15));
     }
 
     if (t < 1) frame = requestAnimationFrame(draw);
@@ -246,6 +306,8 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
     cancelAnimationFrame(frame);
     animations.forEach((animation) => animation.cancel());
     if (stage) stage.style.transformOrigin = "";
+    // Stopped part way: nothing to hand over.
+    if (!finished) light?.remove();
   };
 }
 
@@ -342,14 +404,6 @@ export function runUnwarp(canvas: HTMLCanvasElement, origin: { x: number; y: num
       context.fillStyle = bloom;
       context.fillRect(cx - size, cy - size, size * 2, size * 2);
     }
-    const r = 18 - 10 * t;
-    const halo = context.createRadialGradient(cx, cy, 0, cx, cy, r);
-    halo.addColorStop(0, "rgba(255, 255, 255, 1)");
-    halo.addColorStop(0.3, `rgba(${PAPER}, 0.55)`);
-    halo.addColorStop(1, `rgba(${PAPER}, 0)`);
-    context.fillStyle = halo;
-    context.fillRect(cx - r, cy - r, r * 2, r * 2);
-
     if (t < 1) frame = requestAnimationFrame(draw);
     else finish();
   };

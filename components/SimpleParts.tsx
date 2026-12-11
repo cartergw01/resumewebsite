@@ -2,14 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/app/simple/simple.module.css";
-import { FLIGHT_DURATION } from "@/lib/warp";
+import { carriedLight, FLIGHT_DURATION, lightTrail } from "@/lib/warp";
 
 type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
 // A list whose rows show their cover or screenshot beside the pointer.
 // `hosts`: the meta is a web address; phones swap it for an arrow rather than
-// cut it off.
-export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: boolean }) {
+// cut it off. `pages`: the pictures are pages (the top of each essay), so the
+// preview is tall like one.
+export function PreviewRows({ rows, hosts = false, pages = false }: { rows: Row[]; hosts?: boolean; pages?: boolean }) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const target = useRef({ x: 0, y: 0 });
@@ -32,9 +33,14 @@ export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: bool
     return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", hide); };
   }, [active]);
 
+  // Beside the pointer, a little above it, and never off the bottom of the window.
+  const place = (event: React.PointerEvent) => {
+    const height = previewRef.current?.offsetHeight ?? 0;
+    return { x: event.clientX + 24, y: Math.min(event.clientY - (pages ? 90 : 70), innerHeight - height - 16) };
+  };
   const move = (event: React.PointerEvent) => {
     if (event.pointerType !== "mouse") return;
-    target.current = { x: event.clientX + 24, y: event.clientY - 70 };
+    target.current = place(event);
   };
 
   return (
@@ -50,8 +56,8 @@ export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: bool
               rel="noopener noreferrer"
               onPointerEnter={(event) => {
                 if (event.pointerType !== "mouse" || !row.image) return setActive(null);
-                if (!active) position.current = { x: event.clientX + 24, y: event.clientY - 70 };
-                target.current = { x: event.clientX + 24, y: event.clientY - 70 };
+                if (!active) position.current = place(event);
+                target.current = place(event);
                 setActive(row.image);
               }}
             >
@@ -66,7 +72,7 @@ export function PreviewRows({ rows, hosts = false }: { rows: Row[]; hosts?: bool
           </li>
         ))}
       </ul>
-      <div ref={previewRef} className={styles.preview} data-visible={Boolean(active)} aria-hidden="true"
+      <div ref={previewRef} className={styles.preview} data-visible={Boolean(active)} data-shape={pages ? "page" : undefined} aria-hidden="true"
         style={{ translate: `${position.current.x}px ${position.current.y}px` }}>
         {rows.filter((row) => row.image).map((row) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -152,6 +158,7 @@ export function Arrival() {
       stop.setAttribute("data-lit", "");
     };
     if (root.dataset.arrival !== "warp") {
+      document.querySelector("[data-carried-light]")?.remove();
       // Arriving directly: a faint flare once the name has risen in.
       const later = window.setTimeout(light, 700);
       return () => window.clearTimeout(later);
@@ -162,15 +169,15 @@ export function Arrival() {
     const forget = () => { if (root.dataset.arrival === "warp") delete root.dataset.arrival; };
     const settled = window.setTimeout(forget, 3600);
     if (!stop || still) {
+      document.querySelector("[data-carried-light]")?.remove();
       light();
       return () => window.clearTimeout(settled);
     }
-    const point = document.createElement("div");
-    point.className = styles.point;
-    point.setAttribute("aria-hidden", "true");
-    point.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) scale(2.6)`;
-    document.body.append(point);
+    // The very light the islands fell into, still where the collapse left it.
+    const point = carriedLight({ x: innerWidth / 2, y: innerHeight / 2 }, 2.6);
+    point.dataset.flying = "";
     let flight: Animation | undefined;
+    let stopTrail = () => {};
     let handoff = 0;
     // Measure two frames on: the page we came from tidies its own layout up
     // just after this one mounts, which can still move the name (by ~100px
@@ -190,12 +197,13 @@ export function Arrival() {
           { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.9 },
           { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
         ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+        stopTrail = lightTrail(point);
         // The point becomes the stop as it goes out.
         handoff = window.setTimeout(light, FLIGHT_DURATION - 100);
-        flight.onfinish = () => point.remove();
+        flight.onfinish = () => { stopTrail(); point.remove(); };
       });
     });
-    return () => { cancelAnimationFrame(frame); flight?.cancel(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); forget(); };
+    return () => { cancelAnimationFrame(frame); flight?.cancel(); stopTrail(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); forget(); };
   }, []);
   return null;
 }

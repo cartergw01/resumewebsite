@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +12,13 @@ import { Arrival, PreviewRows, ThoughtShuffle } from "@/components/SimpleParts";
 import styles from "./simple.module.css";
 
 const homeMetadata = buildMetadata("home");
+
+// The top of each essay as it reads on Substack (public/essay-pages, one per
+// post, named after its address). An essay without one yet shows its cover.
+function essayPage(essay: (typeof ownEssays)[number]) {
+  const slug = new URL(essay.href).pathname.split("/").pop();
+  return existsSync(path.join(process.cwd(), "public/essay-pages", `${slug}.webp`)) ? `/essay-pages/${slug}.webp` : essay.image.src;
+}
 
 // The same site with the islands folded away. It shares the homepage's title,
 // description and preview image, under its own address.
@@ -93,7 +102,7 @@ export default function SimplePage() {
       <section className={styles.section} aria-labelledby="simple-writing">
         <h2 id="simple-writing" className={`${styles.label} ${styles.in}`} style={next()}>Writing</h2>
         <div>
-          <PreviewRows rows={ownEssays.map((essay) => ({ href: essay.href, title: essay.title, meta: essay.date.match(/\d{4}/)?.[0], image: essay.image.src, style: next() }))} />
+          <PreviewRows pages rows={ownEssays.map((essay) => ({ href: essay.href, title: essay.title, meta: essay.date.match(/\d{4}/)?.[0], image: essayPage(essay), style: next() }))} />
           <p className={`${styles.aside} ${styles.in}`} style={next()}>
             The best things I read in{" "}
             {readingLists.map((list, index) => (
