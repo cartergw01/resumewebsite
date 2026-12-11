@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { carriedLight, FLIGHT_DURATION, islandsReady, lightTrail, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
+import { carriedLight, FLIGHT_DURATION, islandsReady, lightTrail, runUnwarp, runWarp, UNWARP_DURATION, UNWARP_HOLD } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
 const DEEP = "rgb(3, 6, 17)"; // --cw-deep
@@ -72,20 +72,26 @@ export function ToSimple() {
       if (over) return;
       stopTrail();
       canvas.style.background = "";
-      // The same light pours the islands out, shrinking back to a small point
-      // and going out as they settle.
+      // The same light gathers itself for a beat, swelling, then bursts and
+      // shrinks back to a small point that goes out as the islands settle.
+      const total = UNWARP_HOLD + UNWARP_DURATION;
+      const at = (ms: number) => ms / total;
+      const place = `translate(${to.x}px, ${to.y}px)`;
       reveal.push(light.animate([
-        { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)`, opacity: 1 },
-        { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.75 },
-        { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
-      ], { duration: UNWARP_DURATION, easing: "ease-out", fill: "forwards" }));
+        { transform: `${place} scale(2.2)`, opacity: 1, easing: "cubic-bezier(0.5, 0, 0.9, 0.5)" },
+        { transform: `${place} scale(3.6)`, opacity: 1, offset: at(UNWARP_HOLD), easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+        { transform: `${place} scale(1.4)`, opacity: 1, offset: at(UNWARP_HOLD + UNWARP_DURATION * 0.1) },
+        { transform: `${place} scale(1)`, opacity: 1, offset: at(UNWARP_HOLD + UNWARP_DURATION * 0.6) },
+        { transform: `${place} scale(0.6)`, opacity: 0 },
+      ], { duration: total, fill: "forwards" }));
       const fade = (element: Element, delay: number, duration: number) =>
-        reveal.push(element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: UNWARP_DURATION * duration, delay: UNWARP_DURATION * delay, easing: "ease-out", fill: "both" }));
-      // The real islands come up under their dust; the header and the scene
-      // controls last.
-      document.querySelectorAll("[data-island-stage]").forEach((element) => fade(element, 0.5, 0.45));
-      document.querySelectorAll(".site-nav, [data-scene-nav], [data-next-scene]").forEach((element) => fade(element, 0.8, 0.2));
-      reveal.push(canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UNWARP_DURATION * 0.25, delay: UNWARP_DURATION * 0.78, fill: "both" }));
+        reveal.push(element.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay: UNWARP_HOLD + delay, easing: "ease-out", fill: "both" }));
+      // The scene shows the instant it bursts: the wave's dark hides what it
+      // hasn't reached, and each island stays hidden until it snaps solid
+      // (runUnwarp). The header and the scene controls come back last.
+      document.querySelectorAll("[data-island-stage]").forEach((element) => fade(element, 0, 60));
+      document.querySelectorAll(".site-nav, [data-scene-nav], [data-next-scene]").forEach((element) => fade(element, UNWARP_DURATION * 0.62, UNWARP_DURATION * 0.22));
+      reveal.push(canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UNWARP_DURATION * 0.2, delay: UNWARP_HOLD + UNWARP_DURATION * 0.75, fill: "both" }));
       stopUnwarp = runUnwarp(canvas, to, done);
     });
     return () => { stopUnwarp(); done(); };
@@ -139,21 +145,38 @@ export function ToIslands() {
         event.preventDefault();
         const page = document.querySelector<HTMLElement>("[data-simple-page]");
         if (!page || matchMedia("(prefers-reduced-motion: reduce)").matches) return router.push("/");
-        // The full stop lets go of its light, the column folds away, and the
-        // light is carried back to the homepage, which pours the islands out
-        // of it (ToSimple). The timer is a backstop: if the fold never
-        // finishes (the tab was switched away mid-click), the page must not
-        // stay folded and blank.
+        // The full stop turns back into the light and pulls the page into
+        // itself, nearest lines first, swelling with each; then the light is
+        // carried back to the homepage, which bursts the islands out of it
+        // (ToSimple). The timer is a backstop: if the pull never finishes
+        // (the tab was switched away mid-click), the page must not stay blank.
         const root = document.documentElement;
         const stop = document.querySelector<HTMLElement>("[data-stop]");
         const rect = stop?.getBoundingClientRect();
-        const at = rect ? { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 } : { x: innerWidth / 2, y: innerHeight / 2 };
+        // Scrolled down past the name, the light waits at the top of the window.
+        const at = rect
+          ? { x: rect.left + rect.width * 0.5, y: Math.min(innerHeight - 40, Math.max(40, rect.top + rect.height * 0.72)) }
+          : { x: innerWidth / 2, y: innerHeight / 2 };
         const light = carriedLight(at);
         if (stop) stop.style.opacity = "0";
+        const PULL = 380, SPREAD = 220;
         light.animate([
           { transform: `translate(${at.x}px, ${at.y}px) scale(1)` },
           { transform: `translate(${at.x}px, ${at.y}px) scale(2.6)` },
-        ], { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" });
+        ], { duration: PULL + SPREAD, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" });
+        const lines = [...page.querySelectorAll<HTMLElement>('[style*="--d"]')].map((line) => {
+          const box = line.getBoundingClientRect();
+          const x = box.left + box.width / 2, y = box.top + box.height / 2;
+          return { line, dx: at.x - x, dy: at.y - y, distance: Math.hypot(at.x - x, at.y - y), seen: box.bottom > 0 && box.top < innerHeight };
+        });
+        const farthest = Math.max(1, ...lines.filter((entry) => entry.seen).map((entry) => entry.distance));
+        for (const { line, dx, dy, distance, seen } of lines) {
+          if (!seen) { line.style.opacity = "0"; continue; }
+          line.animate([
+            { transform: "none", opacity: 1, filter: "none" },
+            { transform: `translate(${dx}px, ${dy}px) scale(0.04)`, opacity: 0, filter: "blur(3px)" },
+          ], { duration: PULL, delay: (distance / farthest) * SPREAD, easing: "cubic-bezier(0.55, 0, 1, 0.45)", fill: "forwards" });
+        }
         let gone = false;
         const go = () => {
           if (gone) return;
@@ -169,11 +192,7 @@ export function ToIslands() {
           }, 8000);
           router.push("/");
         };
-        page.animate([
-          { transform: "none", filter: "none", opacity: 1 },
-          { transform: "scale(0.94)", filter: "blur(6px)", opacity: 0 },
-        ], { duration: 320, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)", fill: "forwards" }).onfinish = go;
-        window.setTimeout(go, 450);
+        window.setTimeout(go, PULL + SPREAD + 20);
       }}
     >
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
