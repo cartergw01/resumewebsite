@@ -6,6 +6,8 @@
 const DEEP = "3, 6, 17"; // --cw-deep
 const PAPER = "255, 247, 234"; // --cw-paper
 export const WARP_DURATION = 1900;
+// The light's trip between the centre and the full stop, the same both ways.
+export const FLIGHT_DURATION = 900;
 
 type Mote = {
   x: number; y: number; px: number; py: number;
@@ -252,7 +254,8 @@ export function runWarp(canvas: HTMLCanvasElement, onDone: () => void) {
 // the islands' own pixels stream out of the point along an unwinding spiral
 // and settle where they belong, the stars shoot outward past the edges, the
 // dark lifts, and the real scene fades in under its dust.
-export const UNWARP_DURATION = 1500;
+// The same length as the collapse, so in and out run at one speed.
+export const UNWARP_DURATION = WARP_DURATION;
 
 export function islandsReady(timeout = 900) {
   return new Promise<void>((resolve) => {

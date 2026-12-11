@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { islandsReady, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
+import { FLIGHT_DURATION, islandsReady, runUnwarp, runWarp, UNWARP_DURATION } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
 const DEEP = "rgb(3, 6, 17)"; // --cw-deep
@@ -79,7 +79,7 @@ export function ToSimple() {
     const flight = light.animate([
       { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)` },
       { transform: `translate(${to.x}px, ${to.y}px) scale(2.2)` },
-    ], { duration: 700, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+    ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
     Promise.all([flight.finished.catch(() => undefined), islandsReady()]).then(() => {
       if (over) return;
       light.remove();

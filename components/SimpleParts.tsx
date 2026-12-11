@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/app/simple/simple.module.css";
+import { FLIGHT_DURATION } from "@/lib/warp";
 
 type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
@@ -188,9 +189,9 @@ export function Arrival() {
           { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, opacity: 1, offset: 0.55 },
           { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.9 },
           { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
-        ], { duration: 900, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
+        ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
         // The point becomes the stop as it goes out.
-        handoff = window.setTimeout(light, 800);
+        handoff = window.setTimeout(light, FLIGHT_DURATION - 100);
         flight.onfinish = () => point.remove();
       });
     });
