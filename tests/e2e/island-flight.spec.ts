@@ -2,19 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import artwork from "../../lib/blender-islands.json" with { type: "json" };
 import { hydrated } from "./hydrated";
 
-// Positions are set directly, as a finger mid-drag would hold them. `progress`
-// is how far through the crossing the camera is, mirrored from
-// IslandScrollTransport: desktop holds 0.34 of each stop and crosses in 0.54;
-// touch screens rest only 0.035 and cross in 0.93 of the gap between the
-// actual stop anchors (index + 0.11, the last at the end, over 4.5).
+// Sample the shared camera path between stop anchors. A small hold at
+// each end keeps rounded scroll positions inside the resting pose.
 async function cross(page: Page, journey: number, progress: number) {
   await page.evaluate(({ journey, progress }) => {
     document.documentElement.style.scrollSnapType = "none";
     const duration = 4.5;
     const stop = (index: number) => (index === 0 ? 0 : index === 4 ? duration : index + 0.11) / duration;
-    const position = matchMedia("(pointer: coarse)").matches
-      ? stop(journey) + (stop(journey + 1) - stop(journey)) * (0.035 + progress * 0.93)
-      : (journey + 0.34 + progress * 0.54) / duration;
+    const position = stop(journey) + (stop(journey + 1) - stop(journey)) * (0.035 + progress * 0.93);
     scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * position, behavior: "instant" });
   }, { journey, progress });
   await expect.poll(() => page.locator("[data-island-stage]").evaluate((stage) => {
@@ -186,8 +181,7 @@ test("the opening view zooms into its Work island instead of flying past it", as
     const shown = (box: { width: number; height: number }) => Math.min(box.width, box.height * 1.5);
     expect(Math.abs(shown(overview!) - shown(island!))).toBeLessThan(3);
   }
-  // Finish at the real stop: touch uses native snap anchors rather than
-  // the desktop scroll fractions used to sample the intermediate poses.
+  // Finish at the real stop after sampling intermediate poses.
   await page.getByRole("button", { name: "Show Work island" }).click();
   await expect.poll(async () => (await pose(page, "work")).scale).toBeCloseTo(1, 3);
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");

@@ -145,9 +145,9 @@ test("destination navigation stays readable on scroll and the matching island re
 });
 
 
-test("heading links enter their island pages and chapter navigation reveals after the intro", async ({ page }, testInfo) => {
+test("heading links enter their island pages and chapter navigation stays available on the intro", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.locator("[data-scene-nav]")).toBeHidden();
+  await expect(page.locator("[data-scene-nav]")).toBeVisible();
   await expect(page.locator("[data-next-scene]")).toBeVisible();
   const initialCue = (await page.locator("[data-next-scene]").boundingBox())!;
   expect(initialCue.x + initialCue.width / 2).toBeCloseTo(await page.evaluate(() => document.documentElement.clientWidth / 2), 0);
@@ -181,7 +181,7 @@ test("heading links enter their island pages and chapter navigation reveals afte
   await page.getByRole("button", { name: "Show Work island" }).focus();
   await page.keyboard.press("Home");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "intro");
-  await expect(page.locator("[data-scene-nav]")).toBeHidden();
+  await expect(page.locator("[data-scene-nav]")).toBeVisible();
   await expect(page.locator("[data-next-scene]")).toBeVisible();
-  await expect(page.locator("[data-next-scene]")).toBeFocused();
+  await expect(page.locator('[data-scene-button][aria-controls="intro"]')).toBeFocused();
 });

@@ -5,8 +5,16 @@ test("opening islands stay light while idle and only activate the visited GPU sc
   page.on("request", request => resources.push(request.url()));
   await page.goto("/");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "intro");
-  // Include the automatic phone peek; it must not download the full worlds.
-  await page.waitForTimeout(7500);
+  // Someone reading the intro should never be moved partway into Work.
+  const moved = await page.evaluate(async () => {
+    let scrolled = false;
+    const onScroll = () => { scrolled = true; };
+    window.addEventListener("scroll", onScroll);
+    await new Promise(resolve => setTimeout(resolve, 7500));
+    window.removeEventListener("scroll", onScroll);
+    return scrolled;
+  });
+  expect(moved).toBe(false);
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
   expect(resources.filter(url => /\/(?:depth-|light-|island-.*\.glb)/.test(url))).toEqual([]);
   expect(resources.filter(url => /\/office\/scene-/.test(url))).toEqual([]);

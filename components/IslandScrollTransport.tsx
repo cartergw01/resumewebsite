@@ -12,8 +12,7 @@ import cameras from "@/lib/island-cameras.json";
 import { CITY_TIME_EVENT, currentCityTime } from "@/lib/city-time";
 import { hardwareWebGL } from "@/lib/hardware-webgl";
 
-// Stops without a title (the opening and closing views) have no tab.
-type World = { id: string; title?: string };
+type World = { id: string; title: string };
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => value * value * (3 - 2 * value);
 const phase = (value: number, start: number, end: number) => ease(clamp((value - start) / (end - start)));
@@ -38,7 +37,7 @@ const arrivalLights: Record<string, readonly (readonly [string, number, number])
   writing: [["reading-lamp", 0.77, 0.87]],
 };
 
-export default function IslandScrollTransport({ children, worlds }: { children: ReactNode; worlds: World[] }) {
+export default function IslandScrollTransport({ children, worlds }: { children: ReactNode; worlds: readonly World[] }) {
   const lightId = useId();
   const trackRef = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
@@ -56,15 +55,11 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     const art = scenes.map((scene) => scene.querySelector<HTMLElement>("[data-scene-art]")!);
     const copy = scenes.map((scene) => scene.querySelector<HTMLElement>("[data-scene-copy]")!);
     const buttons = Array.from(track.querySelectorAll<HTMLButtonElement>("[data-scene-button]"));
-    const buttonScene = buttons.map((button) => Number(button.dataset.sceneIndex));
-    const tabFor = (index: number) => buttons[buttonScene.indexOf(index)];
-    const dots = Array.from(track.querySelectorAll<HTMLElement>("[data-scene-dot]"));
     const sceneNav = track.querySelector<HTMLElement>("[data-scene-nav]")!;
     const galaxy = stage.querySelector<HTMLElement>("[data-galaxy-camera]")!;
     const middleStars = stage.querySelector<HTMLElement>('[data-depth-stars="middle"]')!;
     const nearStars = stage.querySelector<HTMLElement>('[data-depth-stars="near"]')!;
     const next = track.querySelector<HTMLButtonElement>("[data-next-scene]")!;
-    const nextLabel = next.querySelector<HTMLElement>("[data-next-label]")!;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const touchScroll = window.matchMedia("(pointer: coarse)");
     const paintScene = scenes.map(scenePainter);
@@ -134,6 +129,13 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     const stopProgress = (index: number) =>
       (index === 0 ? 0 : index === scenes.length - 1 ? duration : index + 0.11) / duration;
     const stops = worlds.map((_, index) => stopProgress(index));
+    // Interpolate between the same anchors for the camera, comet and swipes.
+    // The opening and final legs cover more scroll distance than the middle ones.
+    const stopSpace = (progress: number) => {
+      const next = stops.findIndex(stop => stop > progress);
+      const segment = next < 0 ? stops.length - 2 : Math.max(0, next - 1);
+      return segment + clamp((progress - stops[segment]) / (stops[segment + 1] - stops[segment]));
+    };
     let frame = 0;
     let activeIndex = -1;
     let travel = 1;
@@ -176,8 +178,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       }
     };
     syncQuiet();
-    // True while the one-time "this page moves" peek runs on touch screens.
-    let peeking = false;
     let loadFlights = () => {};
     let flightsRequested = false;
     const prepare = () => { if (stage.dataset.warm !== "true") stage.dataset.warm = "true"; };
@@ -194,13 +194,8 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       // Re-measure first so that clamp cannot overwrite the saved camera pose.
       if (innerWidth !== measuredViewportWidth || innerHeight !== measuredViewportHeight) measure();
       const progress = zoomProgress ?? clamp((window.scrollY - start) / travel);
-      if (progress > 0 && !peeking) warm();
-      if (progress > .02 && !stage.dataset.explored && !peeking) {
-        stage.dataset.explored = "true";
-        // They have found the swipe: no more peeks this visit.
-        try { sessionStorage.setItem("islands-peek", "1"); } catch { /* Private mode: the peek may repeat. */ }
-      }
-      // Soften wheel steps without delaying the scroll-position indicator.
+      if (progress > 0) warm();
+      // Soften native scroll steps without delaying the scroll-position indicator.
       const elapsed = Math.max(0, Math.min(now - previousFrame, 64));
       const smoothing = 1 - Math.exp(-elapsed / 32);
       // Touch momentum and our navigation glide already supply smooth positions.
@@ -210,13 +205,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
         : cameraProgress + (progress - cameraProgress) * smoothing;
       if (Math.abs(progress - cameraProgress) < 0.0001) cameraProgress = progress;
       previousFrame = now;
-      const stop = Math.max(0, stops.findIndex((position) => position > progress) - 1);
-      const segment = progress >= 1 ? stops.length - 2 : stop;
-      const fraction = clamp((progress - stops[segment]) / (stops[segment + 1] - stops[segment]));
-      // A thumb should see movement as soon as it drags in either direction.
-      // Map touch travel between the actual snap anchors, with only a small
-      // rest at either end. Desktop retains its longer cinematic holds.
-      const position = touchScroll.matches ? segment + fraction : cameraProgress * duration;
+      const cursor = stopSpace(progress);
+      const segment = Math.min(Math.floor(cursor), stops.length - 2);
+      const fraction = cursor - segment;
+      const position = cameraProgress === progress ? cursor : stopSpace(cameraProgress);
       // The scroll and navigation stay attached to the finger. Only the art
       // has mass: a bounded spring banks it into travel. Critically damped, so
       // the pull never swings past zero and back.
@@ -241,8 +233,9 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       if (stage.dataset.coasting !== String(coasting)) stage.dataset.coasting = String(coasting);
       const weight = Math.max(-1, Math.min(1, (position - massPosition) / 0.14));
       const from = Math.min(scenes.length - 1, Math.floor(position));
-      const hold = touchScroll.matches ? .035 : .34;
-      const crossing = from < scenes.length - 1 ? clamp((position - from - hold) / (touchScroll.matches ? .93 : .54)) : 0;
+      // A little room for pixel rounding at either end without a long dead
+      // stretch before the camera starts moving on desktop.
+      const crossing = from < scenes.length - 1 ? clamp((position - from - .035) / .93) : 0;
       const mix = ease(crossing);
       const current = Math.min(scenes.length - 1, from + (mix >= 0.5 ? 1 : 0));
       const arc = from % 2 === 0 ? 1 : -1;
@@ -382,19 +375,14 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       // Reduced motion still shows accurate progress without the animated trail.
       const starX = starStops[segment] + (starStops[segment + 1] - starStops[segment]) * fraction;
       comet.place(starX, now);
-      comet.arrive(Math.abs(starX - starStops[current]) < 1 ? tabFor(current) : undefined);
-      const boundary = progress < .001 ? "start" : progress > .999 ? "end" : "none";
-      if (sceneNav.dataset.boundary !== boundary) sceneNav.dataset.boundary = boundary;
+      comet.arrive(Math.abs(starX - starStops[current]) < 1 ? buttons[current] : undefined);
 
       if (current !== activeIndex) {
-        const leavingChapters = current === 0 && sceneNav.contains(document.activeElement);
-        track.dataset.scene = worlds[current].id;
-        // Move focus out of a departing scene before marking it inert.
-        if (activeIndex >= 0 && scenes[activeIndex].contains(document.activeElement)) {
-          (tabFor(current) ?? next).focus({ preventScroll: true });
+        // Keep focus on the route when the prompt or outgoing scene disappears.
+        if (document.activeElement === next || (activeIndex >= 0 && scenes[activeIndex].contains(document.activeElement))) {
+          buttons[glideFrame ? glideTarget : current].focus({ preventScroll: true });
         }
-        // Hidden opening chapters must never retain keyboard focus.
-        if (leavingChapters) next.focus({ preventScroll: true });
+        track.dataset.scene = worlds[current].id;
         activeIndex = current;
         stage.dataset.engaged = "false";
         syncQuiet();
@@ -403,23 +391,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
           scene.setAttribute("aria-hidden", String(index !== current));
           scene.dataset.active = String(index === current);
         });
-        buttons.forEach((button, tab) => {
-          const { title } = worlds[buttonScene[tab]];
-          const selected = buttonScene[tab] === current;
-          if (selected) button.setAttribute("aria-current", "step");
+        buttons.forEach((button, index) => {
+          if (index === current) button.setAttribute("aria-current", "step");
           else button.removeAttribute("aria-current");
-          button.setAttribute("aria-label", `Show ${title} island`);
         });
-        dots.forEach((dot, index) => { if (index === current) dot.dataset.current = "true"; else delete dot.dataset.current; });
-        const upcoming = worlds[current + 1];
-        // On touch screens the gesture is a swipe up, so the cue says so.
-        const verb = touchScroll.matches ? "swipe up" : "scroll down";
-        nextLabel.textContent = current === scenes.length - 1 ? "back to the start" : verb;
-        // Each name starts with the words on the button (WCAG 2.5.3).
-        const Verb = verb[0].toUpperCase() + verb.slice(1);
-        next.setAttribute("aria-label", current === scenes.length - 1 ? "Back to the start"
-          : upcoming.title ? `${Verb} to the ${upcoming.title} island` : `${Verb} to the end`);
-        next.dataset.last = String(current === scenes.length - 1);
       }
       // Wait for a settled shot; passing a world mid-flight must not rewrite
       // a destination hash or interfere with browser history restoration.
@@ -451,8 +426,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       const progress = resized && cameraProgress !== null ? cameraProgress : clamp((window.scrollY - start) / travel);
       start = track.getBoundingClientRect().top + window.scrollY;
       travel = nextTravel;
-      // Update native snap targets before restoring scroll. Otherwise the
-      // browser snaps the new pixel position to an old marker during rotation.
       // A real viewport resize or phone rotation preserves the current shot.
       if (resized && zoomProgress === null) {
         massPosition = null;
@@ -485,19 +458,9 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
           size: width(focus) / width(arrival),
         };
       }
-      // Invisible endpoints keep the full-page progress mapping; each label
-      // is centred above its own position on the shared curve.
+      // Every stop, including Home and Say hi, has a button on the curve.
       comet.measure();
-      const centers = buttons.map((button) => {
-        const star = button.querySelector<HTMLElement>("[data-scene-stop]")!;
-        return button.offsetLeft + star.offsetLeft + star.offsetWidth / 2;
-      });
-      const [trackStart, trackEnd] = Array.from(sceneNav.querySelectorAll<HTMLElement>("[data-track-end]"))
-        .map((end) => end.offsetLeft + end.offsetWidth / 2);
-      starStops = worlds.map((_, index) => {
-        const tab = buttonScene.indexOf(index);
-        return tab >= 0 ? centers[tab] : index < buttonScene[0] ? trackStart : trackEnd;
-      });
+      starStops = buttons.map(button => button.offsetLeft + button.offsetWidth / 2);
       schedule();
     };
     // Glides are driven here rather than by the browser's smooth scroll, so
@@ -513,6 +476,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     let cancelSettle = () => {};
     const stopGlide = () => { window.cancelAnimationFrame(glideFrame); glideFrame = 0; delete stage.dataset.navigating; };
     const jump = (index: number, instant = false) => {
+      if (!instant && glideFrame && glideTarget === index) return;
       glideTarget = index;
       cancelSettle();
       entryPending = false;
@@ -528,8 +492,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       // Safari can retain a pending smooth scroll when a quick second tap
       // targets the current position. Cancel that flight before starting one.
       window.scrollTo({ top: window.scrollY, behavior: "instant" });
-      if (instant || motion.matches) {
+      if (instant || motion.matches || Math.abs(window.scrollY - start - stops[index] * travel) < 1) {
         massPosition = null;
+        // A resize can run before the next frame. Preserve the new destination.
+        cameraProgress = stops[index];
         // Rounded: WebKit truncates a fractional scroll position, which would
         // leave the camera a pixel short of its stop.
         window.scrollTo({ top: Math.round(start + stopProgress(index) * travel), behavior: "instant" });
@@ -544,15 +510,14 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       // Touch controls answer immediately and land in a fifth to a third of
       // a second. Desktop keeps the longer flight; neither queues destinations.
       const length = touchScroll.matches ? Math.min(340, 200 + distance * 70)
-        : Math.min(900, 450 + distance * 180);
+        : Math.min(760, 360 + distance * 140);
       const began = performance.now();
       stage.dataset.navigating = "true";
       const step = (now: number) => {
         // A frame's timestamp can precede the call that started the glide.
         const t = clamp((now - began) / length);
         // Touch starts moving on the first frame; desktop eases both ends.
-        const eased = touchScroll.matches ? 1 - Math.pow(1 - t, 3)
-          : t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const eased = touchScroll.matches ? 1 - Math.pow(1 - t, 3) : ease(t);
         window.scrollTo({ top: Math.round(start + (from + (to - from) * eased) * travel), behavior: "instant" });
         glideFrame = t < 1 ? window.requestAnimationFrame(step) : 0;
         // Scroll, island camera and comet share this display frame. Waiting for
@@ -566,7 +531,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     const onMotionChange = () => {
       // A new reduced-motion preference must also finish the scroll driver,
       // otherwise its pending frames can overwrite the visitor's next scroll.
-      if (motion.matches) { stopGlide(); cameraProgress = null; }
+      if (motion.matches) {
+        if (glideFrame) jump(glideTarget, true);
+        cameraProgress = null;
+      }
       schedule();
     };
     // Scene controls travel; islands and headings enter a page. On phones,
@@ -574,7 +542,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     // arrived, opens that island, exactly as tapping the island does.
     // Elsewhere scene controls only ever travel (a double click never enters).
     jumpRef.current = (index: number) => {
-      const island = scenes[index].querySelector<HTMLAnchorElement>("a[data-island-link], [data-island-entry]");
+      const island = scenes[index].querySelector<HTMLAnchorElement>("[data-enter-island]");
       const phone = matchMedia("(max-width: 760px)").matches;
       if (phone && index === activeIndex && island && stage.dataset.travelling !== "true" && !glideFrame && Math.abs(place() - stopAt(index)) < .01) {
         island.click();
@@ -582,7 +550,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       }
       jump(index);
     };
-    const advance = () => jump(activeIndex === scenes.length - 1 ? 0 : activeIndex + 1);
+    const advance = () => jump(activeIndex === 0 ? 1 : 0);
     const followHash = () => {
       const hash = window.location.hash.slice(1);
       if (!hash && cameraProgress === null) return;
@@ -733,7 +701,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     stage.addEventListener("pointermove", moveTip);
     stage.addEventListener("pointerleave", hideTip);
     window.addEventListener("scroll", hideTip, { passive: true });
-    const intents = ["wheel", "touchstart", "keydown"] as const;
+    const intents = ["touchstart", "keydown"] as const;
     intents.forEach(type => window.addEventListener(type, warm, { passive: true, once: true }));
     sceneNav.addEventListener("focusin", warm);
     sceneNav.addEventListener("pointerenter", warm);
@@ -756,13 +724,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     };
     syncSwipe();
     touchScroll.addEventListener("change", syncSwipe);
-    // The position dots show while the page moves, and a moment after.
-    let dotsTimer = 0;
-    const showDots = () => {
-      if (stage.dataset.dots !== "true") stage.dataset.dots = "true";
-      window.clearTimeout(dotsTimer);
-      dotsTimer = window.setTimeout(() => { delete stage.dataset.dots; }, 1400);
-    };
     let touching = false;
     let settling = false;
     let settleTimer = 0;
@@ -800,7 +761,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     };
     const onGestureScroll = () => {
       if (zoomProgress !== null) return;
-      if (!peeking) showDots();
       // Even a hold is still part of a scroll gesture. Keep optional model
       // decoding out of it, then let it resume once momentum is quiet.
       if (stage.dataset.scrolling !== "true") stage.dataset.scrolling = "true";
@@ -831,6 +791,44 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       if (!stage.dataset.entering && document.documentElement.dataset.rocketTransition === "idle") {
         entryPending = false; window.clearTimeout(entryRecovery);
       }
+    };
+    // One wheel notch or trackpad flick can produce dozens of events, with
+    // enough momentum to cross several islands. Count the burst once. A
+    // reversal, pause or fresh push after the tail starts a new gesture.
+    const WHEEL_COMMIT = 24, WHEEL_PAUSE_MS = 150;
+    let wheelAt = -Infinity, wheelDelta = 0, wheelStep = 0, inTail = false;
+    const onWheel = (event: WheelEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          zoomProgress !== null || touching || stage.dataset.entering || dialogInput(event)) return;
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? innerHeight : 1;
+      if (!event.deltaY) return;
+      if (!event.cancelable) { markIntent(event); return; }
+      // A sideways trackpad swipe can still scroll the document a little
+      // vertically. Don't strand the camera partway through a crossing.
+      event.preventDefault();
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const delta = event.deltaY * unit;
+      const pause = event.timeStamp - wheelAt;
+      if (pause > WHEEL_PAUSE_MS || (inTail && Math.abs(delta) >= WHEEL_COMMIT)) {
+        wheelStep = 0;
+        wheelDelta = 0;
+        inTail = false;
+      }
+      wheelAt = event.timeStamp;
+      if (Math.sign(delta) === wheelStep) {
+        if (Math.abs(delta) < 6) inTail = true;
+        wheelDelta = 0;
+        return;
+      }
+      wheelDelta += delta;
+      if (Math.abs(wheelDelta) < WHEEL_COMMIT) return;
+      wheelStep = Math.sign(wheelDelta);
+      wheelDelta = 0;
+      inTail = false;
+      const current = glideFrame ? glideTarget : nearestStop();
+      const target = current + wheelStep;
+      if (target >= 0 && target < scenes.length) glideTo(target);
     };
     const syncZoom = () => {
       cancelAnimationFrame(zoomRestoreFrame);
@@ -868,14 +866,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
           schedule();
         });
       }
-    };
-    // Swipes, in stop space: 0 is the opening view, 1 Work, and so on, the
-    // same segment-plus-fraction position the touch camera renders.
-    const stopSpace = () => {
-      const progress = clamp((window.scrollY - start) / travel);
-      const next = stops.findIndex((position) => position > progress);
-      const segment = next < 0 ? stops.length - 2 : Math.max(0, next - 1);
-      return segment + clamp((progress - stops[segment]) / (stops[segment + 1] - stops[segment]));
     };
     const showStopSpace = (value: number) => {
       const segment = Math.min(stops.length - 2, Math.max(0, Math.floor(value)));
@@ -945,7 +935,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       // A finger on an island's pull chain may be pulling it: onTouchMove
       // waits to see which way it goes before paging.
       const chain = event.target instanceof Element && Boolean(event.target.closest("[data-island-control]"));
-      const from = stopSpace();
+      const from = stopSpace(clamp((window.scrollY - start) / travel));
       swipe = { x: event.touches[0].clientX, y, from, origin: heading >= 0 ? heading : Math.round(from), chain, claimed: false, moved: false, pull: 0, trail: [[event.timeStamp, y]] };
     };
     const onTouchEnd = (event: TouchEvent) => {
@@ -991,19 +981,24 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       if (target0?.closest("input, textarea, select, [contenteditable], dialog")) return;
       // Space still presses a focused button or link.
       if (event.key === " " && target0?.closest("button, a")) return;
-      const current = nearestStop();
-      const forward = event.key === "ArrowDown" || event.key === "PageDown" || (event.key === " " && !event.shiftKey);
-      const backward = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey);
+      const focused = target0 instanceof HTMLButtonElement ? buttons.indexOf(target0) : -1;
+      const sideways = focused >= 0 && (event.key === "ArrowLeft" || event.key === "ArrowRight");
+      const current = sideways ? focused : glideFrame ? glideTarget : nearestStop();
+      const forward = sideways ? event.key === "ArrowRight"
+        : event.key === "ArrowDown" || event.key === "PageDown" || (event.key === " " && !event.shiftKey);
+      const backward = sideways ? event.key === "ArrowLeft"
+        : event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey);
       const target = forward ? Math.min(current + 1, scenes.length - 1)
         : backward ? Math.max(current - 1, 0)
         : event.key === "Home" ? 0 : event.key === "End" ? scenes.length - 1 : -1;
       if (target < 0) return;
       event.preventDefault();
+      if (focused >= 0) buttons[target].focus({ preventScroll: true });
       glideTo(target);
     };
     viewport?.addEventListener("resize", syncZoom);
     syncZoom();
-    window.addEventListener("wheel", markIntent, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -1011,54 +1006,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     window.addEventListener("scroll", onGestureScroll, { passive: true });
     window.addEventListener("scrollend", onScrollEnd);
     window.addEventListener("keydown", onKey);
-    // Phones: while the opening view sits idle, drift the camera a little
-    // toward Work and settle back, so the page shows that it moves. Many
-    // visitors never guess they can swipe, so it starts soon and repeats a
-    // few times. A touch only pauses it (tapping the name is not swiping);
-    // it stops for the visit once they have actually moved the page.
-    const PEEK_FIRST = 1800, PEEK_AGAIN = 4200, PEEK_MAX = 3;
-    let peekTimer = 0;
-    let peekFrame = 0;
-    let peeks = 0;
-    const peekSeen = () => { try { return sessionStorage.getItem("islands-peek") === "1"; } catch { return false; } };
-    const peekDone = () => peeks >= PEEK_MAX || !!stage.dataset.explored || peekSeen();
-    const schedulePeek = (delay: number) => {
-      window.clearTimeout(peekTimer);
-      if (touchScroll.matches && !motion.matches && !peekDone()) peekTimer = window.setTimeout(peek, delay);
-    };
-    const stopPeek = () => {
-      window.clearTimeout(peekTimer);
-      if (peekFrame) { cancelAnimationFrame(peekFrame); peekFrame = 0; }
-      if (peeking) { peeking = false; delete stage.dataset.peeking; }
-    };
-    const onPeekIntent = () => {
-      stopPeek();
-      schedulePeek(PEEK_AGAIN);
-    };
-    function peek() {
-      if (peekDone()) return;
-      // Not now (zoomed, flying in, mid-glide or away from the top): try later.
-      if (zoomProgress !== null || activeIndex !== 0 || stage.dataset.entering || glideFrame || window.scrollY - start > 2) { schedulePeek(PEEK_AGAIN); return; }
-      peeks += 1;
-      // Far enough that Work starts to come forward, well short of a stop.
-      const depth = travel * (0.46 / duration);
-      const out = 750, hold = 220, back = 850, began = performance.now();
-      peeking = true;
-      stage.dataset.peeking = "true";
-      const step = (now: number) => {
-        const t = now - began;
-        const k = t < out ? 1 - Math.pow(1 - t / out, 3)
-          : t < out + hold ? 1
-          : t < out + hold + back ? 1 - ease((t - out - hold) / back) : 0;
-        window.scrollTo({ top: start + depth * k, behavior: "instant" });
-        if (t < out + hold + back) peekFrame = requestAnimationFrame(step);
-        else { peekFrame = 0; peeking = false; delete stage.dataset.peeking; schedulePeek(PEEK_AGAIN); }
-      };
-      peekFrame = requestAnimationFrame(step);
-    }
-    const peekIntents = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
-    peekIntents.forEach(type => window.addEventListener(type, onPeekIntent, { passive: true, capture: true }));
-    schedulePeek(PEEK_FIRST);
     // Phones: the first time each island comes to rest, it swells gently
     // (tap-hint in IslandHome.module.css) to show it can be tapped. Once that
     // has played through, the island only floats for the rest of the visit.
@@ -1077,18 +1024,15 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     setReady(true);
 
     return () => {
-      stopPeek();
       viewport?.removeEventListener("resize", syncZoom);
       cancelAnimationFrame(zoomRestoreFrame);
       delete stage.dataset.zoomed;
-      peekIntents.forEach(type => window.removeEventListener(type, onPeekIntent, { capture: true }));
       delete document.documentElement.dataset.islandsQuiet;
       delete document.documentElement.dataset.islandSwipe;
       touchScroll.removeEventListener("change", syncSwipe);
       window.removeEventListener("touchmove", onTouchMove);
-      window.clearTimeout(dotsTimer);
       history.scrollRestoration = previousRestoration;
-      window.removeEventListener("wheel", markIntent);
+      window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
@@ -1144,10 +1088,13 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
         </span>
         {children}
         <div className={styles.controls}>
-          <button type="button" className={styles.scrollHint} disabled={!ready} data-next-scene aria-label={`Scroll down to the ${worlds[1].title} island`}>
-            <span className={styles.scrollArrow} aria-hidden="true"><svg viewBox="0 0 20 28" fill="none"><path d="M10 3v20m-6-6 6 6 6-6" /></svg></span>
-            <span data-next-label>scroll down</span>
-            <span className={styles.scrollArrow} aria-hidden="true"><svg viewBox="0 0 20 28" fill="none"><path d="M10 3v20m-6-6 6 6 6-6" /></svg></span>
+          <button type="button" className={styles.scrollHint} disabled={!ready} data-next-scene>
+            <span className={styles.scrollPrompt}>Scroll to explore</span>
+            <span className={styles.swipePrompt}>Swipe up to explore</span>
+            <span className={styles.returnPrompt}>Back to the start</span>
+            <svg className={styles.scrollArrow} aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M3 10h14m-6-6 6 6-6 6" />
+            </svg>
           </button>
           <nav className={styles.chapters} aria-label="Island scenes" data-scene-nav>
             <svg className={styles.cometLight} data-comet-light viewBox="0 0 480 60" preserveAspectRatio="none" aria-hidden="true">
@@ -1172,30 +1119,25 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
                 <path data-comet-tail fill={`url(#${lightId}-tail)`} />
               </g>
             </svg>
-            <span className={styles.trackEnd} data-track-end="start" aria-hidden="true" />
-            {worlds.map((world, index) => world.title ? (
+            {worlds.map((world, index) => (
               <button
                 type="button"
                 key={world.id}
                 data-scene-button
                 disabled={!ready}
                 data-scene-index={index}
-                aria-label={`Show ${world.title} island`}
+                aria-label={index === 0 || index === worlds.length - 1 ? world.title : `Show ${world.title} island`}
+                aria-controls={world.id}
                 onClick={() => jumpRef.current(index)}
               >
                 <span className={styles.chapterStar} data-scene-stop aria-hidden="true" />
                 <span className={styles.chapterLabel}>{world.title}</span>
               </button>
-            ) : null)}
-            <span className={styles.trackEnd} data-track-end="end" aria-hidden="true" />
+            ))}
             <span className={styles.shootingStar} data-scene-comet aria-hidden="true">
               <span className={styles.cometHead} />
             </span>
           </nav>
-        </div>
-        {/* Phones: where you are among the stops, shown while the page moves. */}
-        <div className={styles.dots} aria-hidden="true">
-          {worlds.map((world) => <span key={world.id} data-scene-dot />)}
         </div>
       </div>
     </main>

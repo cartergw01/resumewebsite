@@ -17,11 +17,11 @@ import { islandArtwork, islandLandmarks } from "@/lib/island-artwork";
 import styles from "./IslandHome.module.css";
 
 const stops = [
-  { id: "intro" },
+  { id: "intro", title: "Home" },
   { id: "work", title: "Work" },
   { id: "writing", title: "Writing" },
   { id: "projects", title: "Projects" },
-  { id: "hello" },
+  { id: "hello", title: "Say hi" },
 ] as const;
 
 function Out({ href, children }: { href: string; children: ReactNode }) {
@@ -93,7 +93,7 @@ export default function IslandHome() {
       <noscript dangerouslySetInnerHTML={{ __html: "<style>#islands{height:100svh!important}[data-next-scene],[data-scene-nav]{display:none!important}</style>" }} />
       <a className={styles.skipLink} href="#islands">Skip to content</a>
       <SiteNav hidePrimary lead={<ToSimple />} />
-      <IslandScrollTransport worlds={stops.map((stop) => ({ id: stop.id, title: "title" in stop ? stop.title : undefined }))}>
+      <IslandScrollTransport worlds={stops}>
         {stops.map((stop, index) => (
           <section
             key={stop.id}

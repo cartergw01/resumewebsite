@@ -35,7 +35,7 @@
   --camera-arc: 0;
   --flight: 0;
   --flight-bank: 8deg;
-  --controls-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  --controls-bottom: max(1.75rem, env(safe-area-inset-bottom));
   position: sticky;
   top: 0;
   width: 100%;
@@ -276,70 +276,98 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: .625rem;
   pointer-events: none;
 }
 .controls button { padding: 0; border: 0; color: var(--cw-muted); background: none; font: inherit; cursor: pointer; pointer-events: auto; }
-.controls .scrollHint { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; color: #eee7dccc; font-size: 0.875rem; letter-spacing: 0.01em; }
-/* A complete arrow stays visible throughout the nudge. Its direction follows
-   the label: scroll down with a mouse, swipe up with a finger. */
-.scrollArrow { display: grid; place-items: center; flex: none; width: 20px; height: 34px; color: #fff1d7; }
-.scrollArrow svg { display: block; width: 20px; height: 28px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: arrow-nudge 2.4s ease-in-out infinite; }
-.scrollHint[data-last="true"] .scrollArrow { transform: rotate(180deg); }
-@media (pointer: coarse) { .scrollArrow { transform: rotate(180deg); } }
+/* Only the opening and closing views need a prompt above the route. */
+.track:not([data-scene="intro"], [data-scene="hello"]) .scrollHint { display: none; }
+.controls .scrollHint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: .625rem;
+  min-height: 44px;
+  padding-inline: 1.125rem;
+  border: 1px solid #f7dfb854;
+  border-radius: 999px;
+  color: var(--cw-paper);
+  background: #121825a6;
+  font-size: .9375rem;
+  line-height: 1.25;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+.controls .scrollHint:is(:hover, :focus-visible) { background: #222534; border-color: #f7dfb8b3; }
+.controls .scrollHint:focus-visible { outline: 2px solid var(--cw-paper); outline-offset: 3px; }
+.controls .scrollHint:active { background: #35333a; }
+.scrollArrow {
+  width: 18px;
+  height: 18px;
+  color: #f5d5a1;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scrollPrompt, .swipePrompt, .returnPrompt { display: none; }
+.track[data-scene="intro"] .scrollPrompt, .track[data-scene="hello"] .returnPrompt { display: inline; }
+.track[data-scene="hello"] .scrollArrow { rotate: -90deg; }
+.track[data-scene="intro"] .scrollArrow { rotate: 90deg; }
+@media (pointer: coarse) {
+  .track[data-scene="intro"] .scrollPrompt { display: none; }
+  .track[data-scene="intro"] .swipePrompt { display: inline; }
+  .track[data-scene="intro"] .scrollArrow { rotate: -90deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track[data-scene="intro"] .stage[data-travelling="false"]:not([data-overlay]) .scrollArrow path {
+    animation: arrow-nudge 2.2s ease-in-out infinite;
+  }
+}
 @keyframes arrow-nudge {
-  0%, 60%, 100% { transform: translateY(-2px); opacity: .7; }
-  30% { transform: translateY(3px); opacity: 1; }
+  0%, 55%, 100% { transform: translateX(-2px); }
+  25% { transform: translateX(2px); }
 }
-.scrollHint:hover .scrollArrow svg, .scrollHint:focus-visible .scrollArrow svg { opacity: 1; }
-.stage[data-travelling="true"] .scrollArrow svg { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .scrollArrow svg { animation: none; } }
-/* Touch screens: a bob is too quiet for people who don't know the page
-   moves, so the arrows travel upward and fade like a fingertip swiping, on
-   a loop. Longhands keep the travelling pause above in force. The arrow
-   box is turned over on touch, so +Y here is up on screen. */
-@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .scrollHint:not([data-last="true"]) .scrollArrow svg { animation-name: arrow-rise; animation-duration: 1.6s; animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
-  .scrollHint { transition: text-shadow 400ms ease, color 400ms ease; }
-  /* While the page drifts toward Work by itself, the cue lights up too. */
-  .stage[data-peeking] .scrollHint { color: #fffaf0; text-shadow: 0 0 18px #ffe3adaa, 0 0 34px #b9d9ff55, 0 1px 6px #030611; }
+/* The five named stops double as the progress indicator on every screen. */
+.chapters {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(31rem, 60vw);
+  height: 60px;
 }
-@keyframes arrow-rise {
-  0% { transform: translateY(-8px); opacity: 0; }
-  25% { opacity: 1; }
-  70% { transform: translateY(7px); opacity: 1; }
-  100% { transform: translateY(11px); opacity: 0; }
-}
-/* One fine trail ties the labels together, with room above for readable text. */
-.chapters { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(30rem, 48vw); height: 60px; padding: 0 18px; box-sizing: border-box; transition: opacity 240ms ease; }
-/* Reserve the row so the centered cue stays still when the chapters appear.
-   Visibility also removes the opening view's hidden buttons from keyboard focus. */
-.track[data-scene="intro"] .chapters { visibility: hidden; opacity: 0; pointer-events: none; }
 .chapters button { position: relative; min-width: 0; min-height: 60px; text-align: center; }
 .chapters button:focus-visible { outline: 2px solid #fff7eae6; outline-offset: 2px; border-radius: 6px; }
-.chapterLabel { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--stop-y, 40px) - 30px); display: block; color: #b9c2cf; font-size: 0.875rem; font-weight: 400; line-height: 20px; letter-spacing: 0.015em; text-shadow: 0 1px 5px #030611; transition: color 220ms ease, text-shadow 220ms ease; }
+.chapterLabel { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--stop-y, 40px) - 30px); display: block; color: #c3cad7; font-size: 0.9375rem; font-weight: 400; line-height: 20px; letter-spacing: 0.015em; text-shadow: 0 1px 5px #030611; transition: color 220ms ease, text-shadow 220ms ease; }
 .chapters button[aria-current] .chapterLabel { font-weight: 600; color: #fff1d7; text-shadow: 0 0 12px #eacb8833, 0 1px 5px #030611; }
 .chapters button:hover .chapterLabel, .chapters button:focus-visible .chapterLabel { color: #fff4df; text-shadow: 0 0 15px #d5e7ff55, 0 1px 5px #030611; }
 .chapters button[data-arriving] .chapterLabel { animation: chapter-arrival 900ms ease-out; }
 @keyframes chapter-arrival { 0% { color: #fffdf3; text-shadow: 0 0 15px #ffe5b3aa, 0 0 28px #c1dbff44; } 100% { color: #fff1d7; text-shadow: 0 0 12px #eacb8833, 0 1px 5px #030611; } }
-/* Where you are among the stops: phones only, while the page moves. */
-.dots { display: none; }
-/* These are geometry anchors only; no isolated dots or endpoint rings. */
-.chapterStar { position: absolute; left: 50%; top: var(--stop-y, 40px); width: 0; height: 0; }
-.trackEnd { position: absolute; left: 0; top: 46px; width: 24px; height: 0; pointer-events: none; }
-.trackEnd[data-track-end="end"] { left: auto; right: 0; }
+.chapterStar { position: absolute; left: 50%; top: var(--stop-y, 40px); }
+.chapterStar::before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #8593ab;
+}
+.chapters button:is([aria-current], :hover, :focus-visible) .chapterStar::before {
+  background: #fff1d7;
+  box-shadow: 0 0 8px #ffe3ad99;
+}
 .cometLight { position: absolute; inset: 0; width: 100%; height: 60px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .cometBloom { filter: blur(2px); opacity: .65; }
 /* The blurred bloom is redrawn with the tail on every scroll frame; at a
    phone's scale it is barely visible, so touch screens skip it. */
 @media (pointer: coarse) { .cometBloom { display: none; } }
-.shootingStar { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform: translate3d(12px, 45px, 0); will-change: transform; }
-.cometHead { position: absolute; left: -2px; top: -1px; width: 4px; height: 2px; border-radius: 50%; background: #fffbed; box-shadow: 0 0 3px #fff3d8, 0 0 8px #b4d7ff88; opacity: calc(.8 + var(--comet-energy, 0) * .2); }
+.shootingStar { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform: translate3d(0, 0, 0); will-change: transform; }
+.shootingStar:not([data-moving]) { visibility: hidden; }
+.cometHead { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: #fffbed; box-shadow: 0 0 3px #fff3d8, 0 0 8px #b4d7ff88; opacity: calc(.8 + var(--comet-energy, 0) * .2); }
 .cometHead::after { content: ""; position: absolute; inset: -2px -7px; border-radius: 50%; background: #b9d9ff55; filter: blur(3px); }
-.chapters[data-boundary="start"] .cometHead { opacity: .35; }
-.chapters[data-boundary="end"] .cometHead { opacity: .7; animation: comet-arrival 1200ms ease-out; }
-@keyframes comet-arrival { 0% { box-shadow: 0 0 5px #fff1d4, 0 0 18px #c7ddffaa; } 100% { box-shadow: 0 0 3px #fff3d8, 0 0 8px #b4d7ff88; } }
-.controls button:hover { color: var(--cw-paper); }
 
 @media (max-width: 1000px) and (min-width: 761px) {
   .scene { --copy-measure: 24rem; }
@@ -351,6 +379,7 @@
    width. Side by side, the islands shrank to a third of a tall screen. */
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
   .scene { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-top: 7rem; }
+  .scene:has(.overview) { padding-bottom: calc(var(--controls-bottom) + 8.5rem); }
   .copy { max-width: 34rem; }
   .copy h1 { max-width: none; }
   .art { position: relative; top: auto; right: auto; bottom: auto; width: 100%; height: 100%; min-height: 0; }
@@ -371,36 +400,22 @@
   .contact { margin-top: 1rem; }
   /* Lift the island on tall phones and reserve a separate row for touch help. */
   .art { position: relative; top: auto; right: auto; bottom: auto; width: calc(100% + 6rem); height: calc(100% - clamp(3rem, 9svh, 5rem)); min-height: 0; margin-inline: -3rem; }
-  /* The art stops short of its row so the lowest island's label keeps clear
-     of "swipe up", whose nudge and glow reach upward. */
-  /* It also starts 1.5rem higher, tucked under the copy, so the bottom edge
-     (and the gap above the cue) stays where it was while the islands grow. */
+  /* Tuck the overview under the copy to clear the navigation below. */
+  .scene:has(.overview) { padding-bottom: calc(var(--controls-bottom) + 7.25rem); }
   .scene:has(.overview) .art { width: calc(100% + 3rem); height: calc(100% + .5rem); margin-top: -1.5rem; margin-inline: -1.5rem; }
   .overview { max-height: 34rem; }
   .overviewIsland .overviewLabel { font-size: .75rem; }
   .island { max-height: 50svh; }
-  .controls { right: 1.5rem; left: 1.5rem; flex-direction: column; align-items: stretch; gap: 0.5rem; }
-  /* The three islands' names float over the stars on the comet's arc. */
-  .chapters { width: 100%; }
-  .chapters button { min-width: 0; }
-  .chapterLabel { font-size: 0.8125rem; }
-  /* "Swipe up" between two arrows, bright and softly lit so it reads
-     against the starfield; it steps aside once you've swiped. The last stop
-     offers "back to the start". */
-  .controls .scrollHint { align-self: center; justify-content: center; min-width: 44px; gap: 0.55rem; color: #fff7ea; font-size: 1rem; font-weight: 500; letter-spacing: 0.02em; text-shadow: 0 0 14px #ffe3ad66, 0 1px 6px #030611; }
-  .track:not([data-scene="intro"]) .stage[data-explored] .scrollHint:not([data-last="true"]):not(:focus-visible) { visibility: hidden; pointer-events: none; }
-  .scrollArrow { width: 22px; height: 34px; }
-  .dots { position: absolute; z-index: 6; top: 50%; right: 7px; display: flex; flex-direction: column; gap: 9px; transform: translateY(-50%); opacity: 0; transition: opacity 400ms ease; pointer-events: none; }
-  .dots span { width: 4px; height: 4px; border-radius: 50%; background: #fff1d74d; transition: background 300ms ease, box-shadow 300ms ease, transform 300ms ease; }
-  .dots span[data-current] { background: #fff1d7; box-shadow: 0 0 6px #ffe3adaa, 0 0 12px #b9d9ff55; transform: scale(1.5); }
-  .stage[data-dots="true"] .dots { opacity: 1; transition-duration: 150ms; }
-  .stage[data-entering] .dots { opacity: 0; }
+  .controls { right: .75rem; left: .75rem; gap: .375rem; }
+  .chapters { width: min(100%, 30rem); }
+  .chapterLabel { font-size: clamp(.8125rem, 3.65vw, .9375rem); }
 }
 @media (max-height: 740px) and (max-width: 760px) {
   .facts { gap: 0.3rem; margin-top: 0.9rem; font-size: 0.875rem; }
   .factMeta { display: none; }
   .stage { --controls-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
   .scene { padding-top: 4.5rem; }
+  .controls { gap: .25rem; }
   .description { margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.55; }
   .copy h1, .copy h2 { font-size: 2.75rem; }
   .island { max-height: 42svh; }
@@ -408,18 +423,11 @@
   /* The overviews' art fills its row (above), so it ends a little short
      here: the lowest island's label must clear the scroll button's tap area. */
   .scene:has(.overview) .art { height: calc(100% + .25rem); }
-  .controls { gap: 0.35rem; }
 }
-/* Phones, opening view: the chapter bar has not appeared yet, so "swipe up"
-   drops into its empty row (the cue hides once you have swiped, so it never
-   visibly moves), well clear of the lowest island, and the islands take back
-   part of that room. */
-@media (max-width: 760px) and (orientation: portrait) {
-  .track[data-scene="intro"] .controls .scrollHint { translate: 0 calc(60px + 0.5rem); }
-  .scene:first-of-type { padding-bottom: 5.75rem; }
-}
-@media (max-width: 760px) and (orientation: portrait) and (max-height: 740px) {
-  .track[data-scene="intro"] .controls .scrollHint { translate: 0 calc(60px + 0.35rem); }
+/* Very short phones need the room for the overview labels and the route. */
+@media (max-width: 360px) and (max-height: 650px) and (orientation: portrait) {
+  .copy h1 { font-size: 10.8vw; }
+  .controls { gap: 0; }
 }
 @media (max-height: 600px) and (min-width: 761px) {
   .stage { --controls-bottom: max(1rem, env(safe-area-inset-bottom)); }
@@ -435,16 +443,12 @@
   .copy h1, .copy h2 { max-width: none; font-size: 2.25rem; }
   .description { margin-top: 0.75rem; font-size: 0.75rem; line-height: 1.4; }
   .art { position: absolute; top: 15%; right: calc(var(--safe-x) - 3%); bottom: 16%; width: calc(59% - var(--safe-x)); height: auto; max-height: none; margin-inline: 0; }
-  .scene:has(.overview) .art { width: calc(59% - var(--safe-x)); height: auto; margin-inline: 0; }
+  .scene:has(.overview) .art { width: calc(59% - var(--safe-x)); bottom: calc(var(--controls-bottom) + 80px); height: auto; margin: 0; }
   .island { max-height: 68svh; }
-  /* Landscape keeps the bar to the right half, beside the free left column
-     (where a turned island's "reset view" sits). */
-  .controls { right: max(1.5rem, var(--safe-x)); left: max(1.5rem, var(--safe-x)); flex-direction: row; align-items: end; gap: 1rem; }
-  .chapters { width: 52%; }
-  .chapters button { min-width: 0; }
-  .chapterLabel { font-size: 0.75rem; }
-  .controls .scrollHint { font-size: 0.75rem; }
-  .scrollArrow { width: 20px; height: 26px; }
+  .controls { right: max(.75rem, var(--safe-x)); left: max(.75rem, var(--safe-x)); flex-direction: row; justify-content: space-between; gap: .5rem; }
+  .chapters { width: min(62%, 28rem); margin-inline-start: auto; }
+  .chapterLabel { font-size: .8125rem; }
+  .controls .scrollHint { padding-inline: .75rem; gap: .375rem; font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flightStars, .middleStars { display: none; }
@@ -453,9 +457,9 @@
   .scene, .copy, .art { will-change: auto; }
   .island { transition: none; }
   .islandLink:hover .island, .islandLink:focus-visible .island { transform: none; }
-  .chapters .cometHead, .chapters button[data-arriving] .chapterLabel { animation: none; }
+  .chapters button[data-arriving] .chapterLabel { animation: none; }
   .cometWake { display: none; }
-  .chapters, .chapterLabel { transition: none; }
+  .controls .scrollHint, .chapterLabel { transition: none; }
 }
 
 .pageGalaxy { position: fixed; z-index: 0; opacity: 0.65; }
@@ -681,11 +685,7 @@
     width: auto;
   }
 }
-/* Short landscape screens (an unfolded iPhone Duo held sideways, laptop
-   windows up to about 820px tall): the three-island overview ends above
-   "swipe up" (the controls' top, 108px above their base), so the lowest
-   island and its label never sit on it or on the chapter bar. It starts a
-   little higher to win back most of that room. */
+/* Keep the three-island overview clear of the controls on short laptops. */
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 820px) and (orientation: landscape) {
   .scene:has(.overview) .art { top: 12%; bottom: calc(var(--controls-bottom) + 116px); }
 }
@@ -736,4 +736,4 @@
 .scene:has(.workshopEntryHit:focus-visible) .copy h2 a { text-decoration-color: #fff7eae6; }
 
 /* The foreground experience owns the frame budget while it is open. */
-.stage[data-overlay] .island, .stage[data-overlay] .scrollArrow svg, .stage[data-overlay] [data-next-label] { animation-play-state: paused !important; }
+.stage[data-overlay] .island { animation-play-state: paused !important; }

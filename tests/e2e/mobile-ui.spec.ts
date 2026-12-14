@@ -9,8 +9,9 @@ test("mobile islands and map labels keep clear of navigation at different height
     await page.setViewportSize(viewport);
     await expect(page.locator('main[data-scene]')).toHaveAttribute('data-scene', 'projects');
     await expect(page.locator('[data-next-scene]')).toBeHidden();
+    await expect(page.locator('[data-scene-nav]')).toBeInViewport({ ratio: 1 });
   }
-  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]) {
+  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:430,height:932},{width:768,height:1024}]) {
     await page.setViewportSize(viewport);
     for (const id of ["intro", "hello"]) {
       await page.goto(id === "intro" ? "/" : "/#hello");

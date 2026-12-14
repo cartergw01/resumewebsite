@@ -22,11 +22,11 @@ async function expectScene(page: Page, id: string) {
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", id);
   await expect(page.locator(`#${id}`)).toHaveAttribute("aria-hidden", "false");
   await expect(page.locator("[data-island-scene]:not([inert])")).toHaveCount(1);
-  if (id === "intro" || id === "hello") {
-    await expect(page.locator("[data-scene-button][aria-current]")).toHaveCount(0);
-  } else {
-    await expect(page.getByRole("button", { name: `Show ${id} island`, exact: false })).toHaveAttribute("aria-current", "step");
-  }
+  const current = page.locator("[data-scene-button][aria-current=step]");
+  await expect(current).toHaveCount(1);
+  await expect(current).toHaveAttribute("aria-controls", id);
+  if (id === "intro" || id === "hello") await expect(page.locator("[data-next-scene]")).toBeVisible();
+  else await expect(page.locator("[data-next-scene]")).toBeHidden();
 }
 
 async function expectFrameFits(page: Page) {
@@ -36,9 +36,7 @@ async function expectFrameFits(page: Page) {
   expect(bounds!.height).toBeCloseTo(viewport.height, 0);
   expect(bounds!.width).toBeCloseTo(viewport.width, 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const chapters = page.locator("[data-scene-nav]");
-  if (await page.locator("main[data-scene]").getAttribute("data-scene") === "intro") await expect(chapters).toBeHidden();
-  else await expect(chapters).toBeInViewport();
+  await expect(page.locator("[data-scene-nav]")).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-island-scene][data-active="true"] [data-scene-copy]')).toBeInViewport({ ratio: 1 });
 }
 
@@ -79,16 +77,10 @@ test("shooting star follows the full page proportionally in both directions", as
       }, progress);
       await expect.poll(() => comet.evaluate((star, fraction) => {
         const buttons = Array.from(document.querySelectorAll("[data-scene-stop]"));
-        const centers = buttons.map((button) => {
+        const stops = buttons.map(button => {
           const rect = button.getBoundingClientRect();
           return rect.left + rect.width / 2;
         });
-        // The opening and closing views rest the star on the track's end points.
-        const ends = Array.from(document.querySelectorAll("[data-track-end]")).map((end) => {
-          const rect = end.getBoundingClientRect();
-          return rect.left + rect.width / 2;
-        });
-        const stops = [ends[0], ...centers, ends[1]];
         const resting = [0, 1.11 / 4.5, 2.11 / 4.5, 3.11 / 4.5, 1];
         const stop = fraction >= 1 ? 3 : Math.max(0, resting.findIndex(position => position > fraction) - 1);
         const mix = (fraction - resting[stop]) / (resting[stop + 1] - resting[stop]);
@@ -108,8 +100,8 @@ test("shooting star follows the full page proportionally in both directions", as
 
 test("scene controls, keyboard focus, and destination links work", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.locator("[data-scene-nav]")).toBeHidden();
-  await page.locator("[data-next-scene]").click();
+  await expect(page.locator("[data-scene-nav]")).toBeVisible();
+  await page.getByRole("button", { name: isMobile ? "Swipe up to explore" : "Scroll to explore" }).click();
   await expectScene(page, "work");
   // The scene buttons stay disabled until the island track is ready; focusing
   // one before then lands nowhere, and Enter does nothing.
@@ -121,16 +113,15 @@ test("scene controls, keyboard focus, and destination links work", async ({ page
   await expect(page.getByRole("link", { name: /^Writing,/ })).toBeVisible();
   await page.getByRole("button", { name: "Show Projects island" }).click();
   await expectScene(page, "projects");
-  if (isMobile) await page.keyboard.press("End");
-  else await page.getByRole("button", { name: "Scroll down to the end" }).click();
+  await page.getByRole("button", { name: "Say hi", exact: true }).click();
   await expectScene(page, "hello");
   await expect(page.locator("#hello").getByRole("link", { name: "Email" })).toHaveAttribute("href", "mailto:cartergw01@gmail.com");
   await page.getByRole("button", { name: "Back to the start" }).click();
   await expectScene(page, "intro");
-  await expect(page.locator("[data-scene-nav]")).toBeHidden();
+  await expect(page.locator("[data-scene-nav]")).toBeVisible();
   await page.locator("[data-next-scene]").click();
   await expectScene(page, "work");
-  await page.getByRole("button", { name: isMobile ? "Show Writing island" : "Scroll down to the Writing island" }).click();
+  await showWriting.click();
   await expectScene(page, "writing");
   await page.getByRole("link", { name: /^Writing,/ }).focus();
   await watchRocketLaunch(page);
@@ -345,7 +336,7 @@ test("a scroll gesture never rests between islands, and keys move one stop", asy
 });
 
 
-test("settled worlds survive refresh, browser Back, and the islands return link", async ({ page, isMobile }) => {
+test("settled worlds survive refresh, browser Back, and the islands return link", async ({ page }) => {
   // Three full entries, reloads and history steps: ~35s on a laptop.
   test.setTimeout(90_000);
   await page.goto("/#work");
@@ -368,24 +359,22 @@ test("settled worlds survive refresh, browser Back, and the islands return link"
     await page.getByRole("link", { name: /Back to islands/i }).click();
     await expectScene(page, id);
   }
-  await page.getByRole("button", { name: isMobile ? "Show Writing island" : "Scroll down to the Writing island" }).click();
+  await page.getByRole("button", { name: "Show Writing island" }).click();
   await expect(page).toHaveURL(/#writing$/);
-  await page.getByRole("button", { name: isMobile ? "Show Projects island" : "Scroll down to the Projects island" }).click();
+  await page.getByRole("button", { name: "Show Projects island" }).click();
   await expect(page).toHaveURL(/#projects$/);
-  if (isMobile) await page.keyboard.press("End");
-  else await page.getByRole("button", { name: "Scroll down to the end" }).click();
+  await page.getByRole("button", { name: "Say hi", exact: true }).click();
   await expect(page).toHaveURL(/#hello$/);
   await page.getByRole("button", { name: "Back to the start" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
 });
 
 test("navigation labels sit above the curved light path with comfortable targets", async ({ page }) => {
-  // The scroll cue reveals Work; later stops use the chapter row.
   await page.goto("/");
-  for (const world of ["Work", "Writing", "Projects"]) {
-    const button = page.getByRole("button", { name: `Show ${world} island` });
-    await (world === "Work" ? page.locator("[data-next-scene]") : button).click();
-    await expect(page).toHaveURL(new RegExp(`#${world.toLowerCase()}$`));
+  for (const id of ["intro", "work", "writing", "projects", "hello"]) {
+    const button = page.locator(`[data-scene-button][aria-controls="${id}"]`);
+    await button.click();
+    await expectScene(page, id);
     const target = await button.boundingBox();
     expect(target!.width).toBeGreaterThanOrEqual(44);
     expect(target!.height).toBeGreaterThanOrEqual(44);
@@ -400,7 +389,7 @@ test("navigation labels sit above the curved light path with comfortable targets
     expect(label.y + label.height).toBeLessThan(star!.y - 5);
     expect(Math.abs(label.x + label.width / 2 - star!.x)).toBeLessThan(1);
   }
-  expect(await page.locator("[data-track-end]").evaluateAll(ends => ends.every(end => getComputedStyle(end, "::after").content === "none"))).toBe(true);
+  await expect(page.locator("[data-scene-button]")).toHaveCount(5);
 });
 
 test("the comet trail stretches with travel, settles, and reverses without moving the head on hover", async ({ page, isMobile }) => {
@@ -436,4 +425,58 @@ test("the comet trail stretches with travel, settles, and reverses without movin
   await page.getByRole("button", { name: "Show Work island" }).click();
   await expectScene(page, "work");
   await expect(comet).toHaveAttribute("data-moving", "false");
+});
+
+test("one wheel burst lands on one island and a new gesture can reverse mid-flight", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop wheel and trackpad input.");
+  await page.goto("/#work");
+  await expectScene(page, "work");
+  const stage = page.locator("[data-island-stage]");
+  const initialY = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(180, 105);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => scrollY)).toBe(initialY);
+  await expect(stage).not.toHaveAttribute("data-navigating");
+
+  // Enough native scroll distance to skip Writing, followed by trackpad inertia.
+  for (const delta of [1200, 220, 140, 85, 50, 25, 10, 5, 2]) await page.mouse.wheel(0, delta);
+  await expect(page).toHaveURL(/#writing$/);
+  await expect(stage).not.toHaveAttribute("data-navigating");
+  await expectScene(page, "writing");
+  await expect(page.locator("#writing [data-scene-copy]")).toHaveCSS("opacity", "1");
+
+  // Small deltas add up. A reversal takes over immediately, even before
+  // the camera has changed the active heading.
+  const writingY = await page.evaluate(() => scrollY);
+  await page.evaluate(() => {
+    for (const deltaY of [8, 8, 8, 8]) {
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY, cancelable: true }));
+    }
+  });
+  await expect(stage).toHaveAttribute("data-navigating", "true");
+  await page.waitForFunction(y => scrollY > y + 10, writingY);
+  await page.mouse.wheel(0, -120);
+  await expect(stage).not.toHaveAttribute("data-navigating");
+  await expectScene(page, "writing");
+  await page.mouse.wheel(0, -1200);
+  await expect(page).toHaveURL(/#work$/);
+});
+
+test("the route skips directly to a world and works in both directions from the keyboard", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Island scenes" });
+  const projects = nav.getByRole("button", { name: "Show Projects island" });
+  if (isMobile) await projects.tap();
+  else await projects.click();
+  await expect(page).toHaveURL(/#projects$/);
+  await expectScene(page, "projects");
+  await projects.press("ArrowRight");
+  await expect(nav.getByRole("button", { name: "Say hi" })).toBeFocused();
+  await expect(page).toHaveURL(/#hello$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(projects).toBeFocused();
+  await expect(page).toHaveURL(/#projects$/);
+  await nav.getByRole("button", { name: "Home" }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expectScene(page, "intro");
 });
