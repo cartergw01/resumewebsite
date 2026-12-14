@@ -247,15 +247,31 @@ test("tapping the ball or court doesn't light up the monitor; a press on the way
   await expect.poll(presses).toBeGreaterThan(0);
 });
 
-test("with reduced motion the ball just moves to its next spot", async ({ page }) => {
+test("with reduced motion the ball just moves to its next spot", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#projects");
+  const outline = page.locator('[data-project-cue="basketball"] circle');
+  if (!isMobile) {
+    await ball(page).hover();
+    await expect(outline).toBeVisible();
+  }
   const first = await tapBall(page);
   await expect.poll(() => painted(page), { timeout: 15_000 }).toBe(true);
   await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle");
   const moved = (await ball(page).locator(":scope > span").boundingBox())!;
   expect(Math.hypot(moved.x - first.x, moved.y - first.y)).toBeGreaterThan(10);
+  // The pointer is still where the ball used to be.
+  await expect(outline).toBeHidden();
+  if (!isMobile) {
+    await page.mouse.move(moved.x, moved.y);
+    await expect(outline).toBeVisible();
+    const box = (await outline.boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - moved.x)).toBeLessThan(1);
+    expect(Math.abs(box.y + box.height / 2 - moved.y)).toBeLessThan(1);
+    await page.mouse.move(4, 4);
+    await expect(outline).toBeHidden();
+  }
 });
 
 test("if its layers can't load, a tap does nothing", async ({ page }) => {

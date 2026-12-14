@@ -784,8 +784,9 @@ export function RocketCursor() {
       if (!cursorEnabled || e.isPrimary === false || e.pointerType === "touch") return;
       if (lastHoverTarget === e.target) return;
       lastHoverTarget = e.target;
-      const target = e.target instanceof Element ? e.target : null;
-      const nextHovering = Boolean(target?.closest("a, button, [role='button'], [data-cursor-hover]"));
+      const target = e.target instanceof Element ? e.target.closest("a, button, [role='button'], [data-cursor-hover]") : null;
+      // The workshop outlines the object itself. A cursor halo obscures small props.
+      const nextHovering = Boolean(target && !target.closest("[data-island-objects][data-workshop]"));
       if (nextHovering !== isHovering) {
         isHovering = nextHovering;
         pos.dataset.hovering = String(nextHovering);

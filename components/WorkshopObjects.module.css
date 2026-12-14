@@ -6,65 +6,27 @@
 .hoopShot { position: absolute; z-index: 3; display: block; max-width: none; pointer-events: none; filter: var(--island-grade); }
 .target { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #fff4dc; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pin { position: absolute; width: 0; height: 0; pointer-events: none; }
-/* Objects carry no name labels and no marker dots: project objects light
-   their own artwork, and keyboard focus draws a quiet ring instead. */
+
 .target:focus-visible { outline: none; }
-/* Props (the ball, the shield, the light stick) have no artwork of their own
-   to light, so keyboard focus rings them; their clipped hit area would cut
-   the ring off, so it is lifted while focused. Never shown for a tap. */
-:global(html:not([data-pointer-input])) .curio .target:focus-visible { clip-path: none !important; outline: 1.5px solid #fff1cd; outline-offset: 2px; }
-.cue { position: absolute; overflow: visible; pointer-events: none; transition: translate 180ms ease; }
-.cue > *, .cue g > * { pointer-events: none; }
-.chipTray { opacity: 0; }
-.chipTray { transition: opacity 180ms ease; }
-.target:focus-visible .chipTray { opacity: .85; }
-.objects[data-cue-state="playing"] .chipTray { animation: tray-glint 1600ms var(--cue-delay) ease both; }
-.target:active .cue { translate: 0 1px; filter: brightness(1.25); }
-@media (hover: hover) and (pointer: fine) {
-  /* Brightens in under the pointer, back the instant it leaves. */
-  .target:hover .cue { filter: brightness(1.2); transition: filter 180ms ease, translate 180ms ease; }
-  .target:hover .chipTray { opacity: .85; }
+.cue {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+  display: none;
+  fill: none;
+  stroke: #fff1cd;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
 }
-/* The objects sit inside the island's art, so on a scroll they travel, dim
-   and fade with it instead of vanishing for the trip and popping back on
-   landing. They only stop taking taps until the island lands. */
+.cue > * { vector-effect: non-scaling-stroke; }
+:global(html:not([data-pointer-input])) .target:focus-visible + .cue { display: block; }
+@media (hover: hover) and (pointer: fine) {
+  .target:not([data-workshop-ball]):hover + .cue,
+  .target[data-ball-hover]:hover + .cue { display: block; }
+}
+
 :global([data-island-stage][data-travelling="true"]) .objects * { pointer-events: none !important; }
+:global([data-island-stage][data-travelling="true"]) .objects .position .cue,
+:global([data-island-stage][data-overlay]) .objects .position .cue { display: none; }
 :global([data-island-stage][data-entering]) .objects { visibility: hidden; }
-:global(html[data-projects-lights="off"]) .cue { filter: brightness(.55); }
-/* A light switch flip eases the objects with the room (lib/room-lights.ts). */
-:global(html[data-lights-turning]) .cue { transition: filter 180ms ease, translate 180ms ease; }
-:global([data-island-stage][data-overlay]) .cue * { animation: none !important; }
-@keyframes tray-glint { 0%, 100% { opacity: 0; } 30%, 65% { opacity: .85; } }
-/* Desktop: each thing that can be clicked lights up while hovered (a
-   brightened, feathered copy of the island's own still over the object). At
-   rest it is unlit; it swells once, object by object, when the island comes
-   to rest, so a mouse user learns what can be clicked. No outline: just more
-   light on the object itself. */
-.glow { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  .glow {
-    position: absolute; display: block; pointer-events: none; border-radius: 50%;
-    background-image: var(--island-still, none); background-repeat: no-repeat;
-    filter: brightness(1.4) saturate(1.08);
-    -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-    opacity: 0;
-  }
-  /* A faint warm bloom around the object, only while it is lit up. */
-  .glow::after { content: ""; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, #ffe3b04d, #ffe3b000); opacity: 0; }
-  /* It fades in under the pointer and goes out the instant the pointer
-     leaves. Focus lights it only for the keyboard: a click leaves the
-     object focused (and closing what it opened focuses it again). */
-  .target:hover + .glow, :global(html:not([data-pointer-input])) .target:focus-visible + .glow { opacity: .6; transition: opacity 200ms ease; }
-  .target:hover + .glow::after, :global(html:not([data-pointer-input])) .target:focus-visible + .glow::after { opacity: .5; transition: opacity 200ms ease; }
-  .objects[data-cue-state="playing"] .glow { animation: glow-arrive 1800ms var(--cue-delay, 0ms) ease-in-out; }
-}
-@keyframes glow-arrive { 0%, 100% { opacity: 0; } 45% { opacity: .6; } }
-/* With the lights off the room is a different still; the lit copy would
-   flash a daytime patch, so the glow waits for the lights. */
-:global(html[data-projects-lights="off"]) .glow { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .cue, .chipTray, .glow { transition: none; }
-  .objects .glow { animation: none !important; }
-  .objects .cue * { animation: none !important; }
-}

@@ -23,8 +23,8 @@ test("island objects carry no name labels, even after the shield closes", async 
   await page.goto("/#projects");
   const layer = page.locator("[data-workshop-objects]");
   await expect(layer.locator('[data-curio="shield"]')).toBeVisible();
-  // A mouse gets a plain "click" by the cursor, never the object's name.
-  await expect(layer.locator('[data-tip]:not([data-tip="click"])')).toHaveCount(0);
+  // The object outline is the entire pointer cue.
+  await expect(layer.locator("[data-tip]")).toHaveCount(0);
   await layer.locator('[data-curio="shield"]').evaluate((node: HTMLElement) => node.click());
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

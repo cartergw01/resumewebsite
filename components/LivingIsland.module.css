@@ -4,17 +4,16 @@
    screen would (dimmed, it read as a faint blue panel, and touch devices
    never hover to brighten it). */
 .screenPreview { opacity: var(--workshop-screen, 1); transition: opacity 160ms ease; }
-.screenSpill, .screenRim { opacity: 0; transition: opacity 180ms ease; }
-:global([data-island-link]:focus-visible) .screenPreview,
+.screenSpill { opacity: 0; transition: opacity 180ms ease; }
+.screenRim { opacity: 0; stroke: #fff1cd; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 :global([data-entering="projects"]) .screenPreview { opacity: 1; }
-:global([data-island-link]:focus-visible) .screenSpill,
 :global([data-entering="projects"]) .screenSpill,
-:global([data-island-link]:focus-visible) .screenRim,
 :global([data-entering="projects"]) .screenRim { opacity: 0.9; }
+/* Only the link into Projects outlines the monitor. The objects and court
+   are separate targets inside the same island. */
+:global(html:not([data-pointer-input]) [data-workshop-entry]:focus-visible) + .artwork .screenRim { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
-  :global([data-island-link]:hover) .screenPreview { opacity: 1; }
-  :global([data-island-link]:hover) .screenSpill,
-  :global([data-island-link]:hover) .screenRim { opacity: 0.9; }
+  :global([data-workshop-entry]:hover) + .artwork .screenRim { opacity: 1; }
 }
 .image, .details { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 /* Taipei by day crossfades over the night render; night-only lights fade out. */
@@ -38,7 +37,7 @@
 }
 .details { opacity: calc(var(--island-lights, 1) * 0.4); transition: opacity 160ms ease; }
 :global([data-island-link]:focus-visible) .details { opacity: var(--island-lights, 1); }
-@media (hover: hover) and (pointer: fine) { :global([data-island-link]:hover) .details { opacity: var(--island-lights, 1); } }
+@media (hover: hover) and (pointer: fine) { :global([data-island-link]:not([data-workshop]):hover) .details { opacity: var(--island-lights, 1); } }
 .cityDetails { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Live fireworks out of Taipei 101 (night only). The canvas reaches well
    past the island, above all, so bursts off the spire are never cut off at

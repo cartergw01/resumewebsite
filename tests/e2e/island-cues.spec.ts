@@ -44,26 +44,51 @@ test("the bird opens the same notes and restores focus without replaying the inv
   expect(errors).toEqual([]);
 });
 
-test("project cues settle, leave props quiet, and respect reduced motion", async ({ page }, info) => {
+test("the workshop outlines only the pointed or keyboard-focused object", async ({ page, isMobile }, info) => {
   await page.goto("/#projects");
   const cues = page.locator("[data-workshop-objects]");
-  await expect(cues).toHaveAttribute("data-cue-state", "playing");
-  await expect(cues.locator("[data-project-cue]")).toHaveCount(3);
-  // Only the chip case glints: no wash over the arcade screen, no trace over the chart.
-  await expect(cues.locator('[data-project-cue="taipei-run"] *, [data-project-cue="stocker"] *')).toHaveCount(0);
-  await expect(cues.locator("[data-curio] [data-project-cue]")).toHaveCount(0);
-  // The cursor's note over an object only ever says "click": it never names what it opens.
-  expect(new Set(await cues.locator("[data-tip]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-tip"))))).toEqual(new Set(["click"]));
+  const visible = cues.locator("[data-project-cue]:visible");
+  await expect(cues.locator("[data-project-cue]")).toHaveCount(6);
+  await expect(visible).toHaveCount(0);
   for (const object of await page.locator("[data-workshop-object]").all()) {
     const box = (await object.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(43.9);
     expect(box.height).toBeGreaterThanOrEqual(43.9);
   }
-  await page.screenshot({ path: `/tmp/carter-project-cues-${info.project.name}.png` });
-  await expect(cues).toHaveAttribute("data-cue-state", "done", { timeout: 6000 });
-  await expect.poll(() => cues.evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(0);
+  if (!isMobile) {
+    const screen = page.locator("#projects [data-workshop-screen]");
+    const rim = page.locator("#projects [data-workshop-screen] + path");
+    const monitor = (await screen.boundingBox())!;
+    await page.mouse.move(monitor.x + monitor.width / 2, monitor.y + monitor.height / 2);
+    await expect(rim).toHaveCSS("opacity", "1");
+    await expect(visible).toHaveCount(0);
+    for (const id of ["taipei-run", "stocker", "poker-odds", "shield", "lightstick", "basketball"]) {
+      const target = cues.locator(`[data-object-position="${id}"]`);
+      const pin = (await target.locator(":is(button,a) > span").boundingBox())!;
+      await page.mouse.move(pin.x, pin.y);
+      await expect(rim).toHaveCSS("opacity", "0");
+      await expect(visible).toHaveAttribute("data-project-cue", id);
+      await expect(visible).toHaveCSS("fill", "none");
+      await expect(visible).toHaveCSS("filter", "none");
+      await expect(visible).toHaveCSS("background-image", "none");
+      await expect(visible.locator("path, circle")).not.toHaveCSS("stroke", "none");
+    }
+    await expect(page.locator(".rocket-hover-ring")).toHaveCSS("opacity", "0");
+    await page.screenshot({ path: `/tmp/carter-project-cues-${info.project.name}.png` });
+    await page.mouse.move(4, 4);
+    await expect(visible).toHaveCount(0);
+    await cues.locator("[data-workshop-ball]").focus();
+    await expect(visible).toHaveAttribute("data-project-cue", "basketball");
+    await page.keyboard.press("Tab");
+    await expect(visible).toHaveAttribute("data-project-cue", "shield");
+  }
+  expect(await cues.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test("project and writing cues respect reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
+  await page.goto("/#projects");
+  const cues = page.locator("[data-workshop-objects]");
   await expect(page.locator("[data-workshop-object]")).toHaveCount(3);
   await expect.poll(() => cues.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
   await page.goto("/#writing");
