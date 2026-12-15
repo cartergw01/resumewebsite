@@ -4,6 +4,52 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import styles from "@/app/simple/simple.module.css";
 import { carriedLight, FLIGHT_DURATION, lightTrail } from "@/lib/warp";
 
+const THEME_KEY = "carter-simple-theme";
+// On a direct visit, paint the saved background before React hydrates.
+const initialTheme = `try {
+  if (localStorage.getItem("${THEME_KEY}") === "light") document.documentElement.dataset.simpleTheme = "light";
+} catch {}`;
+
+export function ThemeToggle() {
+  const [light, setLight] = useState(false);
+
+  const apply = (isLight: boolean) => {
+    document.documentElement.dataset.simpleTheme = isLight ? "light" : "dark";
+    setLight(isLight);
+  };
+
+  // Client-side arrivals from Islands skip the inline script.
+  useLayoutEffect(() => {
+    try { apply(localStorage.getItem(THEME_KEY) === "light"); } catch { apply(false); }
+    return () => { delete document.documentElement.dataset.simpleTheme; };
+  }, []);
+
+  const toggle = () => {
+    apply(!light);
+    try { localStorage.setItem(THEME_KEY, light ? "dark" : "light"); } catch { /* Storage is optional. */ }
+  };
+
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: initialTheme }} />
+      <meta name="theme-color" content={light ? "#fbf9f4" : "#030611"} />
+      <meta name="color-scheme" content={light ? "light" : "dark"} />
+      <button type="button" className={styles.themeToggle} aria-label={light ? "Dark mode" : "Light mode"} onClick={toggle}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {light ? (
+            <path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
+          ) : (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+            </>
+          )}
+        </svg>
+      </button>
+    </>
+  );
+}
+
 type Row = { href: string; title: string; meta?: string; image?: string; style?: CSSProperties };
 
 // A list whose rows show their cover or screenshot beside the pointer.
@@ -131,7 +177,7 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
       <figcaption className={styles.thoughtMeta}>
         <span key={thought.source} className={styles.thoughtWhen}>{thought.topic} · {date}</span>
         <button type="button" className={styles.shuffle} onClick={deal}>
-          Another
+          next thought
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 8h10m0 0-4.5-4.5M13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

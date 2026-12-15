@@ -1,10 +1,11 @@
-/* The islands folded down to a plain page: same night sky colour, same paper
-   text. The name leads the top row; below it, each section's name sits in a
+/* The islands folded down to a plain page. Each section's name sits in a
    narrow column on the left with its content beside it (stacked on phones). */
 .page {
   --simple-text: rgba(255, 247, 234, 0.9);
-  --simple-dim: rgba(255, 247, 234, 0.46);
+  --simple-dim: rgba(255, 247, 234, 0.5);
   --simple-line: rgba(255, 247, 234, 0.09);
+  --simple-hover: #fff;
+  --simple-shadow: rgba(0, 0, 0, 0.55);
   --simple-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: 8rem;
   min-height: 100svh;
@@ -16,16 +17,34 @@
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
 }
-:global(body):has(.page) { background: var(--cw-deep); }
+/* Include the canvas behind the page and the phone's safe areas. */
+:global(html[data-simple-theme="light"]):has(.page) {
+  color-scheme: light;
+  --cw-deep: #fbf9f4;
+  --cw-paper: #141722;
+}
+:global(html[data-simple-theme="light"]) .page {
+  --simple-text: #30323b;
+  --simple-dim: #686963;
+  --simple-line: rgba(20, 23, 34, 0.14);
+  --simple-hover: #030611;
+  --simple-shadow: rgba(20, 23, 34, 0.16);
+}
 
 /* Hover eases in and goes out the instant the pointer leaves. */
 .page a { color: inherit; text-decoration: none; }
 .page a:hover { transition: color 150ms ease; }
-.page a:focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
+.page :is(a, button):focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
 
 /* ── Top row: who, where, and the way back ───────────────── */
-.top { padding-bottom: clamp(3rem, 9vh, 5rem); }
-.backRow { display: block; margin-bottom: clamp(2.5rem, 7vh, 4rem); }
+.top { padding-bottom: clamp(1.5rem, 4vw, 2rem); }
+.backRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: clamp(2.25rem, 5vh, 3rem); }
+.themeToggle {
+  /* Keep the icon flush with the text column and its tap target 44px wide. */
+  padding: 13px; margin: -13px;
+  color: inherit; cursor: pointer;
+}
+.themeToggle:hover { color: var(--simple-hover); transition: color 150ms ease; }
 /* The one large line on the page, in the homepage's wide cut. */
 .name {
   display: flex; align-items: center; gap: 0.75rem;
@@ -37,9 +56,9 @@
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
-.top .place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.top .place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.375rem; }
 .between { flex: none; opacity: 0.85; }
-.line { display: block; margin-top: 0.35rem; }
+.line { display: block; }
 /* The full stop is the point of light, cooled. On landing it flares once
    and settles into the name's own colour. */
 .stop[data-lit] { animation: cool 1100ms var(--simple-ease) both; }
@@ -53,7 +72,7 @@
 
 .about > div { grid-column: 1 / -1; }
 .lede { margin: 0; color: var(--simple-text); text-wrap: pretty; }
-.lede + .lede { margin-top: 1.1rem; }
+.lede + .lede { margin-top: 1rem; }
 .lede a { text-decoration: underline; text-decoration-color: var(--simple-dim); text-underline-offset: 3px; }
 .lede a:hover { text-decoration-color: currentColor; }
 
@@ -78,7 +97,7 @@
 .list > li:last-child .row::after, .list > li.row:last-child::after { bottom: 0; }
 .title { flex: 1; min-width: 0; }
 .meta { flex: none; color: var(--simple-dim); font-size: 0.875rem; }
-a.row:hover .title { color: #fff; }
+a.row:hover .title { color: var(--simple-hover); }
 a.row:hover .meta { color: var(--simple-text); }
 
 .aside { margin: 0.9rem 0 0; color: var(--simple-dim); font-size: 0.875rem; }
@@ -91,17 +110,16 @@ a.row:hover .meta { color: var(--simple-text); }
 .thoughtBox { overflow: clip; overflow-clip-margin: 12px; }
 .thoughtText { margin: 0; text-wrap: pretty; }
 .thoughtText a { color: var(--simple-text); }
-.thoughtText a:hover { color: #fff; }
+.thoughtText a:hover { color: var(--simple-hover); }
 .thoughtText a::before { content: "\201C"; }
 .thoughtText a::after { content: "\201D"; }
 .thoughtMeta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.6rem; color: var(--simple-dim); font-size: 0.875rem; }
 .shuffle {
-  display: inline-flex; align-items: center; gap: 0.4rem;
+  display: inline-flex; flex: none; align-items: center; gap: 0.4rem; white-space: nowrap;
   min-height: 32px; padding: 0 0.15rem; border: 0; background: none;
   color: var(--simple-dim); font: inherit; cursor: pointer;
 }
 .shuffle:hover { color: var(--simple-text); transition: color 150ms ease; }
-.shuffle:focus-visible { outline: 1px solid var(--simple-dim); outline-offset: 3px; border-radius: 2px; }
 
 .inline { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0.5rem 0 0; }
 .inline a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
@@ -113,7 +131,7 @@ a.row:hover .meta { color: var(--simple-text); }
   width: 220px; aspect-ratio: 16 / 10;
   border-radius: 6px; overflow: hidden;
   background: #0b1020;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 247, 234, 0.08);
+  box-shadow: 0 18px 50px var(--simple-shadow), 0 0 0 1px var(--simple-line);
   pointer-events: none;
   opacity: 0; scale: 0.92;
 }
@@ -125,16 +143,16 @@ a.row:hover .meta { color: var(--simple-text); }
 .preview img[data-shown="true"] { opacity: 1; }
 @media (hover: none) { .preview { display: none; } }
 
-/* Phones: labels above their content, the way back stays top right. */
+/* Phones: labels above their content. */
 @media (max-width: 680px) {
+  .line { display: inline; }
   .section { grid-template-columns: minmax(0, 1fr); }
+  .section + .section { margin-top: 2.5rem; }
   .section > div:empty { display: none; }
   .label { padding: 0 0 0.6rem; }
 }
 .out { display: none; }
 @media (max-width: 520px) {
-  .top { padding-bottom: 2.75rem; }
-  .backRow { margin-bottom: 2.25rem; }
   /* A role under its company, not wrapped beside it. */
   .role { display: block; font-size: 0.875rem; }
   .dot { display: none; }
@@ -166,7 +184,20 @@ a.row:hover .meta { color: var(--simple-text); }
   :global(:root[data-arrival="warp"]) .stop:not([data-landed]) { opacity: 0; }
   .thoughtText { animation: rise 500ms 60ms var(--simple-ease) both; }
   .thoughtWhen { animation: fade 400ms 60ms ease both; }
+  /* Keep the travelling light visible against the night sky until it
+     reaches the name, and bring the sky back as the page fades away. */
+  :global(html[data-simple-theme="light"][data-arrival="warp"] body):has(.page) {
+    animation: sky 560ms ease-in-out 210ms backwards;
+  }
+  :global(html[data-simple-theme="light"] body):has(.page):has(> [data-carried-light]:not([data-flying])) {
+    animation: sky 260ms ease-in reverse forwards;
+  }
 }
+@media (prefers-reduced-motion: reduce) {
+  /* Apply the new palette in one frame, including deeply nested links. */
+  :global(html):has(.page), :global(body):has(.page), .page, .page * { transition: none !important; }
+}
+@keyframes sky { from { background-color: #030611; } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
 @keyframes draw { from { transform: scaleX(0); } }
 @keyframes fade { from { opacity: 0; } }

@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ownEssays, projects, readingLists, workPageBio, workPageProfileFacts, workRoles } from "@/content/portfolio";
 import thoughts from "@/content/thoughts.json";
 import { buildMetadata } from "@/lib/seo";
 import { socialLinks } from "@/components/socialLinks";
 import { ToIslands } from "@/components/ViewToggle";
-import { Arrival, PreviewRows, ThoughtShuffle } from "@/components/SimpleParts";
+import { Arrival, PreviewRows, ThemeToggle, ThoughtShuffle } from "@/components/SimpleParts";
 import styles from "./simple.module.css";
 
 const homeMetadata = buildMetadata("home");
@@ -27,6 +27,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/simple" },
   openGraph: { ...homeMetadata.openGraph, url: "/simple" },
 };
+
+// ThemeToggle supplies the browser colors for this page.
+export const viewport: Viewport = { themeColor: null, colorScheme: null };
 
 // "Oct 2024 - Present" → "2024 – Now"; "Mar 2023 - Mar 2024" → "2023 – 2024".
 function years(period: string) {
@@ -57,7 +60,10 @@ export default function SimplePage() {
       <Arrival />
       <header className={styles.top}>
         {/* The way back sits where every subpage keeps it: top left. */}
-        <span className={`${styles.backRow} ${styles.in}`} style={next()}><ToIslands /></span>
+        <div className={`${styles.backRow} ${styles.in}`} style={next()}>
+          <ToIslands />
+          <ThemeToggle />
+        </div>
         <h1 className={`${styles.name} ${styles.in}`} style={next()}>
           {/* The point the islands fell into lands as the full stop. */}
           <span>Carter Wang<span className={styles.stop} data-stop aria-hidden="true">.</span></span>
@@ -79,8 +85,7 @@ export default function SimplePage() {
       <section className={`${styles.section} ${styles.about}`} aria-label="About">
         <div>
           <p className={`${styles.lede} ${styles.in}`} style={next()}>
-            Backing early-stage startups alongside the founders of Twitch and Guitar Hero at{" "}
-            <a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886 Studios</a>.
+            Backing early-stage startups alongside the founders of Twitch and Guitar Hero at&nbsp;<a href="https://886studios.com" target="_blank" rel="noopener noreferrer">886&nbsp;Studios</a>.{" "}
             <span className={styles.line}><a href="#simple-writing">Writing</a> and <a href="#simple-projects">building</a> things for fun on the side.</span>
           </p>
           {outsideWork ? <p className={`${styles.lede} ${styles.in}`} style={next()}>{outsideWork}</p> : null}
