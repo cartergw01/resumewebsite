@@ -18,7 +18,7 @@ test("opening islands stay light while idle and only activate the visited GPU sc
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
   expect(resources.filter(url => /\/(?:depth-|light-|island-.*\.glb)/.test(url))).toEqual([]);
   expect(resources.filter(url => /\/office\/scene-/.test(url))).toEqual([]);
-  await page.locator("[data-next-scene]").click();
+  await page.getByRole("button", { name: "Show Work island" }).click();
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
   if (!isMobile) await expect(page.locator("#work [data-island-visual]")).toHaveAttribute("data-parallax", "on", { timeout: 15_000 });
   await expect(page.locator('#writing [data-parallax="on"], #projects [data-parallax="on"]')).toHaveCount(0);

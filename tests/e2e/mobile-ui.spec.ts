@@ -16,12 +16,12 @@ test("mobile islands and map labels keep clear of navigation at different height
     for (const id of ["intro", "hello"]) {
       await page.goto(id === "intro" ? "/" : "/#hello");
       await expect(page.locator('main[data-scene]')).toHaveAttribute('data-scene', id);
-      const prompt = (await page.locator('[data-next-scene]').boundingBox())!;
+      const controls = (await page.locator(id === 'intro' ? '[data-scene-nav]' : '[data-next-scene]').boundingBox())!;
       for (const label of await page.locator(`#${id} [data-overview-island] > span:last-child`).all()) {
         const box = (await label.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-        expect(box.y + box.height).toBeLessThan(prompt.y - 6);
+        expect(box.y + box.height).toBeLessThan(controls.y - 6);
         const image = label.locator("..").locator("img").first();
         const frameBottom = await image.evaluate(node => {
           const box = node.getBoundingClientRect();

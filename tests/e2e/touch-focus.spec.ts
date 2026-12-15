@@ -24,9 +24,9 @@ async function retainedFocus(page: Page, selector: string) {
 test("the first touch is tracked before the island widgets load", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
-  const next = page.locator("[data-next-scene]");
-  await expect(next).toBeEnabled();
-  await tap(page, next);
+  const work = page.getByRole("button", { name: "Show Work island" });
+  await expect(work).toBeEnabled();
+  await tap(page, work);
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
   await expect(page.locator("html")).toHaveAttribute("data-pointer-input", "");
 });

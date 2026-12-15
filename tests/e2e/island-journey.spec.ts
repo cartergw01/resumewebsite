@@ -25,7 +25,7 @@ async function expectScene(page: Page, id: string) {
   const current = page.locator("[data-scene-button][aria-current=step]");
   await expect(current).toHaveCount(1);
   await expect(current).toHaveAttribute("aria-controls", id);
-  if (id === "intro" || id === "hello") await expect(page.locator("[data-next-scene]")).toBeVisible();
+  if (id === "hello") await expect(page.locator("[data-next-scene]")).toBeVisible();
   else await expect(page.locator("[data-next-scene]")).toBeHidden();
 }
 
@@ -89,7 +89,7 @@ test("shooting star follows the full page proportionally in both directions", as
       }, progress)).toBeLessThan(1);
     }
 
-    await page.locator("[data-next-scene]").click();
+    await page.getByRole("button", { name: "Show Work island" }).click();
     for (const [world, progress] of [["Writing", 2.11 / 4.5], ["Projects", 3.11 / 4.5], ["Work", 1.11 / 4.5]] as const) {
       await page.getByRole("button", { name: `Show ${world} island` }).click();
       await expect.poll(() => page.evaluate(() => scrollY / (document.documentElement.scrollHeight - innerHeight))).toBeCloseTo(progress, 3);
@@ -101,7 +101,10 @@ test("shooting star follows the full page proportionally in both directions", as
 test("scene controls, keyboard focus, and destination links work", async ({ page, isMobile }) => {
   await page.goto("/");
   await expect(page.locator("[data-scene-nav]")).toBeVisible();
-  await page.getByRole("button", { name: isMobile ? "Swipe up to explore" : "Scroll to explore" }).click();
+  await expect(page.getByText(/^(Scroll|Swipe up) to explore$/)).toHaveCount(0);
+  const work = page.getByRole("button", { name: "Show Work island" });
+  if (isMobile) await work.tap();
+  else await work.click();
   await expectScene(page, "work");
   // The scene buttons stay disabled until the island track is ready; focusing
   // one before then lands nowhere, and Enter does nothing.
@@ -116,10 +119,12 @@ test("scene controls, keyboard focus, and destination links work", async ({ page
   await page.getByRole("button", { name: "Say hi", exact: true }).click();
   await expectScene(page, "hello");
   await expect(page.locator("#hello").getByRole("link", { name: "Email" })).toHaveAttribute("href", "mailto:cartergw01@gmail.com");
-  await page.getByRole("button", { name: "Back to the start" }).click();
+  const back = page.getByRole("button", { name: "Back to the start" });
+  await expect(back).toHaveCSS("border-radius", "0px");
+  await back.click();
   await expectScene(page, "intro");
   await expect(page.locator("[data-scene-nav]")).toBeVisible();
-  await page.locator("[data-next-scene]").click();
+  await work.click();
   await expectScene(page, "work");
   await showWriting.click();
   await expectScene(page, "writing");
@@ -268,7 +273,7 @@ test("the first crossing starts from a decoded still: the shared preview, or the
   expect(await preview.evaluate((node: HTMLImageElement, shared) => node.currentSrc === shared
     || (node.sizes === "(max-width: 760px) 115vw, 68vw" && node.complete && node.naturalWidth > 0), overview)).toBe(true);
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
-  await page.locator("[data-next-scene]").click();
+  await page.getByRole("button", { name: "Show Work island" }).click();
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "true", { timeout: 10_000 });
   await expectScene(page, "work");
   await expect(page.locator("#work [data-island-visual] img:not([data-city-time])")).toHaveCount(1);

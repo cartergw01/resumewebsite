@@ -59,7 +59,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     const galaxy = stage.querySelector<HTMLElement>("[data-galaxy-camera]")!;
     const middleStars = stage.querySelector<HTMLElement>('[data-depth-stars="middle"]')!;
     const nearStars = stage.querySelector<HTMLElement>('[data-depth-stars="near"]')!;
-    const next = track.querySelector<HTMLButtonElement>("[data-next-scene]")!;
+    const backToStart = track.querySelector<HTMLButtonElement>("[data-next-scene]")!;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const touchScroll = window.matchMedia("(pointer: coarse)");
     const paintScene = scenes.map(scenePainter);
@@ -379,7 +379,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
 
       if (current !== activeIndex) {
         // Keep focus on the route when the prompt or outgoing scene disappears.
-        if (document.activeElement === next || (activeIndex >= 0 && scenes[activeIndex].contains(document.activeElement))) {
+        if (document.activeElement === backToStart || (activeIndex >= 0 && scenes[activeIndex].contains(document.activeElement))) {
           buttons[glideFrame ? glideTarget : current].focus({ preventScroll: true });
         }
         track.dataset.scene = worlds[current].id;
@@ -470,7 +470,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     // counts from that island rather than from the one it is leaving.
     let glideTarget = 0;
     // Set once the gesture-settling state below exists. A glide asked for by
-    // a tab, the scroll button, a key or a link must cancel any pending
+    // a tab, the return button, a key or a link must cancel any pending
     // settle: on touch screens a tap is also a touch, and its settle check
     // would otherwise pull the camera back to the island it just left.
     let cancelSettle = () => {};
@@ -550,7 +550,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       }
       jump(index);
     };
-    const advance = () => jump(activeIndex === 0 ? 1 : 0);
     const followHash = () => {
       const hash = window.location.hash.slice(1);
       if (!hash && cameraProgress === null) return;
@@ -613,7 +612,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     window.addEventListener("hashchange", followHash);
     window.addEventListener("popstate", followHash);
     motion.addEventListener("change", onMotionChange);
-    next.addEventListener("click", advance);
     window.addEventListener("click", enterFromHeading, true);
     stage.addEventListener("island-entry-cancel", cancelEntry);
     // The flight models load only on capable devices, once travel begins.
@@ -1060,7 +1058,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       window.removeEventListener("hashchange", followHash);
       window.removeEventListener("popstate", followHash);
       motion.removeEventListener("change", onMotionChange);
-      next.removeEventListener("click", advance);
       window.removeEventListener("click", enterFromHeading, true);
       stage.removeEventListener("island-entry-cancel", cancelEntry);
       ["pointerover", "pointerout", "focusin", "focusout"].forEach(type => stage.removeEventListener(type, engage));
@@ -1088,12 +1085,10 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
         </span>
         {children}
         <div className={styles.controls}>
-          <button type="button" className={styles.scrollHint} disabled={!ready} data-next-scene>
-            <span className={styles.scrollPrompt}>Scroll to explore</span>
-            <span className={styles.swipePrompt}>Swipe up to explore</span>
-            <span className={styles.returnPrompt}>Back to the start</span>
-            <svg className={styles.scrollArrow} aria-hidden="true" viewBox="0 0 20 20" fill="none">
-              <path d="M3 10h14m-6-6 6 6-6 6" />
+          <button type="button" className={styles.backToStart} disabled={!ready} data-next-scene onClick={() => jumpRef.current(0)}>
+            Back to the start
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M10 17V3m-6 6 6-6 6 6" />
             </svg>
           </button>
           <nav className={styles.chapters} aria-label="Island scenes" data-scene-nav>

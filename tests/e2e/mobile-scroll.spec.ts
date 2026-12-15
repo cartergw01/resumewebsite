@@ -145,7 +145,7 @@ test("back-to-back swipes keep going, one island each", async ({ page, context, 
   await expect(page.locator("#projects [data-scene-copy]")).toHaveCSS("opacity", "1");
   // Dragging down on the opening view is left to the browser (pull to refresh).
   await page.goto("/");
-  await expect(page.locator("[data-next-scene]")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Show Work island" })).toBeEnabled();
   await session.send("Input.synthesizeScrollGesture", { x: 195, y: 300, yDistance: 160, speed: 800, preventFling: true, gestureSourceType: "touch" });
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "intro");
   await session.detach();

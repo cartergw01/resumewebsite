@@ -6,7 +6,7 @@ test("city and workshop details animate only while active and respect reduced mo
   await expect(page.getByRole("button", { name: /island animation/ })).toHaveCount(0);
   for (const world of ["work", "projects"] as const) {
     const title = world === "work" ? "Work" : "Projects";
-    await (world === "work" ? page.locator("[data-next-scene]") : page.getByRole("button", { name: `Show ${title} island` })).click();
+    await page.getByRole("button", { name: `Show ${title} island` }).click();
     const visual = page.locator(`[data-living-island=${world}]`);
     await expect(visual).toHaveAttribute("data-motion-running", "true");
     const ambient = visual.locator(world === "work" ? "[data-island-traffic]" : "[data-screen-light]").first();
@@ -70,7 +70,7 @@ test("mobile copy, heading links, and island controls fit without overlap", asyn
     await page.setViewportSize(viewport);
     await page.goto("/");
     for (const title of ["Work", "Writing", "Projects"]) {
-      await (title === "Work" ? page.locator("[data-next-scene]") : page.getByRole("button", { name: `Show ${title} island` })).click();
+      await page.getByRole("button", { name: `Show ${title} island` }).click();
       const scene = page.locator(`#${title.toLowerCase()}`);
       const copy = await scene.locator("[data-scene-copy]").boundingBox();
       const art = await scene.locator("[data-scene-art]").boundingBox();
@@ -148,12 +148,12 @@ test("destination navigation stays readable on scroll and the matching island re
 test("heading links enter their island pages and chapter navigation stays available on the intro", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.locator("[data-scene-nav]")).toBeVisible();
-  await expect(page.locator("[data-next-scene]")).toBeVisible();
-  const initialCue = (await page.locator("[data-next-scene]").boundingBox())!;
-  expect(initialCue.x + initialCue.width / 2).toBeCloseTo(await page.evaluate(() => document.documentElement.clientWidth / 2), 0);
+  await expect(page.locator("[data-next-scene]")).toBeHidden();
+  const route = (await page.locator("[data-scene-nav]").boundingBox())!;
+  expect(route.x + route.width / 2).toBeCloseTo(await page.evaluate(() => document.documentElement.clientWidth / 2), 0);
   for (const world of ["Work", "Writing", "Projects"]) {
     const id = world.toLowerCase();
-    await (world === "Work" ? page.locator("[data-next-scene]") : page.getByRole("button", { name: `Show ${world} island` })).click();
+    await page.getByRole("button", { name: `Show ${world} island` }).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator("[data-scene-nav]")).toBeVisible();
     const island = page.locator(`#${id} [data-island-link]`);
@@ -182,6 +182,6 @@ test("heading links enter their island pages and chapter navigation stays availa
   await page.keyboard.press("Home");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "intro");
   await expect(page.locator("[data-scene-nav]")).toBeVisible();
-  await expect(page.locator("[data-next-scene]")).toBeVisible();
+  await expect(page.locator("[data-next-scene]")).toBeHidden();
   await expect(page.locator('[data-scene-button][aria-controls="intro"]')).toBeFocused();
 });

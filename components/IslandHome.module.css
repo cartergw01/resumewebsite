@@ -280,30 +280,18 @@
   pointer-events: none;
 }
 .controls button { padding: 0; border: 0; color: var(--cw-muted); background: none; font: inherit; cursor: pointer; pointer-events: auto; }
-/* Only the opening and closing views need a prompt above the route. */
-.track:not([data-scene="intro"], [data-scene="hello"]) .scrollHint { display: none; }
-.controls .scrollHint {
+.controls .backToStart { display: none; }
+.track[data-scene="hello"] .backToStart {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: center;
-  gap: .625rem;
+  gap: .5rem;
   min-height: 44px;
-  padding-inline: 1.125rem;
-  border: 1px solid #f7dfb854;
-  border-radius: 999px;
-  color: var(--cw-paper);
-  background: #121825a6;
   font-size: .9375rem;
-  line-height: 1.25;
-  font-weight: 500;
   white-space: nowrap;
-  transition: background 180ms ease, border-color 180ms ease;
 }
-.controls .scrollHint:is(:hover, :focus-visible) { background: #222534; border-color: #f7dfb8b3; }
-.controls .scrollHint:focus-visible { outline: 2px solid var(--cw-paper); outline-offset: 3px; }
-.controls .scrollHint:active { background: #35333a; }
-.scrollArrow {
+.backToStart:is(:hover, :focus-visible) { color: var(--cw-paper); text-decoration: underline; text-underline-offset: .2em; }
+.backToStart:focus-visible { outline: 2px solid var(--cw-paper); outline-offset: 3px; }
+.backToStart svg {
   width: 18px;
   height: 18px;
   color: #f5d5a1;
@@ -311,24 +299,6 @@
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.scrollPrompt, .swipePrompt, .returnPrompt { display: none; }
-.track[data-scene="intro"] .scrollPrompt, .track[data-scene="hello"] .returnPrompt { display: inline; }
-.track[data-scene="hello"] .scrollArrow { rotate: -90deg; }
-.track[data-scene="intro"] .scrollArrow { rotate: 90deg; }
-@media (pointer: coarse) {
-  .track[data-scene="intro"] .scrollPrompt { display: none; }
-  .track[data-scene="intro"] .swipePrompt { display: inline; }
-  .track[data-scene="intro"] .scrollArrow { rotate: -90deg; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .track[data-scene="intro"] .stage[data-travelling="false"]:not([data-overlay]) .scrollArrow path {
-    animation: arrow-nudge 2.2s ease-in-out infinite;
-  }
-}
-@keyframes arrow-nudge {
-  0%, 55%, 100% { transform: translateX(-2px); }
-  25% { transform: translateX(2px); }
 }
 /* The five named stops double as the progress indicator on every screen. */
 .chapters {
@@ -421,7 +391,7 @@
   .island { max-height: 42svh; }
   .art { height: calc(100% - 2.5rem); }
   /* The overviews' art fills its row (above), so it ends a little short
-     here: the lowest island's label must clear the scroll button's tap area. */
+     here: the lowest island's label must clear the navigation. */
   .scene:has(.overview) .art { height: calc(100% + .25rem); }
 }
 /* Very short phones need the room for the overview labels and the route. */
@@ -448,7 +418,7 @@
   .controls { right: max(.75rem, var(--safe-x)); left: max(.75rem, var(--safe-x)); flex-direction: row; justify-content: space-between; gap: .5rem; }
   .chapters { width: min(62%, 28rem); margin-inline-start: auto; }
   .chapterLabel { font-size: .8125rem; }
-  .controls .scrollHint { padding-inline: .75rem; gap: .375rem; font-size: .8125rem; }
+  .track[data-scene="hello"] .backToStart { font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flightStars, .middleStars { display: none; }
@@ -459,7 +429,7 @@
   .islandLink:hover .island, .islandLink:focus-visible .island { transform: none; }
   .chapters button[data-arriving] .chapterLabel { animation: none; }
   .cometWake { display: none; }
-  .controls .scrollHint, .chapterLabel { transition: none; }
+  .chapterLabel { transition: none; }
 }
 
 .pageGalaxy { position: fixed; z-index: 0; opacity: 0.65; }
