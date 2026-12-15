@@ -32,3 +32,42 @@ test("the simple page remembers light mode and advances to the next thought", as
   await expect(light).toBeVisible();
   await expect(body).toHaveCSS("background-color", original);
 });
+
+test("the island light travels to the name and back without leaving an overlay", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/#projects");
+  await hydrated(page);
+  await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
+  await expect.poll(() => page.locator("#projects [data-island-visual] > img").first()
+    .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  const simple = page.getByRole("link", { name: "Simple version" });
+  const light = page.locator("[data-carried-light]");
+  await simple.click();
+  await expect(page.locator('canvas[data-warp="collapse"]')).toBeVisible();
+  await expect(light).toHaveAttribute("data-flying", "to-name");
+  await expect(page.locator("[data-stop]")).toHaveAttribute("data-landed", "");
+  await expect(light).toHaveCount(0);
+  await page.getByRole("button", { name: "Light mode" }).click();
+  await page.getByRole("link", { name: "Islands", exact: true }).click();
+  await expect(light).toHaveAttribute("data-flying", "to-world");
+  await expect(page.locator('canvas[data-warp="expand"]')).toBeVisible();
+  await expect(page.locator("[data-warp], [data-carried-light]")).toHaveCount(0);
+  await expect(page.locator("[data-island-stage]")).toHaveCSS("opacity", "1");
+  await expect(page.locator("html")).not.toHaveAttribute("data-arrival");
+  await expect(simple).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("reduced motion skips both island transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await hydrated(page);
+  await page.getByRole("link", { name: "Simple version" }).click();
+  await expect(page.locator("[data-simple-page]")).toBeVisible();
+  await expect(page.locator("[data-warp], [data-carried-light]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Islands", exact: true }).click();
+  await expect(page.locator("[data-island-stage]")).toBeVisible();
+  await expect(page.locator("[data-warp], [data-carried-light]")).toHaveCount(0);
+});

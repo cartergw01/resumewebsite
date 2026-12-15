@@ -63,3 +63,10 @@
   width: 100%;
   height: 100%;
 }
+
+/* Let the travelling light be the only point in the sky. */
+:global(body):has(.overlay) :global(.rocket-cursor),
+:global(body):has(.overlay) :global([data-testid="rocket-effects-canvas"]) {
+  opacity: 0 !important;
+  transition: opacity 150ms ease;
+}

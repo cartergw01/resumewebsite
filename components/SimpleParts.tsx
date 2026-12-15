@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/app/simple/simple.module.css";
-import { carriedLight, FLIGHT_DURATION, lightTrail } from "@/lib/warp";
+import { carriedLight, flyLight } from "@/lib/warp";
 
 const THEME_KEY = "carter-simple-theme";
 // On a direct visit, paint the saved background before React hydrates.
@@ -213,18 +213,16 @@ export function Arrival() {
     // finished; clearing it sooner would make them jump ahead.
     // Only this arrival's flag: on the way back out it means something else.
     const forget = () => { if (root.dataset.arrival === "warp") delete root.dataset.arrival; };
-    const settled = window.setTimeout(forget, 3600);
+    const settled = window.setTimeout(forget, 2800);
     if (!stop || still) {
       document.querySelector("[data-carried-light]")?.remove();
       light();
-      return () => window.clearTimeout(settled);
+      return () => { window.clearTimeout(settled); forget(); };
     }
     // The very light the islands fell into, still where the collapse left it.
-    const point = carriedLight({ x: innerWidth / 2, y: innerHeight / 2 }, 2.6);
-    point.dataset.flying = "";
+    const point = carriedLight({ x: innerWidth / 2, y: innerHeight / 2 }, 2.2);
+    point.dataset.flying = "to-name";
     let flight: Animation | undefined;
-    let stopTrail = () => {};
-    let handoff = 0;
     // Measure two frames on: the page we came from tidies its own layout up
     // just after this one mounts, which can still move the name (by ~100px
     // on phones).
@@ -233,23 +231,22 @@ export function Arrival() {
         // Aim for the dot of the full stop, near the baseline. The name is still
         // held 10px low by its rise (see .in); aim for where it ends up.
         const rect = stop.getBoundingClientRect();
-        const from = { x: innerWidth / 2, y: innerHeight / 2 };
         const to = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.72 - 10 };
-        // A gentle arc: out sideways first, then up into place.
-        const mid = { x: from.x + (to.x - from.x) * 0.35, y: from.y + (to.y - from.y) * 0.75 };
-        flight = point.animate([
-          { transform: `translate(${from.x}px, ${from.y}px) scale(2.6)`, opacity: 1 },
-          { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.7)`, opacity: 1, offset: 0.55 },
-          { transform: `translate(${to.x}px, ${to.y}px) scale(1)`, opacity: 1, offset: 0.9 },
-          { transform: `translate(${to.x}px, ${to.y}px) scale(0.6)`, opacity: 0 },
-        ], { duration: FLIGHT_DURATION, easing: "cubic-bezier(0.55, 0, 0.25, 1)", fill: "forwards" });
-        stopTrail = lightTrail(point);
-        // The point becomes the stop as it goes out.
-        handoff = window.setTimeout(light, FLIGHT_DURATION - 100);
-        flight.onfinish = () => { stopTrail(); point.remove(); };
+        flight = flyLight(point, to, "to-name");
+        flight.onfinish = () => { light(); point.remove(); };
       });
     });
-    return () => { cancelAnimationFrame(frame); flight?.cancel(); stopTrail(); point.remove(); window.clearTimeout(handoff); window.clearTimeout(settled); light(); forget(); };
+    return () => {
+      cancelAnimationFrame(frame);
+      flight?.cancel();
+      window.clearTimeout(settled);
+      // Strict Mode replays layout effects before the first painted frame.
+      // Leave the handoff intact until this page actually goes away.
+      if (location.pathname !== "/simple") {
+        if (point.dataset.flying === "to-name") point.remove();
+        forget();
+      }
+    };
   }, []);
   return null;
 }
