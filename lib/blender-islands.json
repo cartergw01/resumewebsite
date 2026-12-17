@@ -1946,7 +1946,7 @@
   "projects": {
     "width": 1200,
     "height": 800,
-    "src": "/blender/island-projects-2c22c30a.webp",
+    "src": "/blender/island-projects-527aa473.webp",
     "screen": [
       [
         499.212,
@@ -1991,7 +1991,7 @@
       909.869,
       234.111
     ],
-    "darkSrc": "/blender/island-projects-dark-7d2c0109.webp",
+    "darkSrc": "/blender/island-projects-dark-c3463816.webp",
     "lightMasks": {
       "sources": [
         "lamp",
@@ -2005,21 +2005,21 @@
         "spot"
       ],
       "src": [
-        "/blender/light-projects-0-513c48a9.webp",
-        "/blender/light-projects-1-2de2390c.webp",
-        "/blender/light-projects-2-082b2cc8.webp"
+        "/blender/light-projects-0-9fb4cd67.webp",
+        "/blender/light-projects-1-8ad2d19c.webp",
+        "/blender/light-projects-2-c69df937.webp"
       ],
       "extents": [
         [
           0.225,
-          0.378
+          0.377
         ],
         [
-          0.367,
-          0.542
+          0.343,
+          0.528
         ],
         [
-          0.155,
+          0.157,
           0.602
         ],
         [
@@ -2031,7 +2031,7 @@
           0.583
         ],
         [
-          0.295,
+          0.297,
           0.833
         ],
         [
@@ -2039,16 +2039,16 @@
           0.578
         ],
         [
-          0.28,
-          0.562
+          0.325,
+          0.565
         ],
         [
-          0.407,
-          0.488
+          0.408,
+          0.487
         ]
       ]
     },
-    "depthSrc": "/blender/depth-projects-1f3f2a60.webp",
+    "depthSrc": "/blender/depth-projects-739df2be.webp",
     "life": {
       "strips": [
         [
@@ -2072,7 +2072,7 @@
             375.8
           ],
           [
-            268.0,
+            268,
             132.04
           ],
           [
@@ -2083,7 +2083,7 @@
         ],
         [
           [
-            712.0,
+            712,
             439.7
           ],
           [

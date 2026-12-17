@@ -1,16 +1,16 @@
 {
   "jersey": {
     "point": [
-      493.681,
-      239.574
+      475.94,
+      232.069
     ],
     "bounds": [
-      462.348,
-      196.891,
-      62.666,
-      85.367
+      441.833,
+      184.213,
+      68.214,
+      95.711
     ],
-    "src": "/workshop/jersey-82329ffd.glb"
+    "src": "/workshop/jersey-248f3352.glb"
   },
   "shield": {
     "point": [
@@ -248,16 +248,16 @@
   },
   "tools": {
     "point": [
-      402.25,
-      252.63
+      389.37,
+      250.884
     ],
     "bounds": [
       339.328,
       231.834,
-      125.843,
-      41.592
+      100.083,
+      38.101
     ],
-    "src": "/workshop/tools-8f70afa6.glb"
+    "src": "/workshop/tools-a7783c65.glb"
   },
   "stool": {
     "point": [

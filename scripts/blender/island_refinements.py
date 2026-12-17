@@ -4,8 +4,6 @@ These edits run before camera fitting, anchor export and saving the scene.
 Flight exports retain their existing mesh budget. No new browser lighting
 or animation systems are introduced.
 """
-import math
-
 import bpy
 from mathutils import Vector
 
@@ -44,32 +42,6 @@ def assign(prefix, material):
             obj.data.materials.append(material)
 
 
-def jersey_relief():
-    """Curve the cloth and every marking together; keep the genuine artwork."""
-    import bmesh
-    parts = [o for o in bpy.context.scene.objects if o.name.startswith('Jersey ·')]
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in parts:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.convert(target='MESH')
-    for obj in [o for o in bpy.context.selected_objects if o.type == 'MESH']:
-        if 'gold body' in obj.name or 'side panel' in obj.name:
-            bm = bmesh.new()
-            bm.from_mesh(obj.data)
-            bmesh.ops.triangulate(bm, faces=list(bm.faces))
-            bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=3, use_grid_fill=True)
-            bm.to_mesh(obj.data)
-            bm.free()
-        inverse = obj.matrix_world.inverted()
-        for vertex in obj.data.vertices:
-            point = obj.matrix_world @ vertex.co
-            point.y -= .010 + .004 * math.sin((point.x + .20) * 32) * math.sin((point.z - 1.99) * 4)
-            vertex.co = inverse @ point
-        for poly in obj.data.polygons:
-            poly.use_smooth = True
-
-
 def apply(world, api):
     on = lambda detail: api['refined'](world, detail)
     material, textured, box = api['material'], api['textured'], api['box']
@@ -95,12 +67,6 @@ def apply(world, api):
             tune('Captain America shield · crimson', **{'Roughness': .46, 'Base Color': (.34, .015, .025, 1)})
             tune('Captain America shield · brushed silver', **{'Roughness': .43, 'Base Color': (.48, .53, .58, 1)})
             tune('Captain America shield · navy', **{'Roughness': .43})
-        if on('jersey'):
-            jersey_relief()
-            lights('Shadow box · display light', .8, .35)
-            glazing = material('Shadow box · quiet protective glazing', (.24, .27, .29), rough=.18)
-            glazing.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .035
-            box('Shadow box · protective glazing', (-.20, 1.765, 2.38), (.70, .002, .94), glazing, 0)
         if on('roof'):
             roof = textured('Workshop · softly weathered zinc', (.075, .085, .086), (.19, .21, .21),
                             'metal', metal=.32, rough=.72, grain=(3, 18, 2))

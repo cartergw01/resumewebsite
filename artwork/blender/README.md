@@ -246,9 +246,7 @@ Segway-Ninebot MAX scooter on its kickstand at the edge of the workshop deck,
 rear tyre on the boards and front on the grass (he gets around Taipei on it;
 `ninebot_scooter()` sets both tyres on whatever they stand on and leans it onto
 the stand), Lakers merch (he's a fan): Kobe Bryant's gold
-#24 home jersey framed in a shadow box above the bench (`kobe_jersey`: the
-2009–10 back, with BRYANT in purple edged in white, white angular varsity
-numbers outlined in purple, and purple side panels) and a small
+#24 home jersey framed in a shadow box above the bench and a small
 purple-and-gold felt pennant, an orange basketball with a real ball's seams on
 the court, a stainless Cybertruck model, and space things: a taped planet poster
 and a stainless SpaceX Starship / Super Heavy display stack with a black heat
@@ -287,8 +285,11 @@ Prop references:
    tapered silver indexes and Omega branding into modelled geometry, with
    live luminous hands and the Aqua Terra's broad-arrow minute hand.
 2. [NBA Store — Kobe Bryant 2009–10 gold authentic jersey](https://store.nba.com/los-angeles-lakers/mens-los-angeles-lakers-kobe-bryant-mitchell-and-ness-gold-2009-10-hardwood-classics-authentic-jersey/t-81690757%2Bp-042078540173%2Bz-8-3711585841):
-   back lettering, number colours, shoulder shape and side panels. Modelled
-   geometry and procedural fabric; product photography is not included.
+   back lettering, number colours, shoulder shape and side panels.
+   `kobe_jersey` builds the frame and calls `scripts/blender/jersey.py`.
+   That script cuts the arched name, varsity numbers, binding and double
+   hem into one mesh before draping it. A small packed texture repeats
+   across the gold fabric. The artwork uses no product photography.
 3. [SpaceX — Starship](https://www.spacex.com/vehicles/starship/design):
    two-stage silhouette, stainless exterior, tiled ship and control surfaces.
    The shelf model simplifies small flight hardware to remain readable.

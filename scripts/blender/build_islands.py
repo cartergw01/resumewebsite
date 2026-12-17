@@ -2625,80 +2625,29 @@ def ninebot_scooter(x,y,angle):
     print(f'SCOOTER: rear ground {h_rear:.3f}, front ground {h_front:.3f}, pitch {math.degrees(pitch):.1f} deg',flush=True)
 
 
-def kobe_jersey(cx,y,cz):
-    """Back of Kobe's 2009–10 gold home jersey, as shown by the NBA Store:
-    purple BRYANT with white edging, white varsity 24 outlined in purple,
-    broad shoulders, a shallow back collar, and purple side panels."""
-    P['jersey_gold']=textured('Jersey · Lakers gold mesh',(.85,.40,.008),(1,.61,.025),'fabric',rough=.8)
-    P['jersey_purple']=material('Jersey · Lakers purple',(.09,.018,.23),rough=.6)
-    P['jersey_white']=material('Jersey · white piping',(.86,.86,.84),rough=.6)
-    P['frame_black']=material('Shadow box · black frame',(.015,.015,.017),rough=.35)
-    P['frame_back']=material('Shadow box · charcoal backing',(.035,.035,.04),rough=.95)
-    fw,fh=.76,1.00
-    box('Shadow box · backing',(cx,y+.012,cz),(fw,.008,fh),'frame_back',.002)
-    for dx,dz,w,h in [(0,fh/2,fw+.06,.05),(0,-fh/2,fw+.06,.05),(-fw/2,0,.05,fh+.06),(fw/2,0,.05,fh+.06)]:
-        box('Shadow box · frame rail',(cx+dx,y-.005,cz+dz),(w,.045,h),'frame_black',.004)
-    # The jersey's outline, from the hem up the side, round the armhole, over
-    # the strap, down into the neck and back out (u across, v up).
-    W,H=.29,.78;bottom=cz-.39
-    half=[(1,0),(.96,.58),(.84,.67),(.73,.82),(.68,1.0),(.35,1.0),(.25,.96),(0,.94)]
-    outline=half+[(-u,v) for u,v in reversed(half[:-1])]
-    at=lambda u,v,dy=0:(cx+u*W,y-.004+dy,bottom+v*H)
-    body=mesh('Jersey · gold body',[at(u,v) for u,v in outline],[tuple(range(len(outline)))],'jersey_gold')
-    # Purple trim with white piping round the neck and both armholes.
-    neck=[(.35,1.0),(.25,.96),(0,.94),(-.25,.96),(-.35,1.0)]
-    curve('Jersey · purple back collar',[at(u,v,-.003) for u,v in neck],.009,'jersey_purple')
-    for side in [-1,1]:
-        arm=[(.96,.58),(.84,.67),(.73,.82),(.68,1.0)]
-        curve('Jersey · purple armhole trim',[at(side*u,v,-.003) for u,v in arm],.010,'jersey_purple')
-        mesh('Jersey · purple side panel',[at(side*u,v,-.003) for u,v in [(1,0),(.96,.58),(.81,.59),(.85,0)]],[(0,1,2,3)],'jersey_purple')
-        curve('Jersey · white side piping',[at(side*.85,.01,-.005),at(side*.81,.59,-.005)],.004,'jersey_white')
-    curve('Jersey · stitched hem',[at(-.98,.025,-.002),at(0,.02,-.002),at(.98,.025,-.002)],.0015,'jersey_gold')
-    font=None
-    for path in ['/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf','/System/Library/Fonts/Supplemental/Impact.ttf']:
-        try:font=bpy.data.fonts.load(path,check_existing=True);break
-        except Exception:pass
-    def glyph(name,text,loc,size,mat,tilt=0,outline=0):
-        data=bpy.data.curves.new(name,'FONT');data.body=text;data.size=size;data.extrude=.0012
-        data.align_x='CENTER';data.align_y='CENTER'
-        if font:data.font=font
-        if outline:data.offset=outline
-        obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
-        obj.location=loc;obj.rotation_euler=(math.pi/2,tilt,0);data.materials.append(P[mat])
-        return obj
-    # The name is upright varsity lettering, arched across the shoulders.
-    word='BRYANT';radius=.58;step=.103
-    for k,ch in enumerate(word):
-        th=(k-(len(word)-1)/2)*step
-        u=math.sin(th)*radius/W;v=.79+(math.cos(th)-1)*radius/H
-        glyph('Jersey · BRYANT letter',ch,at(u,v,-.010),.127,'jersey_purple',th)
-        glyph('Jersey · BRYANT outline',ch,at(u,v,-.007),.127,'jersey_white',th,.003)
-    # Model the angular varsity digits directly instead of substituting a
-    # rounded system font; the 2009–10 number is white inside a purple border.
-    digits=[
-        [[(0,.75),(.18,.75),(.18,.82),(.40,.82),(.46,.76),(.46,.65),(0,.18),(0,0),(.66,0),(.66,.18),(.25,.18),(.66,.60),(.66,.87),(.53,1),(.12,1),(0,.88)]],
-        [[(0,.36),(.40,1),(.61,1),(.61,.33),(.70,.33),(.70,.16),(.61,.16),(.61,0),(.42,0),(.42,.16),(0,.16)],
-         [(.19,.33),(.42,.33),(.42,.70)]],
-    ]
-    scale=.27
-    for digit,contours in enumerate(digits):
-        for mat,dy,offset in [('jersey_purple',-.007,.008),('jersey_white',-.011,0)]:
-            data=bpy.data.curves.new('Jersey · varsity '+str(2 if digit==0 else 4),'CURVE')
-            data.dimensions='2D';data.fill_mode='BOTH';data.extrude=.0005;data.offset=offset
-            for i,points in enumerate(contours):
-                area=sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(points,points[1:]+points[:1]))
-                if (area>0)!=(i==0):points=list(reversed(points))
-                spline=data.splines.new('POLY');spline.points.add(len(points)-1)
-                for p,(u,v) in zip(spline.points,points):p.co=(u*scale,v*scale,0,1)
-                spline.use_cyclic_u=True
-            obj=bpy.data.objects.new('Jersey · '+mat+' number '+str(2 if digit==0 else 4),data)
-            bpy.context.collection.objects.link(obj);data.materials.append(P[mat])
-            obj.location=(cx-.197+digit*.205,y-.004+dy,bottom+.29*H)
-            obj.rotation_euler.x=math.pi/2
-    # A small museum label identifies the framed shirt even at closer views.
-    box('Shadow box · Kobe nameplate',(cx,y-.014,cz-fh/2+.045),(.37,.008,.040),'brass',.002)
-    lettering('Shadow box · Kobe Bryant label','KOBE BRYANT',(cx,y-.020,cz-fh/2+.045),.026,'ink',(math.pi/2,0,0))
-    light('Shadow box · display light',(cx,y-.45,cz+.55),(1,.86,.66),4,.2,(cx,y,cz))
+def kobe_jersey(cx, y, cz):
+    """A pinned jersey in a recessed, gold-lined museum frame."""
+    sys.path.insert(0, str(Path(__file__).parent))
+    from jersey import sew
+    detailed = refined('projects','jersey')
+    frame = material('Shadow box · satin black', (.013,.012,.016), metal=.35, rough=.38)
+    backing = material('Shadow box · charcoal felt', (.023,.019,.030), rough=.95)
+    trim = material('Shadow box · brushed brass', (.65,.37,.095), metal=.67, rough=.39)
+    fw, fh = .84, 1.14
+    box('Shadow box · backing', (cx,y+.016,cz), (fw,.012,fh), backing, .002)
+    for sign in (-1,1):
+        for dx,dz,w,h in [(0,sign*fh/2,fw+.044,.044),(sign*fw/2,0,.044,fh-.044)]:
+            box('Shadow box · frame rail',(cx+dx,y-.012,cz+dz),(w,.068,h),frame,.004)
+            box('Shadow box · inner fillet',(cx+dx*.95,y-.039,cz+dz*.963),
+                (.009 if dx else fw-.035,.009,.009 if dz else fh-.035),trim,.001)
+    sew(cx, y, cz+.50, mesh, material, detailed)
+    box('Shadow box · Kobe nameplate', (cx,y-.004,cz-.483), (.328,.012,.063), trim, .003)
+    lettering('Shadow box · Kobe Bryant label','K O B E   B R Y A N T',(cx,y-.011,cz-.483),.032,'ink')
+    light('Shadow box · display light',(cx-.34,y-.43,cz+.43),(1,.91,.74),4,.30,(cx,y,cz))
+    if detailed:
+        glazing = material('Shadow box · quiet protective glazing', (.24,.27,.29), rough=.18)
+        glazing.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .035
+        box('Shadow box · protective glazing',(cx,y-.036,cz),(fw-.044,.002,fh-.044),glazing,0)
 
 
 def wilson_evolution(x,y,z,r=.24):
@@ -3289,12 +3238,12 @@ def workshop():
             fs.append((n,n+1,n+2,n+3))
     mesh('Tool panel · fine perforations',vs,fs,'ink')
     for i,x in enumerate([-2.2,-1.72]):capture(hammer,0,0,0,scale=(.65,.65,.65),offset=(x,1.79,1.82))
-    for i,x in enumerate([-.98,-.80,-.62]):
+    for i,x in enumerate([-1.33,-1.15,-.97]):
         rod('Driver · shaft',(x,1.80,1.85),(x,1.80,2.10),.008,'steel')
         rod('Driver · rubber handle',(x,1.80,2.10),(x,1.80,2.27),.022,'ink' if i%2 else 'clay')
     # The Stocker wall chart is added with the other clickable project objects.
     # Carter's a Lakers fan: Kobe's gold #24, framed on the wall above the bench.
-    kobe_jersey(-.20,1.80,2.38)
+    kobe_jersey(-.435,1.80,2.455)
     furniture=set(bpy.context.scene.objects)
     # Bench dimensions: 2.35m wide, 80cm deep, 86cm working height.
     for x in [-2.17,2.17]:
