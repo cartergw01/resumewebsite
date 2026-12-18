@@ -2,8 +2,8 @@
 :global(.site-nav-lead) .icon { position: relative; min-width: 44px; }
 :global(.site-nav-social) .icon:hover { background: none; }
 .point {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--cw-paper);
   box-shadow: 0 0 8px 1px rgba(255, 247, 234, 0.55), 0 0 18px 4px rgba(255, 218, 157, 0.24);
