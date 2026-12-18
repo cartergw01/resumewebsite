@@ -194,7 +194,7 @@ a.row:hover .meta { color: var(--simple-text); }
     animation: daylight 520ms ease-in-out 110ms both;
   }
   :global(html[data-simple-theme="light"] body):has(.page):has(> [data-flying="to-world"]) {
-    animation: night 260ms ease-in forwards;
+    animation: night 340ms ease-in forwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {

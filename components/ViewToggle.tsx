@@ -180,12 +180,11 @@ export function ToIslands() {
           }, 8000);
           router.push("/");
         };
-        // Fast at first, so the click registers the instant it lands.
-        page.animate([
-          { transform: "none", filter: "none", opacity: 1 },
-          { transform: "scale(0.97)", filter: "blur(4px)", opacity: 0 },
-        ], { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }).onfinish = go;
-        window.setTimeout(go, 400);
+        // Keep the column still and sharp while the light lifts off the page.
+        page.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 340, easing: "ease-out", fill: "forwards",
+        }).onfinish = go;
+        window.setTimeout(go, 500);
       }}
     >
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">

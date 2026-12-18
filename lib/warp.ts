@@ -1,10 +1,11 @@
 // Both directions follow the same spiral. At one end the particles are
 // pixels of the islands. At the other they meet in the light by Carter's name.
 const PAPER = "255, 247, 234";
-const WARP_DURATION = 1440;
+const COLLAPSE_DURATION = 1440;
+const EXPAND_DURATION = 1900;
 const FLIGHT_DURATION = 680;
-// Start the spiral as the light slows into the centre.
-export const RETURN_ARRIVAL = FLIGHT_DURATION * 0.65;
+// Let the light come to rest in the centre before it opens into the islands.
+export const RETURN_ARRIVAL = 760;
 type Point = { x: number; y: number };
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -34,6 +35,7 @@ export function carriedLight(at: Point, scale = 1) {
 // speed, without measuring the moving element or forcing layout every frame.
 export function flyLight(light: HTMLElement, stop: Point, direction: "to-name" | "to-world") {
   const returning = direction === "to-world";
+  const duration = returning ? RETURN_ARRIVAL : FLIGHT_DURATION;
   light.getAnimations().forEach((animation) => animation.cancel());
   const trail = document.createElement("div");
   Object.assign(trail.style, {
@@ -48,7 +50,7 @@ export function flyLight(light: HTMLElement, stop: Point, direction: "to-name" |
   const frames: Keyframe[] = [], tail: Keyframe[] = [];
   for (let i = 0; i <= 40; i++) {
     const t = i / 40;
-    const u = returning ? (1 - t) ** 3 : smooth(t);
+    const u = returning ? 1 - smooth(t) : smooth(t);
     const bend = 0.8 * u * (1 - u);
     const x = cx + dx * u - dy * bend, y = cy + dy * u + dx * bend;
     const scale = 2.2 - 1.2 * u;
@@ -57,12 +59,12 @@ export function flyLight(light: HTMLElement, stop: Point, direction: "to-name" |
     const vx = dx - dy * slope, vy = dy + dx * slope;
     // Keep angle continuous even if the tangent crosses the negative x axis.
     const angle = Math.atan2(dy, dx) + Math.atan(slope) + (returning ? 0 : Math.PI);
-    const rate = returning ? 3 * (1 - t) ** 2 : 6 * t * (1 - t);
-    const length = Math.min(104, Math.hypot(vx, vy) * rate * 110 / FLIGHT_DURATION) * clamp(t * 9);
+    const speed = Math.hypot(vx, vy) * 6 * t * (1 - t) / duration;
+    const length = (returning ? Math.min(72, speed * 80) : Math.min(104, speed * 110)) * clamp(t * 9);
     tail.push({ transform: `rotate(${angle}rad) scaleX(${length / scale})`, opacity: clamp(length / 24) });
   }
-  trail.animate(tail, { duration: FLIGHT_DURATION, fill: "both" });
-  return light.animate(frames, { duration: FLIGHT_DURATION, fill: "both" });
+  trail.animate(tail, { duration, fill: "both" });
+  return light.animate(frames, { duration, fill: "both" });
 }
 
 // On desktop WebGL can hide both stills. Its source image still gives us
@@ -159,8 +161,17 @@ function sampleIslands(width: number, height: number) {
 // t always runs from intact islands (0) to the single point (1). Using
 // elapsed time for both ends of a streak keeps the spiral identical at
 // 30, 60 and 120Hz, even across a dropped frame.
-function drawDust(context: CanvasRenderingContext2D, motes: Mote[], colors: string[], stars: number, step: number, t: number) {
+function drawDust(
+  context: CanvasRenderingContext2D, motes: Mote[], colors: string[], stars: number,
+  step: number, t: number, expanding: boolean,
+) {
+  const fade = expanding ? smooth((t - 0.12) / 0.22) : smooth(t / 0.23);
+  const opacity = fade * (1 - smooth((t - 0.78) / 0.18));
+  if (!opacity) return;
   const paths = colors.map(() => new Path2D());
+  // Shorter arcs and tails keep the returning islands distinct as they form.
+  const turnScale = expanding ? 0.7 : 1;
+  const trailScale = expanding ? 0.55 : 1;
   for (const mote of motes) {
     const star = mote.bucket >= stars;
     const p = (t - mote.start) / mote.span;
@@ -169,16 +180,16 @@ function drawDust(context: CanvasRenderingContext2D, motes: Mote[], colors: stri
     // The orbit tightens and speeds up near the centre.
     const progress = Math.max(0, p) ** 2;
     const r = mote.radius * (1 - progress);
-    const angle = mote.angle + mote.turn * progress * (0.55 + 0.45 * progress);
+    const turn = mote.turn * turnScale;
+    const angle = mote.angle + turn * progress * (0.55 + 0.45 * progress);
     const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-    const trail = Math.max(0, p - (star ? 0.045 : 0.015)) ** 2;
+    const trail = Math.max(0, p - (star ? 0.045 : 0.015) * trailScale) ** 2;
     const radius = mote.radius * (1 - trail);
-    const theta = mote.angle + mote.turn * trail * (0.55 + 0.45 * trail);
+    const theta = mote.angle + turn * trail * (0.55 + 0.45 * trail);
     path.moveTo(Math.cos(theta) * radius, Math.sin(theta) * radius);
     path.lineTo(x + 0.01, y);
   }
   context.lineCap = "round";
-  const opacity = smooth(t / 0.23) * (1 - smooth((t - 0.78) / 0.18));
   for (let i = 0; i < paths.length; i++) {
     const star = i >= stars;
     context.strokeStyle = colors[i];
@@ -214,6 +225,7 @@ function drawCore(context: CanvasRenderingContext2D, t: number, size: number) {
 
 export function runWarp(canvas: HTMLCanvasElement, direction: "collapse" | "expand", onDone: () => void) {
   const expanding = direction === "expand";
+  const duration = expanding ? EXPAND_DURATION : COLLAPSE_DURATION;
   const width = innerWidth, height = innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = width * dpr; canvas.height = height * dpr;
@@ -240,34 +252,40 @@ export function runWarp(canvas: HTMLCanvasElement, direction: "collapse" | "expa
   }
 
   const animations: Animation[] = [];
-  const animate = (selector: string, end: number, frames: Keyframe[]) => {
+  // On the return, resolve the artwork first, then bring in the title and navigation.
+  const animate = (
+    selector: string, collapseEnd: number, reveal: [number, number],
+    frames: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }],
+  ) => {
+    const [start, end] = expanding ? reveal : [0, collapseEnd];
     document.querySelectorAll(selector).forEach((element) => {
       animations.push(element.animate(frames, {
-        duration: end * WARP_DURATION, delay: expanding ? (1 - end) * WARP_DURATION : 0,
+        duration: (end - start) * duration, delay: start * duration,
         direction: expanding ? "reverse" : "normal", fill: "both", easing: "ease-in-out",
       }));
     });
   };
   const active = '[data-island-scene][data-active="true"]';
-  animate(".site-nav, [data-scene-nav], [data-next-scene]", 0.21, [{ opacity: 1 }, { opacity: 0 }]);
-  animate(`${active} [data-scene-art]`, 0.32, [{ opacity: 1 }, { opacity: 0 }]);
-  animate(`${active} [data-scene-copy]`, 0.47, [
+  animate(".site-nav, [data-scene-nav], [data-next-scene]", 0.21, [0.83, 1]);
+  animate(`${active} [data-scene-art]`, 0.32, [0.62, 0.86]);
+  animate(`${active} [data-scene-copy]`, 0.47, [0.73, 0.96], [
     { opacity: 1, transform: "none" },
-    { opacity: 0, transform: "translateY(8px) scale(0.94)", filter: "blur(5px)" },
+    expanding
+      ? { opacity: 0, transform: "translateY(8px)" }
+      : { opacity: 0, transform: "translateY(8px) scale(0.94)", filter: "blur(5px)" },
   ]);
   // Keep the sky edge to edge while it recedes. Scaling down the entire
   // stage exposed a rotating rectangle behind the particles.
-  animate("[data-island-stage]", 0.74, [{ opacity: 1 }, { opacity: 0 }]);
+  animate("[data-island-stage]", 0.74, [0.18, 0.75]);
 
   const light = carriedLight({ x: cx, y: cy }, 2.2);
-  // On return the flight finishes over the first frames of the halo.
   const start = performance.now();
   let frame = 0, finished = false;
   const draw = (now: number) => {
-    const elapsed = clamp((now - start) / WARP_DURATION);
+    const elapsed = clamp((now - start) / duration);
     const t = expanding ? 1 - elapsed : elapsed;
     context.clearRect(-cx, -cy, width, height);
-    drawDust(context, motes, colors, stars, step, t);
+    drawDust(context, motes, colors, stars, step, t, expanding);
     drawCore(context, t, Math.min(width, height));
     light.style.opacity = String(smooth((t - 0.38) / 0.34));
     if (elapsed < 1) frame = requestAnimationFrame(draw);
