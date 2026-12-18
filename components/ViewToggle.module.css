@@ -10,12 +10,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .icon:not(:hover, :focus-visible) .point {
-    animation: pulse 3.6s ease-in-out infinite;
+    animation: pulse 1.8s ease-in-out infinite;
   }
 }
 @keyframes pulse {
-  0%, 100% { opacity: 0.74; transform: scale(0.94); }
-  50% { opacity: 1; transform: scale(1.1); }
+  0%, 100% { opacity: 0.62; transform: scale(0.9); }
+  40% { opacity: 1; transform: scale(1.2); }
 }
 .icon:hover .point, .icon:focus-visible .point {
   transform: scale(1.2);
