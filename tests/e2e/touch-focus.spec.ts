@@ -57,24 +57,20 @@ test("tablet navigation keeps touch outlines hidden across routes and restores k
 test("project dialogs and island menu do not leave touch focus boxes", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Forces Safari's retained-focus state through CDP.");
   await page.goto("/#projects");
-  const poker = page.getByRole("button", { name: "Poker Odds", exact: true });
-  await expect(poker).toBeVisible();
+  const shield = page.getByRole("button", { name: "Read the Declaration of Independence", exact: true });
+  await expect(shield).toBeVisible();
   await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-travelling", "true");
-  const pin = await poker.evaluate(node => {
-    const point = node.querySelector("span")!.getBoundingClientRect();
-    return { x: point.x, y: point.y };
-  });
-  await page.touchscreen.tap(pin.x, pin.y);
+  await tap(page, shield);
   await expect(page.getByRole("dialog")).toBeVisible();
-  const close = 'button[aria-label="Close poker challenge"]';
+  const close = 'button[aria-label="Close Declaration"]';
   await retainedFocus(page, close);
   await page.keyboard.press("Tab");
   await page.locator(close).focus();
   await expect(page.locator(close)).toHaveCSS("outline-style", "solid");
   await page.locator(close).tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(poker).toBeFocused();
-  await expect(poker).toHaveCSS("outline-style", "none");
+  await expect(shield).toBeFocused();
+  await expect(shield).toHaveCSS("outline-style", "none");
   const writing = '[data-scene-nav] button[aria-label="Show Writing island"]';
   await tap(page, page.locator(writing));
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "writing");

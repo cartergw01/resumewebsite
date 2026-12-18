@@ -14,13 +14,17 @@ async function clickObject(page: Page, object: Locator, touch: boolean) {
 
 const destinations = {
   stocker: "https://stocker-app-one.vercel.app/",
+  "poker-odds": "https://poker-odds-app-pink.vercel.app/",
 };
 
-test("every physical project object opens its own destination without leaving the workshop", async ({ page, context, isMobile }, testInfo) => {
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
+test.beforeEach(async ({ context }) => {
   // Exercise real clicks and new tabs, without depending on third-party uptime.
   for (const href of Object.values(destinations)) await context.route(href, route => route.fulfill({ contentType: "text/html", body: "<title>Project destination</title><p>Project opened.</p>" }));
+});
+
+test("every physical project object opens its own destination without leaving the workshop", async ({ page, isMobile }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto("/#projects");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
   const objects = page.locator("#projects [data-workshop-object]");
@@ -46,49 +50,12 @@ test("every physical project object opens its own destination without leaving th
     await expect(popup).toHaveURL(href);
     await popup.close();
     await expect(page).toHaveURL(/\/#projects$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-entering");
   }
   await page.mouse.move(1, 1);
   await page.screenshot({ path: `/tmp/carter-workshop-${testInfo.project.name}.png` });
   expect(errors).toEqual([]);
-});
-
-test("the chip case plays four scored hands, replays, and restores keyboard focus", async ({ page, isMobile }, testInfo) => {
-  await page.goto("/#projects");
-  const cards = page.getByRole("button", { name: "Poker Odds", exact: true });
-  await expect(cards).toBeVisible();
-  await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-travelling", "true");
-  const islandScroll = await page.evaluate(() => scrollY);
-  if (isMobile) await clickObject(page, cards, true); else { await cards.focus(); await page.keyboard.press("Enter"); }
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Close poker challenge" })).toBeFocused();
-  await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-overlay", "true");
-  // Native modal focus stays inside even when tabbing backwards.
-  await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("link", { name: "Open poker calculator" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
-  for (const [index, answer] of ["10%", "25%", "33.3%", "40%"].entries()) {
-    await expect(dialog.getByText(`Hand ${index + 1} of 4`, { exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: answer, exact: true }).click();
-    await expect(dialog.getByRole("status")).toContainText(index === 0 ? "The answer is 20%." : "Correct.");
-    await expect(dialog.getByRole("group").getByRole("button").first()).toBeDisabled();
-    if (index === 0) await page.screenshot({ path: `/tmp/carter-poker-${testInfo.project.name}.png` });
-    await dialog.getByRole("button", { name: index === 3 ? "Results" : "Next", exact: true }).click();
-  }
-  await expect(dialog.getByRole("heading", { name: "3 of 4 correct." })).toBeVisible();
-  await dialog.getByRole("button", { name: "Play again", exact: true }).click();
-  await expect(dialog.getByText("Hand 1 of 4", { exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(cards).toBeFocused();
-  await expect(cards).toHaveCSS("outline-style", "none");
-  await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-overlay");
-  expect(await page.evaluate(() => scrollY)).toBe(islandScroll);
-  await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
-  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("objects follow the island's perspective and stay inert offstage", async ({ page, isMobile }) => {
@@ -105,18 +72,22 @@ test("objects follow the island's perspective and stay inert offstage", async ({
   }
   await page.getByRole("button", { name: "Show Writing island", exact: true }).click();
   await expect(page.locator("#projects")).toHaveAttribute("inert", "");
-  await expect(page.getByRole("button", { name: "Poker Odds" })).toHaveCount(0);
+  const poker = page.getByRole("link", { name: "Poker Odds Calculator (opens in a new tab)", exact: true });
+  await expect(poker).toHaveCount(0);
   // Finish the existing flight before changing the OS motion preference.
   await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-navigating", "true");
   await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-travelling", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Show Projects island", exact: true }).click();
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
-  const cards = (await page.getByRole("button", { name: "Poker Odds" }).boundingBox())!;
-  // Click in place: auto-scroll into a pinned scene can move the island.
-  await page.mouse.click(cards.x+cards.width/2,cards.y+cards.height/2);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "Close poker challenge" }).click();
+  await expect(poker).toBeVisible();
+  await poker.focus();
+  const popupPromise = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(destinations["poker-odds"]);
+  await popup.close();
+  await expect(page.locator("[data-island-stage]")).not.toHaveAttribute("data-overlay");
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "projects");
   await page.locator("#projects-heading a").click();
   await expect(page).toHaveURL(/\/projects$/);

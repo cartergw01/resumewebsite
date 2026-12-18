@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { islandProjects as projects } from "@/content/portfolio";
 import objects from "@/lib/workshop-objects.json";
 import { ARTWORK_PARALLAX_EVENT } from "@/lib/artwork-perspective";
 import type { ParallaxState } from "./IslandLife";
-import PokerChallenge from "./PokerChallenge";
 import styles from "./WorkshopObjects.module.css";
 import { curios, curiosityClip } from "@/lib/workshop-discoveries";
 import ProjectCue from "./ProjectCue";
@@ -16,7 +15,7 @@ import { hoopShot as shotData, project } from "@/lib/hoop-shot";
 const TaipeiArcade = dynamic(() => import("./TaipeiArcade"), { ssr: false });
 const DeclarationScroll = dynamic(() => import("./DeclarationScroll"), { ssr: false });
 // Only things that open something real are clickable on the island: the
-// project links, the chip case (Poker Odds), the arcade, the shield (the
+// project links (including the poker chip case), the arcade, the shield (the
 // Declaration) and the BLACKPINK light stick (the Pink Venom music video).
 // Every other prop is scenery, so a tap on it reads as the island.
 const curioLinks: Record<string, { href: string; label: string }> = {
@@ -44,18 +43,11 @@ const clipTo = (points: { x: number; y: number }[], scale: number) => `polygon($
 const known = new Set([...projects, ...curios].map(object => object.id));
 const FOUND_KEY = "carter-workshop-discoveries-v1";
 
-const labels: Record<string, string> = {
-  "poker-odds": "Poker Odds",
-};
-
 export default function WorkshopObjects() {
   const layerRef = useRef<HTMLSpanElement>(null);
   const arcadeButton = useRef<HTMLButtonElement>(null);
   const [arcade, setArcade] = useState(false);
-  const pokerButton = useRef<HTMLButtonElement>(null);
-  const restorePokerFocus = useRef(false);
   const [scale, setScale] = useState(0);
-  const [challenge, setChallenge] = useState(false);
   const [declaration, setDeclaration] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const hoopShot = useRef<HoopShotHandle>(null);
@@ -117,18 +109,7 @@ export default function WorkshopObjects() {
     requestAnimationFrame(() => arcadeButton.current?.focus({ preventScroll: true }));
   };
   const playArcade = () => { discover("taipei-run"); setArcade(true); };
-  useLayoutEffect(() => {
-    if (!challenge && restorePokerFocus.current) {
-      restorePokerFocus.current = false;
-      pokerButton.current?.focus({ preventScroll: true });
-    }
-  }, [challenge]);
-  const close = () => {
-    restorePokerFocus.current = true;
-    setChallenge(false);
-  };
   const closeDeclaration = () => { setDeclaration(false); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); };
-  const playPoker = () => { discover("poker-odds"); setChallenge(true); };
 
   return <>
     <span ref={layerRef} className={styles.objects} data-workshop-objects data-direct-navigation
@@ -155,15 +136,14 @@ export default function WorkshopObjects() {
         const [bx, by, bw, bh] = object.bounds;
         const width = Math.max((bw + 10) * scale, 44), height = Math.max((bh + 10) * scale, 44);
         const x = (bx + bw / 2) * scale - width / 2, y = (by + bh / 2) * scale - height / 2;
-        const label = labels[project.id] ?? project.title;
         const pin = <span className={styles.pin} style={{ left: px * scale - x, top: py * scale - y }} />;
         return <span key={project.id} className={styles.position} data-object-position={project.id}
           style={{ left: x, top: y, width, height }}>
-            {project.id === "poker-odds" || project.id === "taipei-run" ?
-              <button ref={project.id === "poker-odds" ? pokerButton : arcadeButton} type="button" className={styles.target} data-workshop-object={project.id}
-                aria-label={label} aria-haspopup="dialog" onClick={project.id === "poker-odds" ? playPoker : playArcade}>{pin}</button> :
+            {project.id === "taipei-run" ?
+              <button ref={arcadeButton} type="button" className={styles.target} data-workshop-object={project.id}
+                aria-label={project.title} aria-haspopup="dialog" onClick={playArcade}>{pin}</button> :
               <a className={styles.target} data-workshop-object={project.id} href={project.href} target="_blank" rel="noopener noreferrer"
-                aria-label={`${label} (opens in a new tab)`} onClick={() => discover(project.id)}>{pin}</a>}
+                aria-label={`${project.title} (opens in a new tab)`} onClick={() => discover(project.id)}>{pin}</a>}
             <ProjectCue id={project.id} bounds={object.bounds} scale={scale} x={x} y={y} />
         </span>;
       })}
@@ -203,7 +183,6 @@ export default function WorkshopObjects() {
       </span>
     </span>
     {arcade && <TaipeiArcade onClose={closeArcade} />}
-    {challenge && <PokerChallenge onClose={close} />}
     {declaration && <DeclarationScroll onClose={closeDeclaration} />}
   </>;
 }
