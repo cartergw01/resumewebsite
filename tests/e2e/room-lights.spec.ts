@@ -9,7 +9,7 @@ test("all three island controls align and stay clear of art and navigation", asy
     { width: 1440, height: 900 }, { width: 1280, height: 720 },
     { width: 1024, height: 768 }, { width: 768, height: 1024 },
     { width: 390, height: 844 }, { width: 320, height: 568 },
-    { width: 844, height: 390 },
+    { width: 844, height: 390 }, { width: 2600, height: 1930 },
   ]) {
     await page.setViewportSize(viewport);
     let firstPosition: { x: number; y: number } | undefined;
@@ -23,10 +23,12 @@ test("all three island controls align and stay clear of art and navigation", asy
       const art = (await scene.locator("[data-scene-art]").boundingBox())!;
       const navigation = (await page.locator("[data-scene-nav]").boundingBox())!;
       expect(button.height).toBeGreaterThanOrEqual(44);
-      // A pull chain centered under the island: its cord starts just inside
-      // the rock, 79% of the rendered 3:2 frame's half-height below center.
-      const halfFrame = Math.min(art.height, art.width * 2 / 3) / 2;
-      expect(Math.abs(button.y - (art.y + art.height / 2 + halfFrame * 0.79))).toBeLessThan(2);
+      // The hit areas line up even though the rock edges have different heights.
+      const frameHeight = Math.min(art.height, art.width * 2 / 3);
+      const top = art.y + (art.height - frameHeight) / 2;
+      const bead = (await control.locator("[data-bead]").boundingBox())!;
+      expect(button.y).toBeGreaterThanOrEqual(top + frameHeight * 0.895 - 1);
+      expect(bead.y).toBeGreaterThan(top + frameHeight * 0.93);
       const center = { x: button.x + button.width / 2, y: button.y };
       expect(center.x).toBeCloseTo(art.x + art.width / 2, 0);
       expect(button.y + button.height).toBeLessThanOrEqual(navigation.y);
@@ -44,6 +46,55 @@ test("all three island controls align and stay clear of art and navigation", asy
       // Lit by default: the bead carries its glow.
       await expect(control.locator("[data-bead]")).not.toHaveCSS("box-shadow", "none");
     }
+  }
+});
+
+test("each cord stays inside the rock through the float, with the beads aligned", async ({ page }) => {
+  await page.goto("/");
+  let firstBeads: number[] | undefined;
+  for (const world of ["work", "writing", "projects"]) {
+    await page.getByRole("button", { name: `Show ${world} island` }).click();
+    const scene = page.locator(`#${world}`);
+    await expect(scene.getByRole("switch")).toBeVisible();
+    await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-travelling", "false");
+    const samples = await scene.evaluate(async node => {
+      const visual = node.querySelector<HTMLElement>("[data-island-visual]")!;
+      const image = visual.querySelector<HTMLImageElement>("img")!;
+      await image.decode();
+      const path = node.querySelector<SVGPathElement>("[data-cord]")!;
+      const bead = node.querySelector<HTMLElement>("[data-bead]")!;
+      // Sample the actual silhouette so a re-render with a different crop
+      // can't quietly move the rock away from the chain again.
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 400;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const animations = node.getAnimations({ subtree: true });
+      return [0, 3500].map(time => {
+        for (const animation of animations) {
+          if (!(animation instanceof CSSAnimation)) continue;
+          if (/tap-hint|chain-sway|island-float/.test(animation.animationName)) {
+            animation.pause();
+            animation.currentTime = animation.animationName.includes("island-float") ? time : 0;
+          }
+        }
+        const box = image.getBoundingClientRect();
+        const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+        const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!);
+        const x = (start.x - box.x - box.width / 2) / scale + canvas.width / 2;
+        const y = (start.y - box.y - box.height / 2) / scale + canvas.height / 2;
+        return { x, y, alpha: ctx.getImageData(x, y, 1, 1).data[3], bead: bead.getBoundingClientRect().y };
+      });
+    });
+    for (const sample of samples) {
+      expect(sample.alpha, world).toBeGreaterThan(200);
+      expect(sample.x).toBeCloseTo(300, 0);
+    }
+    expect(samples[0].y).toBeCloseTo(samples[1].y, 1);
+    expect(samples[0].bead - samples[1].bead).toBeCloseTo(7, 1);
+    firstBeads ??= samples.map(sample => sample.bead);
+    for (const [i, sample] of samples.entries()) expect(sample.bead).toBeCloseTo(firstBeads[i], 0);
   }
 });
 

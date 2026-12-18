@@ -156,7 +156,7 @@
 .writing .artGlow { background: radial-gradient(ellipse, #f7b96b17, transparent 65%); }
 .projects .artGlow { background: radial-gradient(ellipse, #f7b96b12, transparent 65%); }
 .islandLink { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.islandLink { container-type: size; user-select: none; -webkit-user-select: none; }
+.islandLink { z-index: 1; container-type: size; user-select: none; -webkit-user-select: none; }
 .island {
   width: 100%;
   height: 100%;
@@ -174,12 +174,21 @@
    previews, so video, stills and distant islands share the same exposure. */
 .island > img, .island > video, .overviewImage { filter: var(--island-grade); }
 .projects .island { width: 100%; height: 100%; max-height: 100%; }
-/* Once you land, the island floats gently in place; it holds still while
-   the camera travels or enters it. */
-.scene[data-active="true"] .island { animation: island-float 7s ease-in-out infinite; }
-.stage[data-travelling="true"] .island, .stage[data-coasting="true"] .island, .stage[data-entering] .island { animation-play-state: paused; }
+/* The island and cord start and pause together. The surrounding button
+   stays still, so the hit area never moves away from the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-active="true"] :is(.island, .chain) {
+    --float-timing: 7s ease-in-out infinite;
+    animation: island-float var(--float-timing);
+  }
+  .scene[data-active="true"] .islandToggle[data-sway] .chain {
+    animation: island-float var(--float-timing), chain-sway 1.6s ease-out;
+  }
+  .stage:is([data-travelling="true"], [data-coasting="true"], [data-entering], [data-overlay]) :is(.island, .chain) {
+    animation-play-state: paused !important;
+  }
+}
 @keyframes island-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
-@media (prefers-reduced-motion: reduce) { .scene[data-active="true"] .island { animation: none; } }
 /* Opening and closing views: all three islands at a distance. */
 .overview { position: relative; display: block; width: 100%; height: 100%; }
 /* Match the visible size of the rebuilt city, study and workshop. Work's box
@@ -451,7 +460,7 @@
    alongside the float (translate), waits for the camera to settle and stops
    if they swipe on; the transport marks it played (data-hinted) once done. */
 @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .stage[data-travelling="false"]:not([data-entering]) .scene[data-active="true"]:not([data-hinted]) .island { animation: island-float 7s ease-in-out infinite, tap-hint 2.4s ease-in-out .45s both; }
+  .stage[data-travelling="false"]:not([data-entering]) .scene[data-active="true"]:not([data-hinted]) .island { animation: island-float var(--float-timing), tap-hint 2.4s ease-in-out .45s both; }
 }
 @keyframes tap-hint {
   0%, 42%, 82%, 100% { scale: 1; }
@@ -560,12 +569,22 @@
 /* Keep room for the controls above navigation. Their actual position follows
    the contained 3:2 image frame, avoiding the empty space below it on phones. */
 .scene { --island-control-bottom: calc(var(--controls-bottom) + 64px); }
-/* A pull chain hanging from the middle of each island. The solid rock ends
-   about a tenth of the 3:2 frame's height above its foot, so the cord starts
-   just inside it (79% of the half-frame below center) at every size. */
-.sceneControl { position: absolute; z-index: 6; top: calc(50% + min(26.333333cqw, 39.5cqh)); left: 50%; translate: -50% 0; transition: opacity 180ms ease; }
+/* Align the switches to the same contained 3:2 frame. On large screens,
+   clear the deepest island's hit region (Writing, capped at 70svh). */
+.sceneControl {
+  --frame-height: min(66.666667cqw, 100cqh);
+  --drop-start: max(.395 * var(--frame-height), .45 * min(var(--frame-height), 70svh) - 30px);
+  position: absolute;
+  z-index: 0;
+  top: calc(50% + var(--drop-start));
+  left: 50%;
+  translate: -50% 0;
+  transition: opacity 180ms ease;
+}
 :is(.work, .writing, .projects) .art { bottom: calc(var(--island-control-bottom) + 60px); }
 .islandToggle {
+  --overlap: calc(var(--drop-start) - .335 * var(--frame-height));
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -586,12 +605,33 @@
   -webkit-tap-highlight-color: transparent;
   transition: color 220ms ease;
 }
+/* Keep the exposed span above the button grabbable up to the rock. */
+.islandToggle::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--overlap);
+}
 .islandToggle:hover { color: #fff4df; }
 .islandToggle:focus-visible { outline: 2px solid #fff7eae6; outline-offset: 2px; }
 .islandToggle[aria-disabled="true"] { cursor: progress; }
-/* The SVG bends from a fixed anchor. Its endpoint and bead share the same
-   coordinates; the button's layout and focus target never move. */
-.chainCord { flex: none; overflow: visible; pointer-events: none; }
+/* Run the cord up behind the artwork to 83.5% of the frame, inside even
+   the shallower Projects rock. Its silhouette hides the excess cord. */
+.chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transform-origin: 50% calc(-1 * var(--overlap));
+}
+.chainCord {
+  --drop: 34px;
+  height: calc(var(--drop) + var(--overlap));
+  margin-top: calc(-1 * var(--overlap));
+  flex: none;
+  overflow: visible;
+  pointer-events: none;
+}
 .islandToggle[data-dragging] { cursor: grabbing; }
 /* Lit, the bead glows like the tab bar's comet; dark, it's a dim bead. */
 .chainBead {
@@ -618,9 +658,7 @@
   .islandToggle:hover .chainLabel [data-say="pull"] { opacity: 0; }
   .islandToggle:hover .chainLabel [data-say="action"] { opacity: 1; }
 }
-.chain { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
 /* The one-time invitation: a single damped swing from the top of the cord. */
-.islandToggle[data-sway] .chain { animation: chain-sway 1.6s ease-out; }
 @keyframes chain-sway {
   0% { rotate: 0deg; }
   14% { rotate: 6deg; }
@@ -650,6 +688,7 @@
    Its old viewport-wide box extended under longer lines on tall desktops.
    Keep the reading width and fit the island into the space beside it. */
 @media (min-width: 761px) and (min-height: 501px) and (orientation: landscape), (min-width: 1101px) and (min-height: 501px) {
+  .chainCord { --drop: 46px; }
   :is(.work, .writing, .projects) .art {
     left: calc(var(--page-x) + min(var(--copy-measure), (100% - 2 * var(--page-x)) * .45) + clamp(1.5rem, 2vw, 2rem));
     width: auto;
@@ -704,6 +743,3 @@
 .islandLink[data-island-objects] > [data-island-visual] { position: relative; z-index: 1; pointer-events: none; }
 .workshopEntryHit:focus-visible { outline: none; }
 .scene:has(.workshopEntryHit:focus-visible) .copy h2 a { text-decoration-color: #fff7eae6; }
-
-/* The foreground experience owns the frame budget while it is open. */
-.stage[data-overlay] .island { animation-play-state: paused !important; }

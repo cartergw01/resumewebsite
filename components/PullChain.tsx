@@ -1,26 +1,27 @@
-import { useEffect, useId, useRef, useSyncExternalStore, type PointerEvent, type MouseEvent, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type MouseEvent, type RefObject } from "react";
 import styles from "./IslandHome.module.css";
 
-const CORD_LENGTH = 34, DESKTOP_CORD_LENGTH = 46, BEAD_HEIGHT = 9;
-// Keep stacked layouts and short landscape screens clear of navigation.
-const DESKTOP_CORD_QUERY = "(min-width: 761px) and (min-height: 501px) and (orientation: landscape), (min-width: 1101px) and (min-height: 501px)";
-const subscribeCordSize = (notify: () => void) => {
-  const media = window.matchMedia(DESKTOP_CORD_QUERY);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
-};
-const getCordLength = () => window.matchMedia(DESKTOP_CORD_QUERY).matches ? DESKTOP_CORD_LENGTH : CORD_LENGTH;
-const getServerCordLength = () => CORD_LENGTH;
+const CORD_LENGTH = 34, BEAD_HEIGHT = 9;
 
 // The pull chain each island's light hangs from: a hairline cord, a bead
 // that glows while the light is on, and the word for what to do with it.
 // Hovering, focusing or pulling it says what the pull will do instead.
 export function PullChain({ action }: { action: string }) {
   const gradientId = useId();
-  const cordLength = useSyncExternalStore(subscribeCordSize, getCordLength, getServerCordLength);
-  // The anchor and hit area stay still; only the cord and bead move.
+  const svg = useRef<SVGSVGElement>(null);
+  const [cordLength, setCordLength] = useState(CORD_LENGTH);
+  // The shared CSS drop includes the part hidden behind the rock. Keep the
+  // curve in CSS pixels so dragging never needs to measure a moving target.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height) setCordLength(entry.contentRect.height);
+    });
+    observer.observe(svg.current!);
+    return () => observer.disconnect();
+  }, []);
+  // The anchor floats with the island while the button stays put.
   return <span className={styles.chain} aria-hidden="true">
-    <svg className={styles.chainCord} width="1" height={cordLength} viewBox={`-0.5 0 1 ${cordLength}`} overflow="visible" focusable="false">
+    <svg ref={svg} className={styles.chainCord} width="1" viewBox={`-0.5 0 1 ${cordLength}`} overflow="visible" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2={cordLength} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#fff1d7" stopOpacity="0" />

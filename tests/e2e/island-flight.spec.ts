@@ -65,7 +65,7 @@ test("camera pulls back, follows opposite arcs, and retraces the same path", asy
   }
 });
 
-test("island settles before its lights, heading, and switch arrive", async ({ page, isMobile }) => {
+test("the workshop stays evenly lit as the islands settle before their headings and switches arrive", async ({ page, isMobile }) => {
   await page.goto("/");
   for (const [journey, world] of [[1, "writing"], [2, "projects"]] as const) {
     const copy = page.locator(`#${world} [data-scene-copy]`);
@@ -73,9 +73,8 @@ test("island settles before its lights, heading, and switch arrive", async ({ pa
     const brightness = () => page.locator(`#${world} [data-island-visual]`).evaluate(el => Number(getComputedStyle(el).filter.match(/brightness\(([^)]+)\)/)?.[1]));
     await cross(page, journey, 0.84);
     expect((await pose(page, world)).scale).toBeCloseTo(1, 3);
-    // Phones keep the full artwork bright to avoid animating a costly filter;
-    // the individual lights, heading and switch still arrive in sequence.
-    if (isMobile) expect(await brightness()).toBe(1);
+    // The workshop keeps its exposure throughout the approach, even on desktop.
+    if (isMobile || world === "projects") expect(await brightness()).toBe(1);
     else expect(await brightness()).toBeLessThan(0.65);
     await expect(copy).toHaveCSS("opacity", "0");
     await expect(control).toBeHidden();

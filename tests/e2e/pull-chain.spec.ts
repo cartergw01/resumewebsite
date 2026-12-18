@@ -11,14 +11,22 @@ async function study(page: import("@playwright/test").Page) {
 
 test("sideways play bends the cord, swings back, and never toggles the lights", async ({ page }) => {
   const { chain, x, y } = await study(page);
-  const anchor = await chain.locator("svg").boundingBox();
+  // The anchor stays fixed relative to the floating island during a drag.
+  const anchor = () => chain.evaluate(el => {
+    const island = el.closest("[data-island-scene]")!.querySelector("[data-island-visual]")!.getBoundingClientRect();
+    const cord = el.querySelector("svg")!.getBoundingClientRect();
+    return { x: cord.x - island.x, y: cord.y - island.y };
+  });
+  const before = await anchor();
   const initial = await chain.locator("[data-bead]").boundingBox();
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 70, y + 10, { steps: 10 });
   const bead = (await chain.locator("[data-bead]").boundingBox())!;
   expect(bead.x - initial!.x).toBeGreaterThan(20);
-  expect(await chain.locator("svg").boundingBox()).toEqual(anchor);
+  const after = await anchor();
+  expect(after.x).toBeCloseTo(before.x, 1);
+  expect(after.y).toBeCloseTo(before.y, 1);
   await page.mouse.up();
   await expect(chain).toHaveAttribute("aria-checked", "true");
   // A real overshoot, followed by a finite return to rest.

@@ -347,11 +347,12 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
         paintCopy[index]("opacity", copyOpacity.toFixed(4));
         paintRead(index, "cue-opacity", motion.matches ? 1 : outgoing ? 1 - phase(crossing, 0, 0.12) : arrivalCue);
         const arrivingLight = from === 0 ? 0.85 + 0.15 * arrivalLight : 0.34 + 0.16 * approach + 0.5 * arrivalLight;
-        // Touch flights use transform and opacity; animating a full-island
-        // brightness filter adds large offscreen rendering work every frame.
-        // The small window/lamp overlays still supply the arrival lighting.
-        paintRead(index, "island-light", motion.matches || touchScroll.matches ? 1 : outgoing ? 1 - (from === 0 ? 0 : 0.45) * retreat : arrivingLight);
-        paintRead(index, "island-lights", motion.matches ? 1 : outgoing ? 1 - retreat : arrivalLight);
+        // A fast landing used to double the workshop's brightness in a few
+        // frames. Keep its exposure steady in both directions and let the
+        // pull switch control the lights. Touch flights skip filters too.
+        const steadyLight = motion.matches || worlds[index].id === "projects";
+        paintRead(index, "island-light", steadyLight || touchScroll.matches ? 1 : outgoing ? 1 - (from === 0 ? 0 : 0.45) * retreat : arrivingLight);
+        paintRead(index, "island-lights", steadyLight ? 1 : outgoing ? 1 - retreat : arrivalLight);
         // Distinct, reversible welcomes: city blocks first, then the tower;
         // the reading lamp precedes warm paper. The workshop screen stays lit:
         // fading it out and back in on arrival read as a flicker.
