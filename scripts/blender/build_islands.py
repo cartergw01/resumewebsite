@@ -3609,10 +3609,12 @@ def camera_and_lights(scene):
 # face and phosphorescent indexes. Night lights ("Glow ·") go dark.
 STAYS_LIT=('Moon','Rim','Cliff','Sky','Monitor','Night ·','City')
 UNSWITCHED_MATERIALS=('Screen','Monitor','Window','display','backlight','Omega clock ·')
-# What dims rather than staying at full brightness with the lights off: the
-# iPad's screen (to a faint glow, its glass dark so the spotlight cannot
-# light its picture) and its Magic Keyboard's backlight.
-DIMMED={'iPad Pro · Screen display':.06,'Magic Keyboard · key backlight':.06}
+# Device exceptions to UNSWITCHED_MATERIALS. The desk retains a faint glow,
+# while the arcade screen, marquee and PLAY sign power down completely.
+DEVICE_OFF_LEVELS={
+    'iPad Pro · Screen display':.06,'Magic Keyboard · key backlight':.06,
+    'Arcade · Taipei Run game screen · display':0,'Arcade · display lettering':0,
+}
 # With the lights off, one spotlight picks out what each room is about: the
 # open notebook on the study's desk, the computer on the workshop's bench.
 # Points are in each turned furniture group's own space (see writing() and
@@ -3640,7 +3642,7 @@ def subject_spotlight(world):
 def switched(mat):
     """Whether switching the room's lights off changes this material's glow."""
     if not mat or not mat.use_nodes:return False
-    if mat.name in DIMMED:return True
+    if mat.name in DEVICE_OFF_LEVELS:return True
     if any(word in mat.name for word in UNSWITCHED_MATERIALS):return False
     bs=mat.node_tree.nodes.get('Principled BSDF')
     return bool(bs and bs.inputs['Emission Strength'].default_value>0)
@@ -3649,16 +3651,16 @@ def switched(mat):
 def lights_out(scene,world):
     """The same night with the room's lights switched off: lamps, bulbs,
     festoons, night lights and their glow go dark; moonlight, windows and
-    screens stay (the iPad's and its keyboard backlight dim), and a
+    the computer monitor stay on, the arcade goes dark, and a
     spotlight falls on the room's subject."""
     for obj in list(scene.objects):
         if (obj.type=='LIGHT' and not obj.name.startswith(STAYS_LIT)) or '· haze' in obj.name:
             bpy.data.objects.remove(obj,do_unlink=True)
     subject_spotlight(world)
     for mat in bpy.data.materials:
-        if mat.name in DIMMED:
+        if mat.name in DEVICE_OFF_LEVELS:
             bs=mat.node_tree.nodes['Principled BSDF']
-            bs.inputs['Emission Strength'].default_value*=DIMMED[mat.name]
+            bs.inputs['Emission Strength'].default_value*=DEVICE_OFF_LEVELS[mat.name]
             # Only the glow carries the picture; the glass itself stays dark.
             for link in list(bs.inputs['Base Color'].links):mat.node_tree.links.remove(link)
             bs.inputs['Base Color'].default_value=(.02,.02,.022,1)
@@ -3681,7 +3683,7 @@ LIGHT_SOURCES={
     'projects':[('lamp',('Eave lamp',)),('luca',('Luca sconce',)),('purple',('Glow · purple','Glow · post','Glow · roof beam')),
                 ('gold',('Glow · gold','Glow · bench edge')),('festoon',('Festoon',)),
                 ('task',('Workshop · task strip','Workshop · practical LED strip','Court floodlight','Shelf LED ·')),('ball',('Lightstick',)),
-                ('devices',('iPad Pro','Magic Keyboard','Cybertruck model','Scooter','Shadow box','Starship display')),('spot',('Spotlight',))],
+                ('devices',('Arcade ·','iPad Pro','Magic Keyboard','Cybertruck model','Scooter','Shadow box','Starship display')),('spot',('Spotlight',))],
 }
 
 
@@ -3702,7 +3704,7 @@ def light_masks(scene,world,output):
     lights,glows={},{}
     for obj in scene.objects:
         if obj.type=='LIGHT' and not obj.name.startswith(STAYS_LIT):lights[obj]=obj.data.energy
-        elif obj.type in {'MESH','CURVE'}:
+        elif obj.type in {'MESH','CURVE','FONT'}:
             for slot in obj.material_slots:
                 if not switched(slot.material):continue
                 # A copy for this object alone, so each glow can be lit alone.

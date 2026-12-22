@@ -195,15 +195,14 @@ with no sunrise or sunset in between.
 
 ### Room lights
 
-The study (Writing) and the workshop (Projects) each have a light switch, a
-small wall-plate button where Work has its sun and moon
-(`components/RoomLightSwitch.tsx`, `lib/room-lights.ts`). Off, the room is the
-same night without its lamps, bulbs and festoons: `--time dark` opens the saved
-night scene and `lights_out` in the build script removes every light but the
-moon rig, switches off every glowing material but screens and windows (the
-LED strips, lava lamp and LED ball go dark too), and hangs one spotlight over
-the room's subject (`SPOTLIGHT`): the open notebook in the study, the computer
-in the workshop. `export_variant.mjs` publishes it with the
+The study (Writing) and the workshop (Projects) each have a pull cord
+(`components/RoomLightSwitch.tsx`, `lib/room-lights.ts`). To render the room
+with its lights off, `--time dark` opens the saved night scene and `lights_out`
+switches off the lamps, festoons, LED strips, lava lamp and LED ball.
+The arcade screen, marquee and PLAY sign switch with the workshop devices.
+The computer monitor stays on. Moonlight and the view through the windows
+remain, and a spotlight picks out the open notebook in the study or the
+computer in the workshop. `export_variant.mjs` publishes it with the
 night still's crop as `darkSrc`.
 
 One flip plays out fixture by fixture (`lib/light-switch.ts`): the lamp warms

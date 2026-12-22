@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import objects from "../../lib/workshop-objects.json" with { type: "json" };
 
 test("all three island controls align and stay clear of art and navigation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Touch behavior is covered by the switch tests below.");
@@ -96,6 +97,27 @@ test("each cord stays inside the rock through the float, with the beads aligned"
     firstBeads ??= samples.map(sample => sample.bead);
     for (const [i, sample] of samples.entries()) expect(sample.bead).toBeCloseTo(firstBeads[i], 0);
   }
+});
+
+test("the workshop switch powers down the Taipei Run screen", async ({ page }) => {
+  await page.goto("/#projects");
+  // The WebGL switch and the still fallback both use these two renders.
+  // Sample inside the screen at the cabinet's projected interaction point.
+  const screenBrightness = (state: "on" | "off") =>
+    page.locator(`#projects img[data-lights-${state}]`).evaluate(async (element, [x, y]) => {
+      const image = element as HTMLImageElement;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, .5 - x, .5 - y, 1200, 800);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return (r + g + b) / 3;
+    }, objects["taipei-run"].point);
+  expect(await screenBrightness("on")).toBeGreaterThan(80);
+  await page.getByRole("switch", { name: "workshop lights" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-projects-lights", "off");
+  expect(await screenBrightness("off")).toBeLessThan(30);
 });
 
 for (const [world, room] of [["writing", "study"], ["projects", "workshop"]] as const) {

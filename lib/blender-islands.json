@@ -1991,7 +1991,7 @@
       909.869,
       234.111
     ],
-    "darkSrc": "/blender/island-projects-dark-c3463816.webp",
+    "darkSrc": "/blender/island-projects-dark-c0259628.webp",
     "lightMasks": {
       "sources": [
         "lamp",
@@ -2005,13 +2005,13 @@
         "spot"
       ],
       "src": [
-        "/blender/light-projects-0-9fb4cd67.webp",
-        "/blender/light-projects-1-8ad2d19c.webp",
-        "/blender/light-projects-2-c69df937.webp"
+        "/blender/light-projects-0-056eefe3.webp",
+        "/blender/light-projects-1-0313cbab.webp",
+        "/blender/light-projects-2-8f246848.webp"
       ],
       "extents": [
         [
-          0.225,
+          0.227,
           0.377
         ],
         [
@@ -2031,7 +2031,7 @@
           0.583
         ],
         [
-          0.297,
+          0.298,
           0.833
         ],
         [
@@ -2039,8 +2039,8 @@
           0.578
         ],
         [
-          0.325,
-          0.565
+          0.137,
+          0.553
         ],
         [
           0.408,
