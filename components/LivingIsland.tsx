@@ -154,9 +154,6 @@ export default function LivingIsland({ artwork, landmark, world, preview, poster
                 the real tower spells its messages (lib/work-entry.ts). */}
             {"Work".split("").map((letter, index) => <text key={letter} className={motionStyles.towerLetter} data-tower-letter={index}
               x={towerFloors[index].x} y={towerFloors[index].y} fontSize={towerFloors[index].height * .72} textAnchor="middle" dominantBaseline="central">{letter}</text>)}
-            <g data-city-entry-window data-corners={JSON.stringify(city.entryWindow)}>
-              <path className={motionStyles.entryWindow} d={artworkOutline(city.entryWindow)} fill="#eacd96" />
-            </g>
           </svg>
           {warm ? <CityFireworks tower={city.tower} launch={"life" in city ? (city.life as Life).fireworks : undefined} className={`${motionStyles.fireworks} ${motionStyles.nightOnly}`} /> : null}
         </> : <svg className={motionStyles.details} data-reads="island-lights:opacity:.4" viewBox="0 0 1200 800" aria-hidden="true">

@@ -85,12 +85,11 @@
 @media (prefers-reduced-transparency: reduce) { .dialog::backdrop { background: #030611e6; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 .dialog[open]::backdrop { animation: veil-in 220ms ease-out both; }
-.dialog[data-note-motion="opening"] :is(.dismiss, .arrow) { animation: controls-in 200ms 100ms ease-out both; }
+.dialog[data-note-motion="opening"] :is(.dismiss, .arrow) { animation: veil-in 200ms 100ms ease-out both; }
 .dialog[data-note-motion="closing"]::backdrop { animation: veil-out 200ms ease-in both; }
 .dialog[data-note-motion="closing"] :is(.dismiss, .arrow) { animation: veil-out 140ms ease-in both; }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes controls-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .dialog[open]::backdrop, .dialog[data-note-motion] :is(.dismiss, .arrow) { animation: none; }
   .arrow { transition: none; }

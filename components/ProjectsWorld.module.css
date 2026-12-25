@@ -1,5 +1,4 @@
 .page.page { background: #030611; --topic-accent: 217 183 134; --topic-warm: 244 210 163; }
-.page.page::before, .page.page::after { content: none; }
 .page > [data-galaxy-background] { opacity: .4; }
 .main.main { width: var(--subpage-column); padding-top: var(--subpage-top); }
 /* The header's hairline is the list's top edge; each row brings its own padding. */
@@ -7,7 +6,6 @@
 .page :global(.project-list) { border-top: 0; }
 .page :global(.project-row) { border-bottom-color: #eddbbf24; }
 .page :global(.project-shot) { border-color: #eddbbf29; background: #030611; }
-.page :global(.project-row-copy > span) { color: #fff7ead1; }
 @media (max-width: 760px) {
   .page :global(.project-row) { grid-template-columns: minmax(0, 1fr) auto; gap: .875rem .75rem; }
   .page :global(.project-row-copy) { display: contents; }

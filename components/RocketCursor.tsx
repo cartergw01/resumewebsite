@@ -64,65 +64,6 @@ const LAUNCH_IGNITION_PARTICLES = 12;
 const ROCKET_OPACITY_TRANSITION = "opacity 0.24s ease-out";
 const ROUTE_COMMIT_TIMEOUT = 8_000;
 
-type WorldAsset = {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-  height: number;
-  width: number;
-};
-
-const worldAssetCache = new Map<string, WorldAsset>();
-const worldAssetLoads = new Map<string, Promise<void>>();
-
-function absoluteAssetUrl(url: string) {
-  return new URL(url, window.location.href).href;
-}
-
-function backgroundImageUrl(value: string) {
-  const match = value.match(/url\((['"]?)(.*?)\1\)/);
-  return match?.[2] ? absoluteAssetUrl(match[2]) : null;
-}
-
-function loadWorldAsset(url: string) {
-  const absoluteUrl = absoluteAssetUrl(url);
-  if (worldAssetCache.has(absoluteUrl)) return;
-  if (worldAssetLoads.has(absoluteUrl)) return;
-
-  const load = new Promise<void>((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        worldAssetCache.set(absoluteUrl, {
-          canvas,
-          ctx,
-          height: img.naturalHeight,
-          width: img.naturalWidth,
-        });
-      }
-      resolve();
-    };
-    img.onerror = () => resolve();
-    img.src = absoluteUrl;
-  });
-
-  worldAssetLoads.set(absoluteUrl, load);
-}
-
-function cssLength(value: string, basis: number, natural: number) {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === "auto") return natural;
-  if (trimmed.endsWith("%")) return basis * (Number.parseFloat(trimmed) / 100);
-  if (trimmed.endsWith("px")) return Number.parseFloat(trimmed);
-  const numeric = Number.parseFloat(trimmed);
-  return Number.isFinite(numeric) ? numeric : natural;
-}
-
 function isModifiedNavigationClick(e: MouseEvent) {
   return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 }
@@ -142,14 +83,6 @@ function launchEase(t: number) {
 
 function clamp01(t: number) {
   return Math.max(0, Math.min(t, 1));
-}
-
-function launchTakeoffProgress(t: number) {
-  const takeoffT = clamp01((t - LAUNCH_IGNITION_FRACTION) / (1 - LAUNCH_IGNITION_FRACTION));
-  // A real launch gathers thrust, then accelerates. The previous stacked
-  // ease-outs covered almost the whole screen in the first half of the
-  // animation, which made a nominally 290 ms transition read as ~145 ms.
-  return Math.pow(takeoffT, 1.8);
 }
 
 function rocketExhaustPoint(
@@ -220,47 +153,6 @@ function anchorFromEventTarget(e: MouseEvent) {
   }
 
   return null;
-}
-
-function isOpaqueWorldOrbClick(link: HTMLAnchorElement, clientX: number, clientY: number) {
-  const visual = link.parentElement?.querySelector<HTMLElement>(".world-visual");
-  if (!visual) return false;
-
-  const style = window.getComputedStyle(visual);
-  const assetUrl = backgroundImageUrl(style.backgroundImage);
-  if (!assetUrl) return false;
-
-  const asset = worldAssetCache.get(assetUrl);
-  if (!asset) {
-    loadWorldAsset(assetUrl);
-    // If the alpha mask is still loading, prefer a reliable first tap over a
-    // dead-feeling mobile hit target. Later taps use the precise pixel check.
-    return true;
-  }
-
-  const visualRect = visual.getBoundingClientRect();
-  const [rawSizeX = "auto", rawSizeY = "auto"] = style.backgroundSize.split(/\s+/);
-  let renderedWidth = cssLength(rawSizeX, visualRect.width, asset.width);
-  const renderedHeight = rawSizeY === "auto"
-    ? renderedWidth * (asset.height / asset.width)
-    : cssLength(rawSizeY, visualRect.height, asset.height);
-
-  if (rawSizeX === "auto" && rawSizeY !== "auto") {
-    renderedWidth = renderedHeight * (asset.width / asset.height);
-  }
-
-  const baselineShift = Number.parseFloat(style.getPropertyValue("--world-baseline-shift")) || 0;
-  const renderedLeft = visualRect.left + (visualRect.width - renderedWidth) / 2;
-  const renderedTop = visualRect.top + visualRect.height - renderedHeight + baselineShift;
-  const imageX = ((clientX - renderedLeft) / renderedWidth) * asset.width;
-  const imageY = ((clientY - renderedTop) / renderedHeight) * asset.height;
-
-  if (imageX < 0 || imageY < 0 || imageX >= asset.width || imageY >= asset.height) {
-    return false;
-  }
-
-  const alpha = asset.ctx.getImageData(Math.floor(imageX), Math.floor(imageY), 1, 1).data[3];
-  return alpha > 24;
 }
 
 // Undoes the browser's popover box (see syncTopLayer); no effect otherwise.
@@ -544,21 +436,18 @@ export function RocketCursor() {
       openInNewTab = false,
       originX,
       originY,
-      showArrival = false,
     }: {
       href?: string;
       isExternal?: boolean;
       openInNewTab?: boolean;
       originX: number;
       originY: number;
-      showArrival?: boolean;
     }) => {
       if (transitionPhase !== "idle" || prefersReduced) return false;
 
       // A new activation owns the transition layer. External links can leave
       // the current page in place, so discard any fading residue from the prior
       // launch before starting another instead of compounding draw work.
-      warpBurstDone = false;
       pendingArrivalPath = null;
       particles.length = 0;
       shockwaves.length = 0;
@@ -566,7 +455,7 @@ export function RocketCursor() {
       clearEffectsCanvas();
 
       launchDuration = cursorEnabled ? LAUNCH_DURATION : TOUCH_LAUNCH_DURATION;
-      const showArrivalEffect = showArrival && cursorEnabled;
+      const showArrivalEffect = Boolean(href) && !isExternal && cursorEnabled;
 
       setTransitionPhase("launching");
       isHovering  = false;
@@ -608,8 +497,7 @@ export function RocketCursor() {
       const sx = ignitionPoint.x;
       const sy = ignitionPoint.y;
 
-      const ignitionParticleLimit = cursorEnabled ? LAUNCH_IGNITION_PARTICLES : 14;
-      const ignitionCount = Math.min(ignitionParticleLimit, PARTICLE_CAP - particles.length);
+      const ignitionCount = cursorEnabled ? LAUNCH_IGNITION_PARTICLES : 14;
       for (let i = 0; i < ignitionCount; i++) {
         const spread = (Math.random() - 0.5) * 1.5;
         const ignitionSpeed = 2.2 + Math.random() * 3.4;
@@ -961,12 +849,6 @@ export function RocketCursor() {
         return;
       }
 
-      if (link.classList.contains("world-orb-link") && !isOpaqueWorldOrbClick(link, e.clientX, e.clientY)) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-
       // Launch origin: pointer clicks/taps use the exact activation point; keyboard
       // link activation falls back to the link center so every route transition
       // still gets the launch instead of a hidden 0,0 animation.
@@ -981,7 +863,6 @@ export function RocketCursor() {
         openInNewTab: Boolean(newTabHref),
         originX,
         originY,
-        showArrival: Boolean(internalHref),
       });
     };
 
@@ -993,9 +874,6 @@ export function RocketCursor() {
       if (!cursorEnabled && target.closest("[data-rocket-quiet-taps]")) return;
 
       const link = target.closest("a[href]") as HTMLAnchorElement | null;
-      const href = link?.getAttribute("href") ?? "";
-      if (href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
-
       // Real navigation links are handled by onNavClick so the route-transition
       // effect stays consistent. This branch is only for decorative click bursts
       // inside subpage content.
@@ -1034,7 +912,7 @@ export function RocketCursor() {
         const takeoffT = clamp01(
           (rawT - LAUNCH_IGNITION_FRACTION) / (1 - LAUNCH_IGNITION_FRACTION),
         );
-        const riseEase = launchTakeoffProgress(rawT);
+        const riseEase = Math.pow(takeoffT, 1.8);
         const scaleEase = smootherStep(takeoffT);
         const straightenEase = smootherStep(takeoffT * 1.35);
         const ignitionLift = 4 * smootherStep(ignitionT);
@@ -1216,22 +1094,20 @@ export function RocketCursor() {
       const requestedParticles = Math.floor(launchParticleBudget);
       launchParticleBudget -= requestedParticles;
       const emitCount = Math.min(requestedParticles, PARTICLE_CAP - particles.length);
-      if (emitCount > 0) {
-        for (let i = 0; i < emitCount; i++) {
-          const driftSpd = 0.9 + Math.random() * 1.4;
-          particles.push({
-            x:       tipX + (Math.random() - 0.5) * 8,
-            y:       tipY + (Math.random() - 0.5) * 6,
-            vx:      pDirX * driftSpd + (Math.random() - 0.5) * 0.24,
-            vy:      pDirY * driftSpd + (Math.random() - 0.5) * 0.24,
-            size:    0.5 + Math.random() * 1.8,
-            life:    0,
-            maxLife: 18 + Math.random() * 14,
-            r:       255,
-            g:       110 + Math.floor(Math.random() * 70),
-            b:        10 + Math.floor(Math.random() * 30),
-          });
-        }
+      for (let i = 0; i < emitCount; i++) {
+        const driftSpd = 0.9 + Math.random() * 1.4;
+        particles.push({
+          x:       tipX + (Math.random() - 0.5) * 8,
+          y:       tipY + (Math.random() - 0.5) * 6,
+          vx:      pDirX * driftSpd + (Math.random() - 0.5) * 0.24,
+          vy:      pDirY * driftSpd + (Math.random() - 0.5) * 0.24,
+          size:    0.5 + Math.random() * 1.8,
+          life:    0,
+          maxLife: 18 + Math.random() * 14,
+          r:       255,
+          g:       110 + Math.floor(Math.random() * 70),
+          b:        10 + Math.floor(Math.random() * 30),
+        });
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {

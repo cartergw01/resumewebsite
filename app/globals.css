@@ -21,10 +21,7 @@
 :root {
   --cw-paper: #fff7ea;
   --cw-muted: rgba(255, 247, 234, 0.72);
-  --cw-dim: rgba(255, 247, 234, 0.52);
-  --cw-line: rgba(218, 232, 255, 0.13);
   --cw-deep: #030611;
-  --cw-panel: rgba(7, 12, 25, 0.62);
   --cw-ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Phones held sideways put the notch inside the page; gutters clear it. */
   --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
@@ -38,10 +35,7 @@
   --type-caption: 0.72rem;
   --type-small: 0.875rem;
   --type-body: 1rem;
-  --type-lead: 1.125rem;
-  --leading-tight: 1.02;
   --leading-body: 1.68;
-  --tracking-caps: 0.115em;
   /* Work, Writing and Projects share one type scale below their headers:
      a section label, an entry title, body copy and a date. */
   --topic-label-size: 0.8125rem;
@@ -90,8 +84,6 @@ body {
   --foreground: #ecf4ff;
   --muted: rgba(214, 228, 245, 0.72);
   --line: rgba(180, 210, 255, 0.1);
-  --panel: rgba(12, 26, 48, 0.42);
-  --panel-strong: rgba(10, 22, 42, 0.58);
   --accent: #ff8b4b;
   --accent-soft: rgba(255, 139, 75, 0.1);
   --accent-strong: rgba(255, 139, 75, 0.22);
@@ -117,7 +109,7 @@ body {
   padding-top: var(--nav-clearance) !important;
 }
 
-.portfolio-card-profile {
+.portfolio-card-profile, .portfolio-card-archive {
   border: 1px solid var(--glass-border);
   background: var(--work-panel-surface);
   contain: layout style;
@@ -135,14 +127,6 @@ body {
     inset 0 1px 0 var(--glass-highlight);
 }
 
-.portfolio-card-archive {
-  border: 1px solid var(--glass-border);
-  background: var(--work-panel-surface);
-  contain: layout style;
-  box-shadow:
-    0 8px 32px rgba(0, 8, 24, 0.36),
-    inset 0 1px 0 var(--glass-highlight);
-}
 
 .portfolio-paper {
   border: 1px solid var(--glass-border);
@@ -541,7 +525,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   font-weight: 600;
   letter-spacing: 0.01em;
   text-decoration: none;
-  transition: color 150ms var(--cw-ease), background 150ms var(--cw-ease), transform 200ms var(--cw-ease), text-shadow 200ms var(--cw-ease);
   white-space: nowrap;
 }
 
@@ -560,18 +543,14 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 }
 
 .site-nav-social a {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
   padding: 0 10px;
   color: rgba(255, 247, 234, 0.58);
-  transition: color 150ms var(--cw-ease), background 150ms var(--cw-ease), transform 200ms var(--cw-ease);
 }
 
 .site-nav-social a svg {
   width: 18px;
   height: 18px;
-  transition: transform 200ms var(--cw-ease), filter 200ms var(--cw-ease);
 }
 
 .site-nav-social a:hover {
@@ -595,757 +574,8 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   transition: transform 200ms var(--cw-ease), filter 200ms var(--cw-ease);
 }
 
-/* Landing page */
-.cosmic-home {
-  --journey-r: 143;
-  --journey-g: 183;
-  --journey-b: 255;
-  --home-space-xs: clamp(0.5rem, 1vw, 0.75rem);
-  --home-space-sm: clamp(0.85rem, 1.4vw, 1.15rem);
-  --home-space-md: clamp(1.35rem, 2.2vw, 2rem);
-  --home-space-lg: clamp(2.25rem, 4vw, 3.75rem);
-  --home-space-xl: clamp(4.5rem, 8vw, 7rem);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
-  color: var(--cw-paper);
-  background:
-    radial-gradient(ellipse at 21% 18%, rgba(116, 124, 255, 0.2), transparent 30rem),
-    radial-gradient(ellipse at 82% 72%, rgba(219, 83, 167, 0.13), transparent 32rem),
-    radial-gradient(ellipse at 50% 112%, rgba(34, 78, 138, 0.24), transparent 36rem),
-    linear-gradient(180deg, #01020a 0%, #030615 45%, #050716 68%, #010208 100%);
-  isolation: isolate;
-}
-
-.cosmic-home::before,
-.cosmic-home::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.cosmic-home::before {
-  z-index: 0;
-  opacity: 0.96;
-  background:
-    radial-gradient(ellipse at 50% 50%, rgba(1, 2, 8, 0) 0 42%, rgba(1, 2, 8, 0.48) 74%, rgba(1, 2, 8, 0.84) 100%),
-    linear-gradient(180deg, rgba(1, 2, 8, 0.08) 0%, rgba(1, 2, 8, 0.2) 58%, rgba(1, 2, 8, 0.56) 100%),
-    image-set(
-      url("/cosmic-hero-desktop.webp") 1x,
-      url("/cosmic-hero-desktop-2x.webp") 2x
-    );
-  background-position: 45% top;
-  background-repeat: no-repeat;
-  background-size: max(122vw, 118rem) auto;
-}
-
-.cosmic-home::after {
-  z-index: 1;
-  background:
-    radial-gradient(ellipse at 24% 19%, rgba(255, 218, 174, 0.16), transparent 22rem),
-    radial-gradient(ellipse at 24% 24%, rgba(102, 111, 255, 0.18), transparent 31rem),
-    linear-gradient(112deg, transparent 0 15%, rgba(83, 118, 255, 0.08) 24%, rgba(255, 168, 119, 0.1) 32%, transparent 48%),
-    linear-gradient(90deg, rgba(1, 2, 8, 0.74), transparent 24%, transparent 78%, rgba(1, 2, 8, 0.78)),
-    radial-gradient(ellipse at 50% 46%, transparent 0 50%, rgba(1, 2, 8, 0.22) 78%, rgba(1, 2, 8, 0.68) 100%),
-    linear-gradient(180deg, rgba(1, 2, 8, 0.02) 0%, transparent 32%, transparent 70%, rgba(1, 2, 8, 0.42) 100%),
-    radial-gradient(circle at 11% 22%, rgba(255, 252, 240, 0.95) 0 0.055rem, transparent 0.075rem),
-    radial-gradient(circle at 72% 16%, rgba(185, 209, 255, 0.86) 0 0.052rem, transparent 0.078rem),
-    radial-gradient(circle at 38% 68%, rgba(255, 255, 255, 0.78) 0 0.045rem, transparent 0.07rem),
-    radial-gradient(circle at 84% 76%, rgba(204, 223, 255, 0.7) 0 0.04rem, transparent 0.066rem),
-    radial-gradient(circle at 24% 84%, rgba(255, 247, 224, 0.62) 0 0.035rem, transparent 0.06rem),
-    radial-gradient(circle at 57% 36%, rgba(151, 184, 255, 0.58) 0 0.032rem, transparent 0.054rem),
-    radial-gradient(circle at 91% 44%, rgba(255, 255, 255, 0.5) 0 0.03rem, transparent 0.052rem),
-    radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.4) 0 0.022rem, transparent 0.043rem),
-    radial-gradient(circle at 67% 71%, rgba(187, 211, 255, 0.36) 0 0.02rem, transparent 0.04rem),
-    radial-gradient(circle at 8% 63%, rgba(255, 247, 226, 0.32) 0 0.018rem, transparent 0.038rem);
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    13.5rem 15.25rem,
-    18.75rem 16.5rem,
-    23rem 21rem,
-    31rem 28rem,
-    41rem 36rem,
-    52rem 48rem,
-    67rem 58rem,
-    7.5rem 8.5rem,
-    9.75rem 10.5rem,
-    12.25rem 11.5rem;
-  background-position:
-    center,
-    center,
-    center,
-    center,
-    center,
-    center,
-    0.8rem 1.2rem,
-    6rem 2.5rem,
-    3rem 8rem,
-    11rem 7rem,
-    5rem 12rem,
-    18rem 3rem,
-    24rem 15rem,
-    2.5rem 1.75rem,
-    4.8rem 5.2rem,
-    8.3rem 3.6rem;
-  opacity: 0.96;
-}
-
-.cosmic-home main {
-  position: relative;
-  z-index: 4;
-  isolation: isolate;
-}
-
-.cosmic-home main::before,
-.cosmic-home main::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cosmic-home main::before {
-  z-index: -4;
-  background:
-    radial-gradient(ellipse at 18% 12%, rgba(255, 221, 182, 0.18), transparent 18rem),
-    radial-gradient(ellipse at 28% 20%, rgba(103, 112, 255, 0.18), transparent 27rem),
-    radial-gradient(ellipse at 82% 70%, rgba(190, 65, 162, 0.14), transparent 31rem),
-    linear-gradient(118deg, transparent 0 18%, rgba(120, 145, 255, 0.09) 29%, rgba(255, 173, 121, 0.07) 39%, transparent 58%),
-    linear-gradient(180deg, rgba(1, 2, 8, 0.04) 0%, transparent 40%, rgba(1, 2, 8, 0.14) 100%);
-  background-position: center top;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  mix-blend-mode: screen;
-}
-
-.cosmic-home main::after {
-  z-index: -3;
-  background:
-    linear-gradient(180deg, rgba(1, 3, 10, 0.08) 0%, transparent 36%, rgba(1, 3, 10, 0.16) 100%),
-    linear-gradient(90deg, rgba(1, 3, 10, 0.58), transparent 30%, transparent 70%, rgba(1, 3, 10, 0.56));
-}
-
-.cosmic-sky {
-  position: fixed;
-  top: -14svmax;
-  left: -14svmax;
-  right: -14svmax;
-  height: calc(100svh + 28svmax);
-  z-index: 2;
-  overflow: hidden;
-  pointer-events: none;
-  contain: paint;
-  will-change: transform;
-}
-
-.star-depth,
-.star-depth::before,
-.star-depth::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background-repeat: repeat;
-  transform: translate3d(0, 0, 0);
-}
-
-.star-depth {
-  opacity: 0.62;
-}
-
-.star-depth-far {
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.72) 0 0.026rem, transparent 0.052rem),
-    radial-gradient(circle at 72% 22%, rgba(171, 200, 255, 0.64) 0 0.024rem, transparent 0.05rem),
-    radial-gradient(circle at 43% 72%, rgba(255, 247, 230, 0.5) 0 0.021rem, transparent 0.046rem),
-    radial-gradient(circle at 88% 61%, rgba(255, 255, 255, 0.46) 0 0.018rem, transparent 0.043rem);
-  background-size: 7.5rem 8.4rem, 10rem 9rem, 13rem 12rem, 16rem 14rem;
-  animation: star-drift-far 115s linear infinite;
-}
-
-.star-depth-far::before {
-  opacity: 0.58;
-  background-image:
-    radial-gradient(circle at 31% 32%, rgba(255, 255, 255, 0.42) 0 0.018rem, transparent 0.04rem),
-    radial-gradient(circle at 64% 78%, rgba(163, 193, 255, 0.36) 0 0.017rem, transparent 0.038rem),
-    radial-gradient(circle at 4% 68%, rgba(255, 246, 220, 0.32) 0 0.016rem, transparent 0.037rem);
-  background-size: 5.2rem 5.8rem, 7.8rem 7rem, 11rem 10rem;
-  animation: star-drift-far 88s linear infinite reverse;
-}
-
-.star-depth-mid {
-  opacity: 0.52;
-  background-image:
-    radial-gradient(circle at 18% 23%, rgba(255, 255, 255, 0.82) 0 0.042rem, transparent 0.074rem),
-    radial-gradient(circle at 76% 41%, rgba(190, 213, 255, 0.76) 0 0.038rem, transparent 0.07rem),
-    radial-gradient(circle at 51% 82%, rgba(255, 244, 220, 0.62) 0 0.034rem, transparent 0.066rem),
-    radial-gradient(circle at 93% 12%, rgba(255, 255, 255, 0.5) 0 0.028rem, transparent 0.058rem);
-  background-size: 15rem 17rem, 21rem 19rem, 27rem 24rem, 34rem 31rem;
-  animation: star-drift-mid 76s linear infinite;
-}
-
-.star-depth-mid::after {
-  opacity: 0.38;
-  background-image:
-    radial-gradient(circle at 22% 66%, rgba(255, 255, 255, 0.9) 0 0.05rem, transparent 0.082rem),
-    radial-gradient(circle at 68% 18%, rgba(145, 181, 255, 0.76) 0 0.044rem, transparent 0.074rem);
-  background-size: 29rem 26rem, 41rem 37rem;
-  animation: star-twinkle 6.8s var(--cw-ease) infinite alternate;
-}
-
-.star-depth-near {
-  opacity: 0.34;
-  background-image:
-    radial-gradient(circle at 19% 74%, rgba(255, 255, 255, 0.95) 0 0.07rem, transparent 0.11rem),
-    radial-gradient(circle at 58% 31%, rgba(206, 224, 255, 0.86) 0 0.058rem, transparent 0.098rem),
-    radial-gradient(circle at 86% 82%, rgba(255, 244, 218, 0.74) 0 0.052rem, transparent 0.09rem);
-  background-size: 38rem 35rem, 49rem 44rem, 62rem 55rem;
-  filter: drop-shadow(0 0 0.45rem rgba(155, 190, 255, 0.16));
-  animation: star-drift-near 52s linear infinite;
-}
-
-@keyframes star-drift-far {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-4rem, 2.5rem, 0);
-  }
-}
-
-@keyframes star-drift-mid {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-7rem, 4rem, 0);
-  }
-}
-
-@keyframes star-drift-near {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-10rem, 6rem, 0);
-  }
-}
-
-@keyframes star-twinkle {
-  0% {
-    opacity: 0.22;
-  }
-
-  45% {
-    opacity: 0.5;
-  }
-
-  100% {
-    opacity: 0.34;
-  }
-}
-
-.cosmic-hero {
-  position: relative;
-  display: grid;
-  min-height: 100svh;
-  grid-template-columns: minmax(240px, 0.34fr) minmax(0, 0.66fr);
-  align-items: center;
-  margin: 0;
-  padding: var(--home-space-xl) var(--page-x) clamp(6.75rem, 9vw, 8.5rem);
-  background: transparent;
-  overflow: visible;
-  isolation: isolate;
-}
-
-.cosmic-hero {
-  --world-position: left top;
-  --quiet-left: rgba(3, 6, 17, 0.34);
-  --quiet-right: rgba(3, 6, 17, 0.34);
-  min-height: 108svh;
-  padding-bottom: clamp(11rem, 17vw, 16rem);
-}
-
-.world-work {
-  --world-asset: url("/world-work-cutout-v1.webp");
-  --world-aspect: 16 / 9;
-  --world-width: min(72vw, 72rem);
-  --world-right: clamp(-7rem, -5vw, -2.5rem);
-  --world-top: 50%;
-  --world-position: 58% center;
-  --quiet-left: rgba(3, 6, 17, 0.9);
-  --quiet-right: rgba(3, 6, 17, 0.1);
-}
-
-.world-writing {
-  --world-asset: url("/world-writing-cutout-v1.webp");
-  --world-aspect: 16 / 9;
-  --world-width: min(70vw, 66rem);
-  --world-left: clamp(-8rem, -6vw, -3rem);
-  --world-top: 53%;
-  --world-position: 42% center;
-  --quiet-left: rgba(3, 6, 17, 0.1);
-  --quiet-right: rgba(3, 6, 17, 0.92);
-}
-
-.world-projects {
-  --world-asset: url("/world-projects-cutout-v2.webp");
-  --world-aspect: 16 / 9;
-  --world-width: min(74vw, 73rem);
-  --world-right: clamp(-9rem, -6vw, -3rem);
-  --world-top: 48%;
-  --world-position: 36% center;
-  --quiet-left: rgba(3, 6, 17, 0.12);
-  --quiet-right: rgba(3, 6, 17, 0.9);
-}
-
-.cosmic-hero::before,
-.cosmic-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cosmic-hero::before,
-.cosmic-hero::after {
-  display: none !important;
-}
-
-.cosmic-hero::before {
-  display: none;
-}
-
-.cosmic-hero::before {
-  z-index: -1;
-  display: none;
-}
-
-.cosmic-hero::after {
-  z-index: -2;
-  display: none;
-}
-
-.hero-copy,
-.world-intro {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  gap: var(--home-space-sm);
-  width: min(100%, 400px);
-  max-width: 400px;
-  margin: 0;
-  text-shadow: 0 3px 22px rgba(0, 0, 0, 0.74);
-}
-
-.hero-copy::before,
-.world-intro::before {
-  content: "";
-  position: absolute;
-  inset: clamp(-1.5rem, -2vw, -1rem) clamp(-1.6rem, -2.4vw, -1rem);
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(3, 6, 17, 0.68), rgba(3, 6, 17, 0.3) 54%, transparent 74%);
-  filter: blur(18px);
-  pointer-events: none;
-}
-
-.world-work .world-intro,
-.world-projects .world-intro {
-  top: clamp(-3.75rem, -5svh, -2.5rem);
-}
-
-.hero-copy {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: min(100%, 760px);
-  max-width: 760px;
-  gap: var(--home-space-md);
-  opacity: var(--hero-copy-opacity, 1);
-  text-align: center;
-  transform: translate3d(0, var(--hero-copy-y, 0), 0);
-  will-change: opacity, transform;
-}
-
-.hero-copy h1,
-.world-intro h2 {
-  margin: 0;
-  color: var(--cw-paper);
-  font-family: var(--font-display); font-stretch: 125%;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-wrap: wrap;
-}
-
-.hero-copy h1 {
-  font-size: clamp(3.8rem, 7.5vw, 6.75rem);
-  line-height: 0.9;
-  letter-spacing: -0.015em;
-  text-shadow:
-    0 0 16px rgba(255, 247, 234, 0.2),
-    0 0 46px rgba(143, 183, 255, 0.28),
-    0 12px 54px rgba(0, 0, 0, 0.82);
-}
-
-.hero-visual {
-  display: none;
-}
-
-.world-visual {
-  position: absolute;
-  top: var(--world-top, 50%);
-  right: var(--world-right, auto);
-  bottom: var(--world-bottom, auto);
-  left: var(--world-left, auto);
-  z-index: 1;
-  display: block;
-  width: var(--world-width, min(70vw, 70rem));
-  aspect-ratio: var(--world-aspect, 16 / 9);
-  background-image: var(--world-asset);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  opacity: 0.94;
-  transform: translate3d(0, -50%, 0);
-  pointer-events: none;
-}
-
-.hero-copy p,
-.world-copy p {
-  max-width: 42ch;
-  margin: 0 auto;
-  color: rgba(255, 247, 234, 0.74);
-  font-size: var(--type-body);
-  line-height: 1.56;
-  text-wrap: wrap;
-}
-
-.hero-copy p {
-  max-width: 50ch;
-  font-size: clamp(1rem, 1.25vw, 1.1rem);
-  line-height: 1.66;
-}
-
-.world-copy p + p {
-  margin-top: 0.72rem;
-}
-
-.world-projects .world-copy span {
-  display: block;
-}
-
-.world-copy em {
-  font-style: italic;
-}
-
-.world-copy a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 247, 234, 0.36);
-  text-decoration-thickness: 0.06em;
-  text-underline-offset: 0.17em;
-  transition: text-decoration-color 180ms var(--cw-ease), color 180ms var(--cw-ease);
-}
-
-.world-copy a:hover {
-  color: var(--cw-paper);
-  text-decoration-color: rgba(255, 247, 234, 0.7);
-}
-
-.world-intro h2 {
-  font-size: clamp(3.75rem, 7vw, 6.7rem);
-  line-height: 0.9;
-}
-
-.world-title-link {
-  display: inline-block;
-  color: inherit;
-  text-decoration: none;
-  transition: color 180ms var(--cw-ease), text-shadow 180ms var(--cw-ease);
-}
-
-.world-title-link:hover {
-  color: var(--cw-paper);
-  text-shadow:
-    0 0 18px rgba(255, 247, 234, 0.18),
-    0 0 42px rgba(var(--journey-r, 143), var(--journey-g, 183), var(--journey-b, 255), 0.22);
-}
-
-.world-intro > a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: calc(var(--home-space-xs) * -0.25);
-  color: var(--cw-paper);
-  font-size: var(--type-small);
-  font-weight: 700;
-  letter-spacing: 0.065em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: color 180ms var(--cw-ease), transform 180ms var(--cw-ease);
-}
-
-.world-intro > a:hover {
-  transform: translate3d(0.18rem, 0, 0);
-}
-
-.scroll-cue {
-  display: none;
-}
-
-.scroll-cue:hover {
-  display: none;
-}
-
-.world-writing .world-intro {
-  grid-column: 2;
-  justify-self: end;
-  text-align: right;
-}
-
-.world-projects .world-intro,
-.world-work .world-intro {
-  grid-column: 1;
-  justify-self: start;
-  text-align: left;
-}
-
-.world-writing .world-intro > a {
-  justify-content: flex-end;
-}
-
-.world-writing .world-intro > a:hover {
-  transform: translate3d(-0.18rem, 0, 0);
-}
-
-.constellation-map {
-  position: relative;
-  min-height: 100svh;
-  margin-top: clamp(-12rem, -16svh, -7rem);
-  padding: clamp(5.5rem, 10vw, 8.5rem) var(--page-x) clamp(6rem, 11vw, 10rem);
-  scroll-margin-top: var(--nav-clearance);
-  isolation: isolate;
-}
-
-.constellation-heading {
-  position: relative;
-  z-index: 4;
-  display: grid;
-  gap: var(--home-space-xs);
-  width: min(100%, 34rem);
-  margin: 0 auto clamp(-1.5rem, -2vw, -0.5rem);
-  text-align: center;
-  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.74);
-}
-
-.constellation-heading span {
-  color: rgba(230, 183, 122, 0.76);
-  font-size: var(--type-caption);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-}
-
-.constellation-heading h2 {
-  margin: 0;
-  color: var(--cw-paper);
-  font-family: var(--font-display); font-stretch: 125%;
-  font-size: clamp(2.6rem, 5vw, 5rem);
-  line-height: 0.92;
-  letter-spacing: 0;
-}
-
-.cosmic-hero {
-  min-height: clamp(24rem, 50svh, 34rem);
-  padding-top: var(--nav-clearance);
-  padding-bottom: clamp(2.25rem, 5vw, 4rem);
-}
-
-.hero-copy {
-  align-self: end;
-}
-
-.constellation-map {
-  min-height: auto;
-  margin-top: 0;
-  padding-top: clamp(0.5rem, 2vw, 1.5rem);
-  padding-bottom: clamp(5rem, 9vw, 8rem);
-}
-
-.constellation-heading {
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
-.world-gallery {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: clamp(1rem, 2.4vw, 1.75rem);
-}
-
-.world-gallery::before {
-  content: "";
-  position: absolute;
-  inset: clamp(2.75rem, 7vw, 4.5rem) 2% auto;
-  z-index: -1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(218, 232, 255, 0.18), rgba(230, 183, 122, 0.16), transparent);
-  pointer-events: none;
-}
-
-.world-card {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  gap: clamp(0.8rem, 1.8vw, 1.1rem);
-  align-content: start;
-}
-
-.world-card-hitarea {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: 1.35rem;
-  text-decoration: none;
-}
-
-.world-card .world-orb {
-  position: relative;
-  display: block;
-  z-index: 1;
-  overflow: hidden;
-  aspect-ratio: 1 / 0.82;
-  border: 1px solid rgba(218, 232, 255, 0.14);
-  border-radius: 1.35rem;
-  background:
-    radial-gradient(ellipse at 50% 12%, rgba(143, 183, 255, 0.16), transparent 54%),
-    rgba(3, 6, 17, 0.34);
-  box-shadow:
-    0 1.6rem 4rem rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 247, 234, 0.08);
-  transform: translate3d(0, 0, 0);
-  transition: border-color 160ms var(--cw-ease), box-shadow 160ms var(--cw-ease), transform 160ms var(--cw-ease);
-}
-
-.world-card .world-orb::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    linear-gradient(180deg, rgba(3, 6, 17, 0.04), rgba(3, 6, 17, 0.18)),
-    radial-gradient(ellipse at 50% 100%, rgba(255, 247, 234, 0.1), transparent 52%);
-  pointer-events: none;
-}
-
-.world-card .world-visual {
-  position: absolute;
-  inset: -12% -18%;
-  display: block;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  background-image: var(--world-asset);
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-size: contain;
-  opacity: 0.96;
-  transform: none;
-}
-
-.world-card.world-work .world-visual {
-  inset: -8% -20% -20%;
-}
-
-.world-card.world-writing .world-visual {
-  inset: -4% -12% -18%;
-}
-
-.world-card.world-projects .world-visual {
-  inset: -10% -24% -22%;
-}
-
-.world-card .world-intro,
-.world-card.world-work .world-intro,
-.world-card.world-writing .world-intro,
-.world-card.world-projects .world-intro {
-  position: relative;
-  top: auto;
-  right: auto;
-  left: auto;
-  z-index: 3;
-  display: grid;
-  grid-column: auto;
-  width: min(100%, 18rem);
-  max-width: none;
-  gap: 0.45rem;
-  justify-self: start;
-  text-align: left;
-  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.74);
-}
-
-.world-card .world-intro {
-  pointer-events: none;
-}
-
-.world-card .world-copy a {
-  position: relative;
-  z-index: 4;
-  pointer-events: auto;
-}
-
-.world-card .world-intro::before {
-  display: none;
-}
-
-.world-card .world-intro h2 {
-  font-size: clamp(2rem, 3.7vw, 3.15rem);
-  line-height: 0.9;
-}
-
-.world-card .world-copy p {
-  max-width: 25ch;
-  margin: 0;
-  color: rgba(255, 247, 234, 0.68);
-  font-size: 0.92rem;
-  line-height: 1.48;
-}
-
-.world-card:hover .world-orb {
-  border-color: rgba(230, 183, 122, 0.28);
-  box-shadow:
-    0 1.85rem 4.5rem rgba(0, 0, 0, 0.42),
-    0 0 2.5rem rgba(143, 183, 255, 0.08),
-    inset 0 1px 0 rgba(255, 247, 234, 0.12);
-  transform: translate3d(0, -0.28rem, 0);
-}
 
 /* Subpages */
-/* Nav scrolls away on all pages — user scrolls back to top to navigate */
-.cosmic-home .site-nav,
-.cosmic-subpage .site-nav,
-.legacy-work-root .site-nav {
-  position: absolute;
-}
 
 /* Destination pages keep their routes available as the content scrolls. */
 .site-nav[data-destination-nav] { position: fixed; width: var(--subpage-column); }
@@ -1358,70 +588,21 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   position: relative;
   min-height: 100svh;
   color: var(--cw-paper);
-  background:
-    radial-gradient(circle at 20% 8%, rgba(114, 138, 212, 0.16), transparent 28rem),
-    linear-gradient(180deg, #030611, #050813 58%, #040611);
   isolation: isolate;
 }
 
-.cosmic-subpage::before,
-.cosmic-subpage::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
 
-.cosmic-subpage::before {
-  z-index: -3;
-  opacity: 0.52;
-  background-image: var(--topic-image);
-  background-position: var(--topic-position, center);
-  background-size: cover;
-}
-
-.cosmic-subpage::after {
-  z-index: -2;
-  background:
-    radial-gradient(circle at 18% 10%, rgb(var(--topic-accent) / 0.16), transparent 28rem),
-    linear-gradient(180deg, rgba(3, 6, 17, 0.78), rgba(3, 6, 17, 0.28) 34%, rgba(3, 6, 17, 0.95)),
-    linear-gradient(90deg, rgba(3, 6, 17, 0.92), rgba(3, 6, 17, 0.48) 52%, rgba(3, 6, 17, 0.82));
-}
-
-.topic-page {
-  --topic-accent: 143 183 255;
-  --topic-warm: 230 183 122;
-}
 
 .subpage-writing {
-  --topic-image: none;
-  --topic-card-image: none;
   --topic-accent: 202 152 96;
   --topic-warm: 244 210 163;
-  --topic-position: 42% center;
-  background:
-    radial-gradient(circle at 16% 16%, rgba(111, 70, 46, 0.24), transparent 25rem),
-    radial-gradient(circle at 78% 24%, rgba(104, 64, 90, 0.16), transparent 28rem),
-    linear-gradient(135deg, #120d12 0%, #070813 54%, #050610 100%);
 }
 
 .subpage-projects {
-  --topic-image: none;
-  --topic-card-image: none;
   --topic-accent: 92 154 255;
   --topic-warm: 183 211 255;
-  --topic-position: 42% center;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(42, 101, 208, 0.34), transparent 26rem),
-    radial-gradient(circle at 82% 16%, rgba(71, 154, 255, 0.18), transparent 29rem),
-    radial-gradient(circle at 58% 80%, rgba(153, 112, 62, 0.1), transparent 30rem),
-    linear-gradient(135deg, #06111f 0%, #070d1c 48%, #040814 100%);
 }
 
-.subpage-writing .subpage-main {
-  padding-top: var(--nav-clearance);
-  width: min(1040px, calc(100% - clamp(2rem, 6vw, 4rem)));
-}
 
 /* ── flying Arrows subscribe block ─────────────────────────────────────────── */
 
@@ -1605,41 +786,15 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 .subpage-main {
   position: relative;
   z-index: 2;
-  width: min(1160px, calc(100% - 2rem));
   margin: 0 auto;
   padding: var(--nav-clearance) 0 clamp(4rem, 8vw, 7rem);
 }
 
-.topic-layout {
-  display: grid;
-  grid-template-columns: minmax(250px, 0.34fr) minmax(0, 0.66fr);
-  gap: clamp(1.4rem, 4vw, 3.8rem);
-  align-items: start;
-}
 
 .projects-layout {
   display: block;
 }
 
-.topic-world-art {
-  position: sticky;
-  top: 6rem;
-  min-height: clamp(340px, 48vw, 560px);
-  border: 1px solid rgb(var(--topic-accent) / 0.18);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(3, 6, 17, 0), rgba(3, 6, 17, 0.44)),
-    radial-gradient(circle at 50% 22%, rgb(var(--topic-accent) / 0.18), transparent 26%),
-    var(--topic-card-image, var(--topic-image));
-  background-position: center;
-  background-size: cover;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.subpage-projects .topic-world-art {
-  display: none;
-}
 
 .projects-workshop {
   display: grid;
@@ -1650,20 +805,11 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 .project-list {
   display: grid;
   gap: 0;
-  border-top: 1px solid rgb(var(--topic-accent) / 0.16);
 }
 
-.subpage-projects .project-list {
-  border-top-color: rgba(92, 154, 255, 0.24);
-}
 
 .writing-archive {
   position: relative;
-  max-width: 880px;
-  margin-top: clamp(2.15rem, 4.4vw, 3.35rem);
-  padding-top: 0;
-  border-top: 0;
-  padding-left: clamp(0rem, 2.2vw, 1.5rem);
   font-kerning: normal;
   font-feature-settings: "kern" 1;
 }
@@ -1673,18 +819,9 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   gap: clamp(0.8rem, 1.25vw, 1.05rem);
 }
 
-.archive-group + .archive-group {
-  margin-top: clamp(1rem, 1.9vw, 1.45rem);
-  padding-top: clamp(0.7rem, 1vw, 0.85rem);
-}
 
 .archive-group-heading {
   margin: 0;
-  color: rgba(255, 247, 234, 0.68);
-  font-size: clamp(0.9rem, 1.05vw, 1.05rem);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  line-height: 1;
   text-transform: uppercase;
 }
 
@@ -1727,7 +864,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
 .archive-row:hover .archive-action {
   border-color: rgb(var(--cta-line) / 0.62);
-  color: var(--cw-paper);
 }
 
 .archive-row:focus-visible {
@@ -1741,7 +877,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
 .archive-row:focus-visible .archive-action {
   border-color: rgb(var(--cta-line) / 0.76);
-  color: var(--cw-paper);
 }
 
 .archive-main {
@@ -1752,19 +887,11 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 }
 
 .archive-main strong {
-  color: var(--cw-paper);
-  font-family: var(--font-display); font-stretch: 125%;
-  font-size: clamp(1.5rem, 2vw, 2rem);
-  font-weight: 700;
-  line-height: var(--leading-tight);
   overflow-wrap: break-word;
   text-wrap: wrap;
 }
 
 .archive-main span {
-  color: rgba(255, 247, 234, 0.66);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
   overflow-wrap: break-word;
   text-wrap: wrap;
 }
@@ -1775,14 +902,8 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   grid-row: 1;
   justify-items: start;
   padding-top: 0.12rem;
-  color: rgba(255, 247, 234, 0.54);
-  font-size: var(--type-caption);
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.075em;
-  line-height: 1.35;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .archive-meta time {
@@ -1810,7 +931,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   justify-self: end;
   align-self: end;
   translate: 0 0.32rem;
-  white-space: nowrap;
 }
 
 .project-row {
@@ -1852,7 +972,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
 .project-row:hover .project-shot img {
   transform: scale(1.04);
-  transition: transform 420ms var(--cw-ease);
 }
 
 .project-row:hover em {
@@ -1903,16 +1022,11 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 .project-row-copy strong {
   color: var(--cw-paper);
   font-family: var(--font-display); font-stretch: 125%;
-  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
-  line-height: 1.12;
   overflow-wrap: break-word;
   text-wrap: wrap;
 }
 
 .project-row-copy > span {
-  color: rgba(255, 247, 234, 0.64);
-  font-size: var(--type-body);
-  line-height: var(--leading-body);
   text-wrap: wrap;
 }
 
@@ -1935,10 +1049,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   max-width: none;
 }
 
-.subpage-projects .project-row-copy > span {
-  text-wrap: wrap;
-}
-
 .subpage-projects .project-row:focus-visible em {
   border-color: rgba(183, 211, 255, 0.76);
 }
@@ -1955,8 +1065,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   }
 }
 
-.subpage-world-art,
-.project-row,
 .archive-row {
   animation: cw-soft-rise 180ms var(--cw-ease) both;
 }
@@ -1966,85 +1074,7 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     --nav-clearance: calc(clamp(5.5rem, 10vw, 7rem) + env(safe-area-inset-top));
   }
 
-  .cosmic-home::before {
-    background-position: 62% center;
-    background-size: cover;
-  }
 
-  .cosmic-hero {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 104svh;
-    margin-top: -3svh;
-    align-items: start;
-    padding: clamp(7.5rem, 18vw, 9rem) clamp(1.25rem, 5vw, 3rem) clamp(5rem, 14vw, 7rem);
-  }
-
-  .cosmic-hero {
-    margin-top: 0;
-    align-items: center;
-    padding-bottom: clamp(8rem, 16vw, 11rem);
-    --world-position: 28% top;
-  }
-
-  .hero-copy,
-  .world-intro {
-    grid-column: 1;
-    justify-self: start;
-    max-width: min(30rem, 100%);
-    text-align: left;
-  }
-
-  .hero-copy {
-    justify-self: center;
-    text-align: center;
-  }
-
-  .world-visual {
-    top: var(--world-top, auto);
-    bottom: var(--world-bottom, -2rem);
-    opacity: 0.82;
-    transform: none;
-  }
-
-  .world-work {
-    --world-width: min(118vw, 58rem);
-    --world-right: clamp(-17rem, -30vw, -6rem);
-    --world-left: auto;
-    --world-top: auto;
-    --world-bottom: -2.4rem;
-  }
-
-  .world-writing {
-    --world-width: min(116vw, 52rem);
-    --world-left: clamp(-16rem, -31vw, -7rem);
-    --world-right: auto;
-    --world-top: auto;
-    --world-bottom: 0.5rem;
-  }
-
-  .world-projects {
-    --world-width: min(120vw, 58rem);
-    --world-right: clamp(-18rem, -34vw, -7rem);
-    --world-left: auto;
-    --world-top: auto;
-    --world-bottom: -2.5rem;
-  }
-
-  .world-work .world-intro {
-    top: clamp(-5.75rem, -8svh, -4.25rem);
-  }
-
-  .topic-layout,
-  .projects-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .topic-world-art {
-    position: relative;
-    top: auto;
-    min-height: clamp(240px, 54vw, 390px);
-    order: -1;
-  }
 
 }
 
@@ -2054,27 +1084,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     --nav-clearance: calc(4.8rem + env(safe-area-inset-top));
   }
 
-  .cosmic-hero {
-    --world-position: 52% top;
-  }
-
-  .world-work {
-    --world-position: 36% center;
-    --quiet-left: rgba(3, 6, 17, 0.94);
-    --quiet-right: rgba(3, 6, 17, 0.16);
-  }
-
-  .world-writing {
-    --world-position: 38% center;
-    --quiet-left: rgba(3, 6, 17, 0.9);
-    --quiet-right: rgba(3, 6, 17, 0.18);
-  }
-
-  .world-projects {
-    --world-position: 62% center;
-    --quiet-left: rgba(3, 6, 17, 0.92);
-    --quiet-right: rgba(3, 6, 17, 0.16);
-  }
 
   .site-nav {
     grid-template-columns: auto 1fr auto;
@@ -2084,13 +1093,10 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
   .site-nav-primary {
     grid-column: 1;
-    height: 44px;
     padding: 0 2px;
   }
 
   .site-nav-social {
-    grid-column: 3;
-    height: 44px;
     padding: 0 2px;
   }
 
@@ -2110,7 +1116,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 
   .site-nav a {
     position: relative;
-    height: 44px;
     padding: 0 9px;
     font-size: clamp(0.75rem, 2.8vw, 0.875rem);
   }
@@ -2120,109 +1125,8 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     padding: 0 7px;
   }
 
-  .cosmic-hero {
-    min-height: 110svh;
-    padding-top: 8.6rem;
-    padding-bottom: 7rem;
-  }
 
-  .world-work .world-intro,
-  .world-projects .world-intro {
-    top: 0;
-  }
 
-  .world-intro,
-  .world-writing .world-intro,
-  .world-projects .world-intro {
-    width: min(calc(100vw - 2rem), 22rem);
-    max-width: min(calc(100vw - 2rem), 22rem);
-  }
-
-  .world-writing .world-intro {
-    justify-self: end;
-    text-align: right;
-    width: min(calc(100vw - 2rem), 20rem);
-    max-width: min(calc(100vw - 2rem), 20rem);
-    margin-top: -0.65rem;
-  }
-
-  .world-writing .world-intro > a {
-    justify-content: flex-end;
-  }
-
-  .world-writing .world-intro > a:hover {
-    transform: translate3d(-0.18rem, 0, 0);
-  }
-
-  .world-work .world-intro {
-    width: min(calc(100vw - 2rem), 19rem);
-    max-width: min(calc(100vw - 2rem), 19rem);
-    margin-top: -1rem;
-  }
-
-  .world-work .world-copy p {
-    font-size: 0.94rem;
-    line-height: 1.5;
-  }
-
-  .world-work .world-copy p + p {
-    margin-top: 0.48rem;
-  }
-
-  .world-visual {
-    opacity: 0.8;
-  }
-
-  .world-work {
-    --world-width: min(136vw, 42rem);
-    --world-right: clamp(-17rem, -42vw, -8rem);
-    --world-bottom: -1.25rem;
-  }
-
-  .world-writing {
-    --world-width: min(128vw, 38rem);
-    --world-left: clamp(-15rem, -39vw, -7rem);
-    --world-bottom: 4rem;
-  }
-
-  .world-projects {
-    --world-width: min(138vw, 44rem);
-    --world-right: clamp(-18rem, -45vw, -8rem);
-    --world-bottom: -0.5rem;
-  }
-
-  .hero-copy h1 {
-    font-size: clamp(3.05rem, 12vw, 3.85rem);
-  }
-
-  .world-intro h2 {
-    font-size: clamp(2.95rem, 13vw, 4.05rem);
-  }
-
-  .hero-copy p,
-  .world-copy p {
-    max-width: min(30ch, 100%);
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-
-  .subpage-main {
-    width: min(1160px, calc(100% - 1.5rem));
-    padding-top: var(--nav-clearance);
-  }
-
-  .subpage-writing .subpage-main {
-    width: min(1040px, calc(100% - 2rem));
-  }
-
-  .project-row {
-    grid-template-columns: 1fr;
-    gap: 0.9rem;
-  }
-
-  .project-row-copy strong {
-    font-size: clamp(1.85rem, 8.5vw, 2.65rem);
-  }
 
   /* Keep screenshots proportional and descriptions comfortable to read. */
   .subpage-projects .project-row {
@@ -2241,31 +1145,15 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     gap: 0.55rem;
   }
 
-  .subpage-projects .project-row-copy strong {
-    font-size: clamp(1.5rem, 6vw, 1.75rem);
-    line-height: 1.12;
-  }
 
   .subpage-projects .project-row-copy > span {
-    font-size: 1rem;
-    line-height: 1.6;
     max-width: none;
   }
 
   .subpage-projects .project-row > em {
-    justify-self: end;
     font-size: 0.75rem;
   }
 
-  .writing-archive {
-    margin-top: clamp(1.75rem, 6vw, 2.35rem);
-    padding-left: 0;
-  }
-
-  .archive-group + .archive-group {
-    margin-top: clamp(0.95rem, 4vw, 1.25rem);
-    padding-top: clamp(0.65rem, 2.8vw, 0.85rem);
-  }
 
   .archive-row {
     grid-template-columns: 1fr auto;
@@ -2275,9 +1163,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     padding: 1.4rem 0;
   }
 
-  .archive-main strong {
-    font-size: clamp(1.35rem, 5.7vw, 1.68rem);
-  }
 
   .archive-main {
     grid-column: 1 / -1;
@@ -2285,140 +1170,19 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   }
 
   .archive-meta {
-    grid-column: 1;
-    grid-row: 1;
-    justify-items: start;
     padding-top: 0;
-    text-align: left;
   }
 
   /* The date sits above the full-width essay title; the action closes the row. */
   .archive-action {
     grid-column: 1 / -1;
     grid-row: 3;
-    justify-self: end;
-    align-self: end;
     translate: 0 0;
     font-size: 0.75rem;
   }
 }
 
-/* .subpage-topic .site-nav-social was hidden at 640px — pill nav fits all icons */
 
-@media (max-width: 980px) {
-  .constellation-map {
-    margin-top: clamp(-8rem, -12svh, -5rem);
-    padding: clamp(5rem, 12vw, 7rem) clamp(1.25rem, 5vw, 3rem) clamp(5rem, 12vw, 7rem);
-  }
-
-  .constellation-heading {
-    width: min(100%, 28rem);
-    margin-inline: 0;
-    margin-bottom: 0;
-    text-align: left;
-  }
-}
-
-@media (max-width: 760px) {
-  .constellation-map {
-    min-height: auto;
-    margin-top: clamp(-7rem, -13svh, -4.5rem);
-    padding-top: clamp(4.5rem, 14vw, 6rem);
-  }
-
-  .constellation-heading {
-    width: min(100%, 22rem);
-  }
-
-  .constellation-heading h2 {
-    font-size: clamp(2.35rem, 10vw, 3.35rem);
-  }
-}
-
-@media (max-width: 980px) {
-  .cosmic-hero {
-    min-height: clamp(24rem, 52svh, 34rem);
-    align-items: end;
-    padding-top: var(--nav-clearance);
-    padding-bottom: clamp(2rem, 5vw, 3.4rem);
-  }
-
-  .constellation-map {
-    margin-top: 0;
-    padding: clamp(0.5rem, 2vw, 1.5rem) clamp(1.25rem, 5vw, 3rem) clamp(4.5rem, 10vw, 7rem);
-  }
-
-  .constellation-heading {
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .world-gallery {
-    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-    gap: clamp(0.75rem, 2vw, 1.15rem);
-  }
-
-  .world-card .world-intro h2 {
-    font-size: clamp(1.85rem, 5vw, 2.75rem);
-  }
-
-  .world-card .world-copy p {
-    font-size: 0.82rem;
-  }
-}
-
-@media (max-width: 760px) {
-  .cosmic-hero {
-    min-height: clamp(28rem, 62svh, 34rem);
-    padding-top: var(--nav-clearance);
-    padding-bottom: clamp(2rem, 8vw, 3rem);
-  }
-
-  .world-gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1.2rem, 5vw, 1.75rem) clamp(0.9rem, 4vw, 1.25rem);
-  }
-
-  .world-gallery::before {
-    display: none;
-  }
-
-  .world-card {
-    gap: 0.75rem;
-  }
-
-  .world-card .world-orb {
-    aspect-ratio: 1 / 0.9;
-    border-radius: 1rem;
-  }
-
-  .world-card .world-intro,
-  .world-card.world-work .world-intro,
-  .world-card.world-writing .world-intro,
-  .world-card.world-projects .world-intro {
-    width: 100%;
-    justify-self: start;
-    text-align: left;
-  }
-
-  .world-card .world-intro h2 {
-    font-size: clamp(1.85rem, 9vw, 2.65rem);
-  }
-
-  .world-card .world-copy p {
-    max-width: 20ch;
-    font-size: 0.8rem;
-    line-height: 1.42;
-  }
-
-  .world-card .world-intro > a {
-    font-size: 0.68rem;
-  }
-}
 
 @media (max-width: 520px) {
   :root {
@@ -2440,73 +1204,13 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     height: 16px;
   }
 
-  .subpage-main {
-    width: min(calc(100vw - 1.5rem), 38rem);
-    padding-top: var(--nav-clearance);
-  }
 
-  .subpage-writing .subpage-main {
-    width: min(calc(100vw - 2rem), 38rem);
-  }
-
-  .hero-copy {
-    width: min(calc(100vw - 2rem), 22rem);
-  }
-
-  .hero-copy h1 {
-    max-width: 8ch;
-    margin-inline: auto;
-    line-height: 0.92;
-  }
 
   .project-row,
   .archive-row {
     max-width: 100%;
   }
 
-  .hero-copy p,
-  .world-copy p {
-    max-width: min(29ch, 100%);
-  }
-
-  .world-intro,
-  .world-writing .world-intro,
-  .world-projects .world-intro {
-    width: min(calc(100vw - 2rem), 20rem);
-    max-width: min(calc(100vw - 2rem), 20rem);
-  }
-
-  .world-writing .world-intro {
-    width: min(calc(100vw - 2rem), 19rem);
-    max-width: min(calc(100vw - 2rem), 19rem);
-  }
-
-  .world-work .world-intro {
-    width: min(calc(100vw - 2rem), 17.5rem);
-    max-width: min(calc(100vw - 2rem), 17.5rem);
-  }
-
-  .world-visual {
-    opacity: 0.72;
-  }
-
-  .world-work {
-    --world-width: min(152vw, 40rem);
-    --world-right: clamp(-18rem, -48vw, -9rem);
-    --world-bottom: -1.5rem;
-  }
-
-  .world-writing {
-    --world-width: min(142vw, 36rem);
-    --world-left: clamp(-15rem, -42vw, -7.5rem);
-    --world-bottom: 4.6rem;
-  }
-
-  .world-projects {
-    --world-width: min(154vw, 41rem);
-    --world-right: clamp(-18.5rem, -50vw, -9rem);
-    --world-bottom: -0.65rem;
-  }
 
   .archive-main,
   .project-row-copy,
@@ -2514,9 +1218,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     max-width: 100%;
   }
 
-  .scroll-cue {
-    bottom: max(2.25rem, calc(env(safe-area-inset-bottom) + 1.35rem));
-  }
 }
 
 @media (max-width: 360px) {
@@ -2539,26 +1240,7 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     padding-inline: 4px;
   }
 
-  .site-nav-social a svg {
-    width: 16px;
-    height: 16px;
-  }
 
-  .hero-copy {
-    width: min(calc(100vw - 1.25rem), 19rem);
-    max-width: min(calc(100vw - 1.25rem), 19rem);
-  }
-
-  .hero-copy h1 {
-    max-width: 7ch;
-    font-size: clamp(2.7rem, 15vw, 3.2rem);
-  }
-
-  .hero-copy p,
-  .world-copy p {
-    max-width: min(27ch, 100%);
-    font-size: 0.9rem;
-  }
 }
 
 @media (max-width: 760px) and (orientation: landscape), (max-height: 540px) {
@@ -2566,345 +1248,8 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     --nav-clearance: calc(5.35rem + env(safe-area-inset-top));
   }
 
-  .cosmic-hero {
-    min-height: max(100svh, 30rem);
-    padding-top: max(calc(var(--nav-clearance) + 0.65rem), 5.85rem);
-    padding-bottom: 3.6rem;
-  }
-
-  .hero-copy h1 {
-    font-size: clamp(2.9rem, 8vw, 4.2rem);
-  }
-
-  .world-intro h2 {
-    font-size: clamp(2.95rem, 9vw, 4.5rem);
-  }
-
-  .scroll-cue {
-    bottom: 2.4rem;
-  }
 }
 
-/* Landing sketch adaptation: three standalone worlds, not photo cards. */
-.cosmic-home .cosmic-hero {
-  min-height: clamp(17rem, 34svh, 26rem);
-  padding-top: var(--nav-clearance);
-  padding-bottom: clamp(0.75rem, 2vw, 1.5rem);
-}
-
-.cosmic-home .hero-copy {
-  align-self: end;
-}
-
-.cosmic-home > main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.cosmic-home .constellation-map {
-  flex: 1;
-  margin-top: 0;
-  padding: 0 var(--page-x) clamp(1rem, 2vw, 1.5rem);
-}
-
-.cosmic-home .world-gallery {
-  width: min(1140px, 100%);
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.75rem, 5vw, 4.25rem);
-  align-items: start;
-}
-
-.cosmic-home .world-gallery::before {
-  display: none;
-}
-
-.cosmic-home .world-card {
-  position: relative;
-  justify-items: center;
-  gap: clamp(0.45rem, 1vw, 0.75rem);
-}
-
-.cosmic-home .world-card .world-orb {
-  overflow: visible;
-  min-height: 44px;
-  width: min(100%, 20rem);
-  height: clamp(12rem, 23vw, 17rem);
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.cosmic-home .world-card .world-orb::before {
-  inset: 18% 7% 0;
-  z-index: -1;
-  border-radius: 999px;
-  background: none;
-  filter: none;
-}
-
-.cosmic-home .world-card .world-orb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.cosmic-home .world-card .world-visual {
-  inset: 0;
-  background-position: center calc(100% + var(--world-baseline-shift, 0px));
-  background-size: var(--world-art-size, 100%) auto;
-}
-
-.cosmic-home .world-card.world-work .world-visual {
-  --world-art-size: 128%;
-  inset: 0;
-}
-
-.cosmic-home .world-card.world-writing .world-visual {
-  --world-art-size: 128%;
-  --world-baseline-shift: clamp(0.35rem, 0.55vw, 0.45rem);
-  inset: 0;
-}
-
-.cosmic-home .world-card.world-projects .world-visual {
-  --world-art-size: 105%;
-  --world-baseline-shift: clamp(0.35rem, 0.58vw, 0.5rem);
-}
-
-.cosmic-home .world-card .world-intro,
-.cosmic-home .world-card.world-work .world-intro,
-.cosmic-home .world-card.world-writing .world-intro,
-.cosmic-home .world-card.world-projects .world-intro {
-  width: 100%;
-  max-width: none;
-  min-height: clamp(5.25rem, 11.25vw, 9rem);
-  margin-top: 0;
-  gap: 0.35rem;
-  padding-top: clamp(0.25rem, 0.8vw, 0.45rem);
-  justify-items: center;
-  text-align: center;
-}
-
-.cosmic-home .world-card .world-intro h2 {
-  font-size: clamp(2rem, 3.75vw, 3.15rem);
-}
-
-.cosmic-home .world-card .world-copy p {
-  max-width: 22ch;
-  margin-inline: auto;
-  font-size: clamp(0.95rem, 1.5vw, 1.18rem);
-  line-height: 1.55;
-}
-
-/* Intro area is transparent to pointer events so the card-wide link underneath receives clicks */
-.cosmic-home .world-card .world-intro {
-  pointer-events: none;
-}
-
-/* Re-enable on links so external copy links and title links remain clickable */
-.cosmic-home .world-title-link,
-.cosmic-home .world-card .world-copy a {
-  pointer-events: auto;
-}
-
-/* Title link inherits the heading's look — it's a tap target, not a styled link */
-.cosmic-home .world-title-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Asset tap target overlays the orb. Inert on desktop — the full-card
-   hitarea handles clicks there; activated on mobile (see breakpoint below). */
-.cosmic-home .world-orb-link {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: 999px;
-  pointer-events: none;
-}
-
-/* World card pop-out on hover */
-.cosmic-home .world-card {
-  transition: transform 340ms var(--cw-ease);
-  will-change: transform;
-  transform-origin: center bottom;
-}
-
-.cosmic-home .world-card:hover {
-  transform: translateY(-14px) scale(1.06);
-}
-
-/* Island floats up an extra layer within the card */
-.cosmic-home .world-card .world-visual {
-  transition: transform 340ms var(--cw-ease);
-}
-
-.cosmic-home .world-card:hover .world-visual {
-  transform: translateY(-7px);
-}
-
-/* Orb stays put — the card is already moving */
-.cosmic-home .world-card:hover .world-orb {
-  box-shadow: none;
-  transform: none;
-}
-
-/* "Enter" cue fades in below the world title on hover */
-.world-enter-cue {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .world-enter-cue {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 0.78rem;
-    letter-spacing: 0.1em;
-    text-decoration: none;
-    color: rgba(255, 247, 234, 0.45);
-    opacity: 0;
-    transform: translateY(5px);
-    transition: opacity 260ms var(--cw-ease), transform 260ms var(--cw-ease);
-  }
-
-  .cosmic-home .world-card:hover .world-enter-cue {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 760px) {
-  /* Simplified overlays for portrait mobile — strip the landscape-only
-     horizontal vignette and lighten the radial darkening */
-  .cosmic-home::before {
-    background:
-      linear-gradient(180deg, rgba(1, 2, 8, 0.12) 0%, rgba(1, 2, 8, 0.06) 40%, rgba(1, 2, 8, 0.28) 100%),
-      image-set(
-        url("/cosmic-hero-mobile.webp") 1x,
-        url("/cosmic-hero-mobile-2x.webp") 2x
-      );
-    background-position: 40% center;
-    background-size: cover;
-    background-repeat: no-repeat;
-  }
-
-  .cosmic-home::after {
-    background:
-      radial-gradient(ellipse at 50% 20%, rgba(255, 218, 174, 0.1), transparent 16rem),
-      linear-gradient(180deg, rgba(1, 2, 8, 0.04) 0%, transparent 30%, transparent 65%, rgba(1, 2, 8, 0.38) 100%);
-    background-size: 100% 100%, 100% 100%;
-  }
-
-  .cosmic-home .site-nav::before {
-    height: calc(var(--nav-clearance) + 1.35rem);
-  }
-
-  .cosmic-home .cosmic-hero {
-    min-height: clamp(16rem, 34svh, 22rem);
-    padding-top: var(--nav-clearance);
-    padding-bottom: clamp(1.75rem, 5svh, 2.5rem);
-  }
-
-  .cosmic-home .hero-copy {
-    width: min(calc(100vw - 2rem), 20rem);
-  }
-
-  .cosmic-home .hero-copy p {
-    font-size: 0.82rem;
-    line-height: 1.5;
-  }
-
-  .cosmic-home .constellation-map {
-    padding: clamp(0.5rem, 2vw, 1rem) clamp(1rem, 5vw, 1.25rem) clamp(1rem, 5vw, 1.5rem);
-  }
-
-  /* Vertical single-column stack on mobile */
-  .cosmic-home .world-gallery {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    max-width: 320px;
-    margin-inline: auto;
-  }
-
-  /* On mobile, only the asset and title are tappable — drop the full-card
-     hitarea so empty card space doesn't eat taps on a small screen. */
-  .cosmic-home .world-card-hitarea {
-    display: none;
-    pointer-events: none;
-  }
-
-  .cosmic-home .world-orb-link {
-    inset: 0;
-    pointer-events: auto;
-  }
-
-  .cosmic-home .world-card {
-    gap: 0;
-  }
-
-  .cosmic-home .world-card .world-orb {
-    width: 100%;
-    height: clamp(10rem, 56vw, 13rem);
-  }
-
-  .cosmic-home .world-card.world-work .world-orb {
-    height: clamp(12rem, 66vw, 15rem);
-  }
-
-  .cosmic-home .world-card.world-work .world-visual {
-    --world-art-size: 128%;
-  }
-
-  .cosmic-home .world-card .world-orb::before {
-    background: none;
-  }
-
-  .cosmic-home .world-card .world-intro,
-  .cosmic-home .world-card.world-work .world-intro,
-  .cosmic-home .world-card.world-writing .world-intro,
-  .cosmic-home .world-card.world-projects .world-intro {
-    width: 100%;
-    min-height: 5rem;
-    margin-top: -3.5rem;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .cosmic-home .world-card .world-visual {
-    inset: -8% -5%;
-  }
-
-  .cosmic-home .world-card .world-intro h2 {
-    font-size: clamp(1.8rem, 8vw, 2.4rem);
-  }
-
-  .cosmic-home .world-card .world-copy p {
-    max-width: 28ch;
-    font-size: 0.88rem;
-    line-height: 1.5;
-  }
-
-  .world-enter-cue {
-    display: none;
-  }
-
-}
-
-@media (max-width: 360px) {
-  .cosmic-home .world-gallery {
-    gap: 0.5rem;
-  }
-
-  .cosmic-home .world-card .world-intro h2 {
-    font-size: clamp(0.9rem, 5.1vw, 1.15rem);
-  }
-
-  .cosmic-home .world-card .world-copy p {
-    font-size: 0.72rem;
-  }
-}
 
 @media (hover: none) {
   /* ── Cancel all hover effects on touch devices ── */
@@ -2923,13 +1268,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     opacity: 0.72;
   }
 
-  /* World links */
-  .world-title-link:hover,
-  .world-intro > a:hover,
-  .scroll-cue:hover {
-    transform: none;
-    text-shadow: 0 3px 22px rgba(0, 0, 0, 0.74);
-  }
 
   /* Nav links */
   .site-nav-primary a:hover {
@@ -2954,8 +1292,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   }
   .archive-row:hover .archive-action {
     border-color: rgb(var(--cta-line) / 0.36);
-    color: rgba(255, 247, 234, 0.82);
-    letter-spacing: 0.04em;
   }
 
   /* Project rows */
@@ -2971,26 +1307,10 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
   .project-row:hover em {
     border-color: rgb(var(--cta-line) / 0.36);
     color: rgba(255, 247, 234, 0.82);
-    letter-spacing: 0.04em;
   }
 
-  /* World cards (landing page) */
-  .cosmic-home .world-card:hover,
-  .world-card:hover {
-    transform: none;
-    box-shadow: none;
-  }
-  .cosmic-home .world-card:hover .world-visual {
-    transform: none;
-  }
-  .cosmic-home .world-card:hover .world-orb,
-  .world-card:hover .world-orb {
-    transform: none;
-    box-shadow: none;
-  }
 
   /* Misc */
-  .world-copy a:hover,
   .fa-btn:hover {
     transform: none;
     background: transparent;
@@ -2998,9 +1318,7 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
 }
 
 @supports not (height: 100svh) {
-  .cosmic-home,
-  .cosmic-subpage,
-  .cosmic-hero {
+  .cosmic-subpage {
     min-height: 100vh;
   }
 }
@@ -3019,22 +1337,12 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     transition-duration: 0.001ms !important;
   }
 
-  .cosmic-hero::before,
-  .cosmic-hero,
-  .hero-copy,
-  .world-intro,
   .archive-row:active,
   .archive-row:focus-visible {
     transform: none;
     translate: 0;
   }
 
-  .cosmic-home::before,
-  .cosmic-home::after,
-  .cosmic-sky {
-    animation: none;
-    transform: none;
-  }
 }
 
 @media (forced-colors: active) {
@@ -3051,11 +1359,6 @@ html[data-pointer-input] :is(a, button, [tabindex]):focus-visible {
     color: LinkText;
   }
 
-  .cosmic-hero::after,
-  .cosmic-subpage::after {
-    background: Canvas;
-    opacity: 0.72;
-  }
 }
 
 html.dark,
@@ -3071,64 +1374,8 @@ html[data-theme="dark"] a {
   color: inherit;
 }
 
-/* ── Touch / mobile: remove GPU-layer hints that cause iOS scroll zoom ── */
 @media (any-pointer: coarse) {
-  /* Mobile browser chrome changes the visual viewport height while scrolling.
-     Give fixed atmosphere layers a stable large-viewport box so cover-sized
-     artwork does not rescale or appear to jump as the address bar collapses. */
-  .cosmic-home::before,
-  .cosmic-home::after,
-  .cosmic-home main::before,
-  .cosmic-home main::after,
-  .cosmic-subpage::before,
-  .cosmic-subpage::after {
-    inset: auto;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100vh;
-    height: 100lvh;
-  }
 
-  .cosmic-sky {
-    top: -14vmax;
-    right: -14vmax;
-    left: -14vmax;
-    height: calc(100vh + 28vmax);
-    top: -14lvmax;
-    right: -14lvmax;
-    left: -14lvmax;
-    height: calc(100lvh + 28lvmax);
-    will-change: auto;
-  }
-
-  .star-depth-far,
-  .star-depth-far::before,
-  .star-depth-mid,
-  .star-depth-near {
-    animation: none;
-  }
-
-  .world-enter-cue {
-    display: none;
-  }
-
-  /* Touch devices should never get the desktop whole-card hit area. Keep taps
-     limited to the island overlay and the actual text links. */
-  .cosmic-home .world-card-hitarea {
-    display: none;
-    pointer-events: none;
-  }
-
-  .cosmic-home .world-orb-link,
-  .cosmic-home .world-title-link,
-  .cosmic-home .world-card .world-copy a {
-    pointer-events: auto;
-  }
-
-  .cosmic-home .world-orb-link {
-    inset: 0;
-  }
 
   /* Prevent iOS sticky-hover from highlighting multiple nav items at once */
   .site-nav-primary a:not(.is-active):hover {
@@ -3212,15 +1459,10 @@ html[data-book-transition][data-writing-lights="off"] [data-book-lifted="dark"] 
    own module uses the same ones). Doubled classes outrank the older
    per-breakpoint rules above without touching them. */
 .topic-page.topic-page .archive-group-heading {
-  color: var(--topic-label-color);
   font-size: var(--topic-label-size);
   font-weight: 600;
   letter-spacing: var(--topic-label-tracking);
   line-height: 1.5;
-}
-.topic-page.topic-page .archive-group + .archive-group {
-  margin-top: var(--topic-section-gap);
-  padding-top: 0;
 }
 .topic-page.topic-page :is(.archive-main strong, .project-row-copy strong) {
   font-size: var(--topic-title-size);
@@ -3234,7 +1476,6 @@ html[data-book-transition][data-writing-lights="off"] [data-book-lifted="dark"] 
   line-height: var(--topic-body-leading);
 }
 .topic-page.topic-page .archive-meta {
-  color: var(--topic-meta-color);
   font-size: var(--topic-meta-size);
   font-weight: 400;
   letter-spacing: 0;

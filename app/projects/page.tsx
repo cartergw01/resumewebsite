@@ -40,7 +40,6 @@ export default function ProjectsPage() {
         </header>
 
         <section className="topic-layout projects-layout" aria-label="Projects world">
-          <aside className="subpage-world-art topic-world-art" aria-hidden="true" />
 
           <section className="projects-workshop" aria-label="Project workshop">
             <section className="project-list" aria-label="Live projects">
@@ -54,7 +53,6 @@ export default function ProjectsPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Open ${project.title} live project in a new tab`}
-                  style={{ animationDelay: `${0.08 + index * 0.045}s` }}
                   data-workshop-reveal
                 >
                   <ProjectShot src={project.image} title={project.title} dock={index === 0} mobilePreview={project.mobilePreview} />

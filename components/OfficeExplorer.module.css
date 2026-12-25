@@ -7,7 +7,6 @@
   --stepped: polygon(0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px));
   width: 100%;
 }
-.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .explorer button:focus-visible { outline: 2px solid #e6c794; outline-offset: 3px; }
 
 
@@ -61,7 +60,6 @@
 
 /* A real key: raised, with a lip. */
 .key { display: inline-grid; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 .3125rem 2px; background: #2a3147; color: var(--cw-paper); box-shadow: inset 0 0 0 1px #4d5877, inset 0 -3px 0 0 #141a2d; clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px); font: inherit; font-size: .875em; line-height: 1; }
-.key svg { width: 7px; height: 10px; fill: currentColor; }
 .arrowKeys { display: inline-grid; grid-template: repeat(2, 1.25rem) / repeat(3, 1.25rem); gap: 1px; vertical-align: middle; }
 .arrowKeys .key { width: 100%; min-width: 0; height: 100%; padding: 0 0 2px; }
 .arrowKeys .key[data-arrow="up"] { grid-area: 1 / 2; }
@@ -122,7 +120,6 @@
     height: 100dvh; min-height: 0; padding: 1rem; background: #070b10; color: var(--cw-paper);
   }
   .explorer[data-expanded="true"] .intro header > p { display: none; }
-  .explorer[data-expanded="true"] .intro h1 { font-size: 2rem; }
   .explorer[data-expanded="true"] .modes button { min-height: 38px; }
   .explorer[data-expanded="true"] .detail { display: none; }
 }
@@ -243,7 +240,6 @@
   :global(body):has(.explorer[data-view="office"]) :global(.site-nav)::before { display: none; }
   .intro { position: static; }
   .toolbar, .explorer[data-view="office"] .toolbar { position: absolute; right: 0; top: var(--compact-top); bottom: auto; z-index: 2; margin: 0; }
-  .modes { flex: none; }
   .modes button { position: relative; min-height: 36px; padding: 0 .625rem 3px; font-size: .9375rem; }
   .modes button::after { content: ""; position: absolute; inset: -4px 0; }
   .modes button[aria-pressed="true"] { display: none; }
@@ -303,7 +299,6 @@
   .textBoxRole { font-size: .75rem; }
   .textBoxBody { font-size: .9375rem; }
   .modeIcon, .eyes { display: none; }
-  .modes button { font-size: .9375rem; }
   .modes .listButton { width: 44px; padding-inline: 0; }
   .listButton .modeIcon { display: block; }
   .listButton > span { display: none; }

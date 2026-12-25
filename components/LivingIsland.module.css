@@ -43,12 +43,7 @@
    past the island, above all, so bursts off the spire are never cut off at
    the island's edge. */
 .fireworks { position: absolute; left: -30%; top: -60%; width: 160%; height: 175%; max-width: none; pointer-events: none; }
-.cityBlocks { opacity: calc(var(--city-windows, 1) * 0.65); }
 .towerWelcome { opacity: var(--city-tower, 1); }
-/* The Work entry's window keeps its corners for the approach, but is not
-   drawn: in Taipei 101's even curtain wall a lit pane read as a stray light. */
-.entryWindow { opacity: 0; }
-.citySign { opacity: calc(0.45 + var(--city-tower, 1) * 0.55); }
 /* Lit only by the Work entry, which animates them: gold light at night,
    white by day. The heading's own face, so they can become it. */
 .towerLetter { opacity: 0; font-family: var(--font-display); font-weight: 600; fill: #ffe1ad; filter: drop-shadow(0 0 1.6px #ffb95c); }
@@ -56,8 +51,6 @@
 .windows { animation: windows 7s ease-in-out infinite; }
 .traffic { opacity: 0; animation: traffic 17s linear infinite; }
 .screenRefresh { animation: screen-light 12s ease-in-out infinite; }
-.windowsLate { animation: windows 11s ease-in-out -4s infinite; }
-.screen { animation: screen 8s ease-in-out infinite; mix-blend-mode: screen; }
 .lamp { animation: lamp 6s ease-in-out -2s infinite; filter: blur(8px); mix-blend-mode: screen; }
 .bulbs { animation: windows 9s ease-in-out -3s infinite; }
 .artwork[data-motion-running="false"] .details > * { animation-play-state: paused; }
@@ -70,7 +63,6 @@
 }
 @keyframes screen-light { 0%, 100% { opacity: 0.91; } 38%, 66% { opacity: 1; } }
 @keyframes windows { 0%, 100% { opacity: 0.08; } 42%, 58% { opacity: 0.75; } }
-@keyframes screen { 0%, 100% { opacity: 0.015; } 50% { opacity: 0.14; } }
 @keyframes lamp { 0%, 100% { opacity: 0.03; } 50% { opacity: 0.18; } }
 @media (prefers-reduced-motion: reduce) { .details { display: none; } }
 @media (prefers-reduced-motion: reduce) { .screenPreview, .screenSpill, .screenRim { transition: none; } }

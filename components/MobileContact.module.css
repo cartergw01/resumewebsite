@@ -2,7 +2,6 @@
 .dock { display: none; }
 @media (max-width: 760px) {
   .destinationNav:global(.site-nav[data-destination-nav]) { grid-template-columns: 44px 1fr; gap: .5rem; }
-  .destinationNav:global(.site-nav) :global(.site-nav-primary) { grid-column: 2; justify-self: end; gap: .125rem; }
   .destinationNav:global(.site-nav) :global(.site-nav-social) { display: none; }
   /* The routes live in the bottom bar (.dock) on phones; the top keeps the
      way back to the islands. */

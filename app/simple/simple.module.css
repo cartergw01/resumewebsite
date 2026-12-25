@@ -101,8 +101,8 @@ a.row:hover .title { color: var(--simple-hover); }
 a.row:hover .meta { color: var(--simple-text); }
 
 .aside { margin: 0.9rem 0 0; color: var(--simple-dim); font-size: 0.875rem; }
-.aside a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
-.aside a:hover { text-decoration-color: currentColor; }
+.aside a, .inline a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
+.aside a:hover, .inline a:hover { text-decoration-color: currentColor; }
 
 .thought { margin: 0; padding: 0.5rem 0 0.9rem; border-bottom: 1px solid var(--simple-line); }
 /* Clips the card while it eases between heights; the margin leaves room
@@ -122,8 +122,6 @@ a.row:hover .meta { color: var(--simple-text); }
 .shuffle:hover { color: var(--simple-text); transition: color 150ms ease; }
 
 .inline { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0.5rem 0 0; }
-.inline a { color: var(--simple-text); text-decoration: underline; text-decoration-color: var(--simple-line); text-underline-offset: 3px; }
-.inline a:hover { text-decoration-color: currentColor; }
 
 /* A cover or screenshot that follows the pointer over a list (mouse only). */
 .preview {
@@ -149,7 +147,6 @@ a.row:hover .meta { color: var(--simple-text); }
   .line { display: inline; }
   .section { grid-template-columns: minmax(0, 1fr); }
   .section + .section { margin-top: 2.5rem; }
-  .section > div:empty { display: none; }
   .label { padding: 0 0 0.6rem; }
 }
 .out { display: none; }
