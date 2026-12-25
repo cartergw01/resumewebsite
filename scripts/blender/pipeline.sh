@@ -49,6 +49,9 @@ esac
 
 out=.blender-build/pipeline
 rm -rf "$out"; mkdir -p "$out"
+# Capture ownership before the still exporter replaces the manifest entry.
+cp lib/{blender-islands,island-flight-assets,hoop-shot}.json "$out/"
+printf '%s\n' public/blender/*.glb > "$out/previous-models"
 step() { printf '\n== %s\n' "$*"; }
 # Run Blender, keep its log, and fail loudly (with the log's tail) on errors.
 blender() {
@@ -65,6 +68,7 @@ for w in "${worlds[@]}"; do
   step "$w: crop and publish the still"
   node scripts/blender/prepare_islands.mjs "$out/night" "$out/web" --world "$w" | tee "$out/$w-prepare.log"
   node scripts/blender/export_islands.mjs "$out/web" --world "$w"
+  node scripts/island-outlines.mjs --world "$w"
   crop=$(sed -nE "s/^$w: cropped ([0-9]+)×([0-9]+) at ([0-9]+),([0-9]+).*/\3 \4 \1 \2/p" "$out/$w-prepare.log")
   step "$w: camera and crop (crop $crop)"
   # shellcheck disable=SC2086
@@ -122,10 +126,7 @@ for w in "${worlds[@]}"; do
 done
 
 step "Compress models, remove unreferenced files"
-node scripts/blender/compress_models.mjs
-for f in public/blender/*; do
-  n=$(basename "$f")
-  grep -rq "$n" lib components app || { git rm -q "$f" 2>/dev/null || rm "$f"; echo "removed $n"; }
-done
+node scripts/blender/compress_models.mjs "$out/previous-models"
+node scripts/blender/retire_assets.mjs "$out" "${worlds[@]}"
 rm -rf cycles_metal_integrator_
 step "Done. Check the islands in the browser, then commit public/blender and lib/*.json."

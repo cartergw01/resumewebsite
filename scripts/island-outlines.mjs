@@ -13,8 +13,12 @@ const PAD = 6;       // a little slack past the artwork's edge
 const OPAQUE = 40;   // alpha (0–255) that counts as island
 
 const renders = JSON.parse(await readFile(new URL("../lib/blender-islands.json", import.meta.url), "utf8"));
-const outlines = {};
+const [flag, world] = process.argv.slice(2);
+if (flag && (flag !== "--world" || !Object.hasOwn(renders, world))) throw new Error("Use --world work, writing, or projects");
+const output = new URL("../lib/island-outlines.json", import.meta.url);
+const outlines = world ? JSON.parse(await readFile(output, "utf8")) : {};
 for (const [id, render] of Object.entries(renders)) {
+  if (world && id !== world) continue;
   const { data } = await sharp(fileURLToPath(new URL(`../public${render.src}`, import.meta.url)))
     .resize(WIDTH, HEIGHT, { fit: "fill" }).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
   const bands = [];
@@ -43,5 +47,5 @@ for (const [id, render] of Object.entries(renders)) {
     return !((before[0] === point[0] && point[0] === after[0]) || (before[1] === point[1] && point[1] === after[1]));
   });
 }
-await writeFile(new URL("../lib/island-outlines.json", import.meta.url), JSON.stringify(outlines) + "\n");
+await writeFile(output, JSON.stringify(outlines) + "\n");
 console.log(Object.fromEntries(Object.entries(outlines).map(([id, points]) => [id, points.length])));
