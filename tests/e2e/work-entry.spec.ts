@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ENTRY_APPROACH_DURATION } from "../../lib/island-entry-motion";
+import { ENTRY_APPROACH_DURATION, PHONE_ENTRY_PACE } from "../../lib/island-entry-motion";
 
 // Hold every animation of the entry once it starts, so assertions can sample
 // the push and dissolve at exact points of the shared clock.
@@ -115,6 +115,73 @@ test("an immediate Work entry plays through to the page", async ({ page }) => {
   await expect(page.locator("body > [data-work-transition]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Work", exact: true, level: 1 })).toBeFocused();
 });
+
+test("phone pace and a second press speed up only the entry", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "Phone pace, including the destination's independent loops.");
+  await page.goto("/#work");
+  await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
+  await page.addStyleTag({ content: "@keyframes independent { to { opacity: .5 } } #independent { animation: independent 5s linear infinite }" });
+  const link = page.locator("#work [data-island-link]");
+  const rates = await link.evaluate(async (node: HTMLElement) => {
+    const probe = document.createElement("span");
+    probe.id = "independent";
+    document.body.append(probe);
+    const loop = probe.getAnimations()[0];
+    node.click();
+    await new Promise(requestAnimationFrame);
+    const approach = document.querySelector("body > [data-work-transition] [data-work-preview]")!.getAnimations()[0];
+    const rates = [approach.playbackRate, loop.playbackRate];
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
+    rates.push(approach.playbackRate, loop.playbackRate);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    rates.push(loop.playbackRate);
+    probe.remove();
+    return rates;
+  });
+  expect(rates).toEqual([PHONE_ENTRY_PACE, 1, 4, 1, 1]);
+  await expect(page.locator("body > [data-work-transition]")).toHaveCount(0);
+  await link.press("Enter");
+  await expect(page.locator("[data-work-arrival]")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-work-transition");
+  const loops = await page.locator("[data-work-arrival]").evaluate(node => node.getAnimations({ subtree: true })
+    .filter(animation => animation.effect?.getTiming().iterations === Infinity).map(animation => animation.playbackRate));
+  expect(loops.length).toBeGreaterThan(0);
+  expect(loops.every(rate => rate === 1)).toBe(true);
+});
+
+for (const key of ["Tab", "Escape"]) {
+  test(`${key} immediately skips the Work reveal without restarting its fade`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "Sample both sides of the two-frame layout wait.");
+    await page.goto("/#work");
+    await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
+    const result = await page.locator("#work [data-island-link]").evaluate((link: HTMLElement, key) => new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        if (document.documentElement.dataset.workTransition !== "arriving") return;
+        observer.disconnect();
+        const cover = document.querySelector("body > [data-work-transition]")!;
+        const skip = () => {
+          // Dispatch in the same turn so even a one-frame flash is caught.
+          window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+          resolve({ removed: !cover.isConnected, light: !!document.querySelector("[data-entry-light]"),
+            focused: document.activeElement === document.querySelector("[data-work-arrival] h1") });
+        };
+        if (key === "Tab") return skip();
+        const midFade = () => {
+          const fade = cover.getAnimations()[0];
+          if (!fade) { requestAnimationFrame(midFade); return; }
+          fade.pause();
+          fade.currentTime = Number(fade.effect!.getTiming().duration) / 2;
+          skip();
+        };
+        requestAnimationFrame(midFade);
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-work-transition"] });
+      link.click();
+    }), key);
+    expect(result).toEqual({ removed: true, light: false, focused: true });
+    await expect(page.locator("html")).not.toHaveAttribute("data-work-transition");
+  });
+}
 
 test("Escape cancels the camera, restores the island, and permits another entry", async ({ page }) => {
   await page.goto("/#work");

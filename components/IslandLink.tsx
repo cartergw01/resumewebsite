@@ -157,13 +157,55 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
     let handedOff = false;
     let cancelScreen: (() => void) | null = workEntry?.dispose ?? null;
     let cancelled = false;
-    const pace = entryPace();
+    let pace = entryPace();
+    const hasten = (animation: Animation) => {
+      if (animation.playState === "running" && animation.playbackRate < pace) animation.playbackRate = pace;
+    };
+    // Only the camera, the entry's own CSS and the light belong to the
+    // approach. In particular, don't change the pace of ambient loops.
+    const light = document.querySelector("body > [data-entry-light]");
+    const paceApproach = () => {
+      if (pace === 1) return;
+      hasten(zoom);
+      workEntry?.animations.forEach(hasten);
+      light?.getAnimations({ subtree: true }).forEach(hasten);
+      for (const animation of stage.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSAnimation && /entry-(copy|space|cover)/.test(animation.animationName)) hasten(animation);
+        if (animation instanceof CSSTransition && (animation.effect as KeyframeEffect)?.target?.classList.contains(styles.artGlow)) hasten(animation);
+      }
+      document.querySelector(".site-nav")?.getAnimations().forEach(animation => {
+        if (animation instanceof CSSTransition && animation.transitionProperty === "opacity") hasten(animation);
+      });
+    };
+    paceApproach();
+    // The book and deck create new animations with each phase, even after
+    // the link unmounts. Follow this overlay until its final handoff.
+    const transition = book ? "data-book-transition" : "data-workshop-transition";
+    let overlay: Element | null = null;
+    const paceScreen = () => {
+      if (!overlay?.isConnected) { phases.disconnect(); return; }
+      if (pace === 1) return;
+      overlay.getAnimations({ subtree: true }).forEach(hasten);
+      if (document.documentElement.getAttribute(transition) !== "revealing") return;
+      const reveal = book ? "[data-reading-light], [data-book-reveal], [data-book-reveal] .archive-row > *" : "[data-workshop-reveal]";
+      for (const node of document.querySelectorAll(reveal)) {
+        for (const animation of node.getAnimations()) {
+          if (animation instanceof CSSTransition && ["opacity", "translate"].includes(animation.transitionProperty)) hasten(animation);
+        }
+      }
+    };
+    const phases = new MutationObserver(paceScreen);
     if (workshop || book) {
       screenTimer = window.setTimeout(() => {
         const screen = visual.querySelector<SVGGraphicsElement>("[data-workshop-screen]");
         if (!cancelled && screen) cancelScreen = beginWorkshopEntry(screen);
         const spread = visual.querySelector<SVGGraphicsElement>("[data-book-spread]");
         if (!cancelled && spread) cancelScreen = beginBookEntry(spread);
+        overlay = document.querySelector(`body > [${transition}]`);
+        if (overlay) {
+          phases.observe(document.documentElement, { attributes: true, attributeFilter: [transition] });
+          paceScreen();
+        }
       }, ENTRY_LIFT_DELAY / pace);
     }
     const reset = () => {
@@ -172,9 +214,7 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
       delete document.documentElement.dataset.islandEntering;
       window.removeEventListener("pointerdown", hurry, true);
       window.removeEventListener("keydown", hurryKey, true);
-      cancelAnimationFrame(hurryFrame);
-      // Once handed off, the pace carries on through the destination's reveal.
-      if (!handedOff) cancelAnimationFrame(paceFrame);
+      if (!handedOff) phases.disconnect();
       window.removeEventListener("keydown", escape);
       window.removeEventListener("resize", interrupted);
       window.removeEventListener("touchstart", pinchEntry);
@@ -210,15 +250,11 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
     function zoomEntry() { if ((window.visualViewport?.scale ?? 1) > 1.01 && !handedOff) reset(); }
     // Impatient? Another tap, click, Enter or Space plays the rest of the
     // journey at four times the speed, including animations it starts later.
-    let hurryFrame = 0;
     function hurry() {
-      if (cancelled || hurryFrame) return;
-      const until = performance.now() + 2500;
-      const speed = () => {
-        for (const animation of document.getAnimations()) if (animation.playState === "running" && animation.playbackRate < 4) animation.playbackRate = 4;
-        hurryFrame = performance.now() < until ? requestAnimationFrame(speed) : 0;
-      };
-      speed();
+      if (cancelled || pace === 4) return;
+      pace = 4;
+      paceApproach();
+      paceScreen();
     }
     function hurryKey(event: KeyboardEvent) { if (event.key === "Enter" || event.key === " ") hurry(); }
     // Listen from the next frame, so the press that started the journey
@@ -228,19 +264,6 @@ export default function IslandLink({ href, title, prompt, landmark, children, wo
       window.addEventListener("pointerdown", hurry, true);
       window.addEventListener("keydown", hurryKey, true);
     });
-    // Phones keep the whole journey at their faster pace (entryPace), through
-    // the destination's reveal, unless a tap has hurried it further.
-    let paceFrame = 0;
-    if (pace > 1) {
-      const began = performance.now();
-      const keepPace = () => {
-        for (const animation of document.getAnimations()) if (animation.playState === "running" && animation.playbackRate < pace) animation.playbackRate = pace;
-        const flags = document.documentElement.dataset;
-        const journeying = !handedOff || flags.islandEntering || flags.bookTransition || flags.workshopTransition || flags.workTransition;
-        paceFrame = (handedOff || !cancelled) && journeying && performance.now() - began < 8000 ? requestAnimationFrame(keepPace) : 0;
-      };
-      keepPace();
-    }
     window.addEventListener("keydown", escape);
     window.addEventListener("resize", interrupted);
     window.addEventListener("touchstart", pinchEntry, { passive: true });

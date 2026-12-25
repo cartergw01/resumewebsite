@@ -7,7 +7,7 @@ import { arriveEntryLight } from "./entry-light";
 // floors in light, as the real tower spells its messages. Then the letters
 // lift off the tower and glide into the page's heading, the city dimming
 // and softening behind them as the rest of the page arrives.
-type Journey = { overlay: HTMLDivElement; dispose: () => void; reveal: () => void };
+type Journey = { overlay: HTMLDivElement; dispose: () => void; reveal: () => void; heading?: HTMLElement | null };
 let journey: Journey | null = null;
 
 // Gentle out of rest, then a long settle: most of the move reads as arriving.
@@ -161,18 +161,26 @@ export function beginWorkEntry(visual: HTMLElement, camera?: Animation) {
   journey = current;
   const timeout = window.setTimeout(dispose, 8000);
   function skip(event: KeyboardEvent) {
-    if ((event.key === "Escape" || event.key === "Tab") && overlay.dataset.workTransition === "arriving") current.reveal();
+    if ((event.key !== "Escape" && event.key !== "Tab") || overlay.dataset.workTransition !== "arriving") return;
+    // A key can arrive before the two layout frames. Set focus first so
+    // native Tab advances from the heading, then remove the cover at once.
+    if (!finish) {
+      current.heading?.focus({ preventScroll: true });
+      arriveEntryLight();
+    }
+    dispose();
   }
   window.addEventListener("keydown", skip);
   // The real page is already in place beneath; the copy fades off it.
   current.reveal = () => {
-    if (disposed) return;
+    if (disposed || finish) return;
     layIn();
     arriveEntryLight();
     finish = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ENTRY_ARRIVAL_DURATION, easing: "ease-in-out", fill: "forwards" });
+    if (camera) finish.playbackRate = camera.playbackRate;
     void finish.finished.then(dispose).catch(() => {});
   };
-  return { dispose };
+  return { dispose, animations };
 }
 
 // Each letter leaves the tower where it is lit when the flight begins (the
@@ -276,12 +284,13 @@ function letterFlight(dx: number, dy: number, scale: number, from: string, to: s
 export function arriveAtWork(content: HTMLElement) {
   const current = journey;
   if (!current || current.overlay.dataset.workTransition !== "entering") return;
+  current.heading = content.querySelector<HTMLElement>("h1");
   current.overlay.dataset.workTransition = "arriving";
   document.documentElement.dataset.workTransition = "arriving";
   // Two frames let Next apply destination scroll and layout before handoff.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (journey !== current || !content.isConnected) return;
-    content.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    current.heading?.focus({ preventScroll: true });
     current.reveal();
   }));
 }
