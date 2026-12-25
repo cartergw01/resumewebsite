@@ -267,7 +267,8 @@
   .textBoxRole { display: block; }
   /* The nav's shade stops at its own top edge, so the keys above it stay bright. */
   :global(body):has(.explorer[data-view="office"]) :global(nav[data-reading-mode])::before { height: calc(100% + max(1.25rem, env(safe-area-inset-bottom))); background: linear-gradient(0deg, #030611 0 85%, #03061100); }
-  .detail { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .detail:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .detail:focus-within, .detail a { scroll-margin-bottom: 6rem; }
   .stage[data-fresh="true"] .station[data-active="false"] .roomDark { animation: beckon 700ms steps(4) 1 both; animation-delay: calc(900ms + var(--beckon, 0) * 90ms); }
   .station[data-station="accelerator"] { --beckon: 0; }
   .station[data-station="founders"] { --beckon: 1; }

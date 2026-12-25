@@ -167,27 +167,33 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
     if (facing) marker.style.backgroundPositionY = workerFacing(facing);
   }, []);
 
+  // The list unmounts the sprite. Put it back where the tour left off before the camera follows.
+  useLayoutEffect(() => {
+    if (view === "office") stand(spot.current, facingRef.current);
+  }, [view, stand]);
+
   // Sent somewhere: he walks by the doors. The room behind goes dark as he leaves,
   // and the story changes at once so nobody waits for the walk.
   const goTo = useCallback((target: OfficeStop, exact?: Point) => {
     const marker = worker.current;
+    if (!marker) return;
     trip.current?.stop();
+    const goal: Point = exact ?? target.point;
+    const route = officeRoute(spot.current, goal);
+    if (!route) return;
     lookAt.current = null;
     setWalked(true);
     setNear(null);
     setScreen(null);
     setAttention(null);
     const moving = officeRoomAt(...spot.current) !== target.id;
-    if (selected !== target.id) enter(target.id);
-    if (!marker) return;
-    const goal: Point = exact ?? target.point;
+    enter(target.id);
     const arrive = (facing?: OfficeFacing) => {
       stand(goal, facing ?? (exact ? undefined : target.facing));
       setLit(target.id);
       sense(goal);
     };
     if (preview || reducedMotion()) { arrive(); followRef.current(); return; }
-    const route = officeRoute(spot.current, goal);
     const lengths = route.map((point, at) => at ? Math.abs(point[0] - route[at - 1][0]) + Math.abs(point[1] - route[at - 1][1]) : 0);
     const distance = lengths.reduce((sum, length) => sum + length, 0);
     if (!distance) { arrive(); return; }
@@ -217,7 +223,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
       marker.dataset.walking = "false";
       trip.current = null;
     };
-    animations[0].onfinish = () => { finish(); arrive(settled); followRef.current(); };
+    animations[0].onfinish = () => { if (!done) { finish(); arrive(settled); followRef.current(); } };
     followRef.current();
     trip.current = {
       // Interrupted: he stops where he has got to, not where he was going.
@@ -230,9 +236,13 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
         finish();
         animations.forEach(animation => animation.cancel());
         stand(point, facingOf(a, b));
+        const here = officeRoomAt(...point);
+        setLit(here);
+        if (here) enter(here);
+        sense(point);
       },
     };
-  }, [preview, stand, sense, enter, selected]);
+  }, [preview, stand, sense, enter]);
 
   // Is there more of the story below the fold of the text box?
   const measureMore = useCallback(() => {
@@ -588,6 +598,10 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
         <button type="button" className={styles.listButton} aria-label="Read as a list" aria-pressed={view === "list"} onClick={async event => {
           if (event.detail) event.currentTarget.blur();
           await leaveFullscreen();
+          trip.current?.stop();
+          finishTyping.current?.();
+          lookAt.current = null;
+          setNear(objectNear(spot.current));
           setView("list");
         }}><ListIcon /><span>Read as a list</span></button>
       </div>
@@ -631,7 +645,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
         <div className={styles.textBoxBody} ref={storyBody} onScroll={measureMore}>
           <p className={styles.textBoxName}>{stop.label}</p>
           {roles?.[selected]?.map(item => <p key={item.role} className={styles.textBoxRole}><span>{item.role}</span> <span>{item.dates}</span></p>)}
-          <div className={styles.textBoxPage} ref={storyEl} role="region" aria-label={`The story of ${stop.label}`} aria-busy={typing}>
+          <div className={styles.textBoxPage} id={panelId} ref={storyEl} role="region" aria-label={`The story of ${stop.label}`} aria-busy={typing}>
             <StoryPage key={selected} node={stories[selected]} />
           </div>
         </div>
@@ -646,7 +660,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
       </div>
     </div>}
     </div>
-    {view === "office" && cards[selected] && <div className={styles.detail} id={panelId} role="region" aria-label={stop.label} aria-live={preview ? "off" : "polite"} aria-atomic="true" tabIndex={0}>
+    {view === "office" && cards[selected] && <div className={styles.detail} role="region" aria-label={stop.label} aria-live={preview ? "off" : "polite"} aria-atomic="true" tabIndex={0}>
         <div key={selected} className={styles.detailEnter}>
           <div className={styles.card}>{cards[selected]}</div>
         </div>

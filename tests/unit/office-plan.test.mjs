@@ -6,6 +6,43 @@ import { OFFICE_PORTFOLIO, officeCanStand, officeDetailAt, officeDetails, office
 const inside = ([x, y], [left, top, width, height]) => x >= left && x <= left + width && y >= top && y <= top + height;
 const copy = readFileSync(new URL("../../content/work.md", import.meta.url), "utf8");
 
+function assertWalkable(from, to) {
+  const route = officeRoute(from, to);
+  assert(route, `no route from ${from} to ${to}`);
+  assert.deepEqual(route[0], from);
+  assert.deepEqual(route.at(-1), to);
+  for (let i = 1; i < route.length; i++) {
+    const [x, y] = route[i - 1], [a, b] = route[i];
+    assert(x === a || y === b, `diagonal from ${x},${y} to ${a},${b}`);
+    const steps = Math.ceil(Math.hypot(a - x, b - y) * 4);
+    for (let part = 0; part <= steps; part++) {
+      const at = [x + (a - x) * part / steps, y + (b - y) * part / steps];
+      assert(officeCanStand(...at), `route hit something at ${at}`);
+    }
+  }
+}
+
+test("floor clicks can use narrow aisles and connect to the grid on either axis", () => {
+  for (const [start, end] of [
+    [[172, 216], [128, 222]], // Slug: the desks end just above the table.
+    [[328, 96], [329, 89]], // Community: the corner at 329,88 is blocked.
+    [[328, 96], [329.25, 88.75]],
+  ]) {
+    assertWalkable(start, end);
+    assertWalkable(end, start);
+  }
+});
+
+test("blocked or disconnected floor clicks cannot turn into direct walks", () => {
+  const start = [216, 92], isolated = [238, 41];
+  assert(officeCanStand(...isolated));
+  assert.equal(officeRoute(start, isolated), null);
+  assert.equal(officeRoute(isolated, start), null);
+  assert.equal(officeRoute(start, [216, 70]), null);
+  assert.equal(officeRoute([216, 70], start), null);
+  assert.deepEqual(officeRoute(start, start), [start]);
+});
+
 test("every animated detail can be approached from its room without crossing furniture", () => {
   for (const detail of officeDetails) {
     const [left, top, width, height] = detail.reach;
@@ -19,6 +56,7 @@ test("every animated detail can be approached from its room without crossing fur
     const start = officeStops.find(room => room.id === detail.room).point;
     const reachable = candidates.some(point => {
       const route = officeRoute(start, point);
+      if (!route) return false;
       for (let i = 1; i < route.length; i++) {
         if (route[i][0] !== route[i - 1][0] && route[i][1] !== route[i - 1][1]) return false;
         for (let share = 0; share <= 1; share += .05) {
@@ -96,10 +134,19 @@ test("objects in a room are real links, and he can reach them", () => {
     const stop = officeStops.find(room => room.id === item.room);
     const [x, y, width, height] = item.reach;
     let reachable = false;
-    for (let a = x; a <= x + width; a++) for (let b = y; b <= y + height; b++) if (officeCanStand(a, b)) reachable = true;
-    assert(reachable, `nowhere to stand for ${item.id}`);
+    for (let a = x; a <= x + width; a++) for (let b = y; b <= y + height; b++) {
+      if (officeCanStand(a, b) && officeObjectAt(a, b)?.id === item.id) reachable = true;
+    }
+    assert(reachable, `nowhere to stand that selects ${item.id}`);
     assert(inside([x + width / 2, y + height / 2], stop.box), `${item.id} is outside its room`);
   }
+});
+
+test("walking up to the counter names the bartender without opening a founder's page", () => {
+  assertWalkable([328, 96], [298, 80]);
+  assert.equal(officeObjectAt(298, 80)?.id, "bartender");
+  assert.equal(officeObjectAt(298, 80)?.href, undefined);
+  assert.equal(officeObjectAt(292, 80)?.id, "founder-3");
 });
 
 test("people open their own pages, and founders open the portfolio", () => {

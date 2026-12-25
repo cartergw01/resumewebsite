@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { hydrated } from "./hydrated";
 
 const worker = '[data-office-explorer] [class*="worker"]';
 // His feet, in the art's pixels, read back from the sprite's position.
@@ -87,6 +88,94 @@ test("focused rooms accept Enter without a preceding Tab event", async ({ page }
   await page.getByRole("button", { name: "Building 886 Launchpad", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(explorer).toHaveAttribute("data-selected", "accelerator");
+});
+
+test("every room button controls the current story, including rooms without a job card", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work");
+  await hydrated(page);
+  const rooms = page.locator("[data-office-map] [data-stop]");
+  await expect(rooms).toHaveCount(8);
+  for (const room of await rooms.all()) {
+    const name = await room.getAttribute("aria-label");
+    await room.press("Enter");
+    const story = page.getByRole("region", { name: `The story of ${name}`, exact: true });
+    await expect(story).toBeVisible();
+    const id = await story.getAttribute("id");
+    expect(id).toBeTruthy();
+    expect(await rooms.evaluateAll((buttons, id) => buttons.every(button => button.getAttribute("aria-controls") === id), id)).toBe(true);
+  }
+});
+
+test("the tour restores the worker, his facing and the nearby link after reading the list", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work");
+  await hydrated(page);
+  await sendTo(page, "Contrary Research");
+  const pose = () => page.locator(worker).evaluate((el: HTMLElement) => [el.style.transform, el.style.backgroundPositionY]);
+  const before = await pose();
+  expect((await feet(page)).x).toBeCloseTo(56);
+  await page.getByRole("button", { name: "Read as a list" }).click();
+  await page.getByRole("button", { name: "Tour the office" }).click();
+  expect(await pose()).toEqual(before);
+  await expect(page.locator('[data-station="research"]')).toHaveAttribute("data-active", "true");
+  await expect(page.locator('[data-object="turo"]')).toHaveAttribute("data-near", "true");
+});
+
+test("leaving during a walk stops the trip at the worker's actual position", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Checks the animated walk.");
+  await page.goto("/work");
+  await hydrated(page);
+  await sendTo(page, "Community & content");
+  await expect(page.locator(worker)).toHaveAttribute("data-walking", "true");
+  // Freeze the first leg while he is still in 886 Studios.
+  await page.locator(worker).evaluate(el => {
+    const walk = el.getAnimations().find(animation => (animation.effect as KeyframeEffect).getKeyframes().some(frame => frame.transform));
+    if (!walk) throw new Error("Missing walk animation");
+    walk.pause();
+    walk.currentTime = Number(walk.effect!.getTiming().duration) * .02;
+  });
+  await page.getByRole("button", { name: "Read as a list" }).click();
+  await page.getByRole("button", { name: "Tour the office" }).click();
+  const at = await feet(page);
+  expect(at.x).toBeCloseTo(44);
+  expect(at.y).toBeGreaterThan(104);
+  expect(at.y).toBeLessThan(116);
+  await expect(page.locator(worker)).toHaveAttribute("data-walking", "false");
+  await expect(page.locator('[data-station="now"]')).toHaveAttribute("data-active", "true");
+  await expect(page.locator('[data-stop="now"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "The story of 886 Studios" })).toHaveAttribute("aria-busy", "false");
+});
+
+test("an isolated floor click cannot send the worker through furniture", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Uses a precise mouse position.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work");
+  await hydrated(page);
+  await sendTo(page, "Finding founders");
+  const start = await feet(page);
+  expect(start.x).toBeCloseTo(216);
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await floorAt(page, 238, 41);
+    expect(await feet(page)).toEqual(start);
+    await expect(page.locator('[data-station="founders"]')).toHaveAttribute("data-active", "true");
+  }
+});
+
+test("phone details and their link become visible when focused", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("mobile"), "Phones normally show the role in the story.");
+  await page.goto("/work");
+  await hydrated(page);
+  const details = page.getByRole("region", { name: "886 Studios", exact: true });
+  await expect(details).toHaveCSS("clip-path", "inset(50%)");
+  const link = details.getByRole("link", { name: "886 Studios" });
+  for (const target of [details, link]) {
+    await target.focus();
+    await expect(target).toBeFocused();
+    await expect(details).toHaveCSS("clip-path", "none");
+    await expect(target).toBeInViewport();
+  }
 });
 
 test("ikigai has two walkable outer aisles and conversations from different sides", async ({ page }, testInfo) => {

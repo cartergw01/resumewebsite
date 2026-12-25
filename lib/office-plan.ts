@@ -38,7 +38,7 @@ export type OfficeStop = (typeof officeStops)[number];
 /** Things in a room that are also links in its copy, and people to talk to. Standing at `reach` offers them. */
 export const OFFICE_PORTFOLIO = "https://www.886studios.com/portfolio";
 const TEAM = "https://www.886studios.com/team";
-type OfficeObject = { id: string; room: OfficeStopId; label: string; href?: string; box: Box; reach: Box; person?: boolean };
+type OfficeObject = { id: string; room: OfficeStopId; label: string; href?: string; box: Box; reach: Box; person?: boolean; talkAt?: Point };
 // A guest can be approached from any free side. Center the conversation on their
 // feet, so someone in the next row does not steal it just because their art overlaps.
 function guest(id: string, label: string, box: Box, href?: string): OfficeObject {
@@ -69,7 +69,8 @@ export const officeObjects: readonly OfficeObject[] = [
   { id: "founder-9", room: "community", label: "Founders", href: OFFICE_PORTFOLIO, box: [312, 49, 16, 17], reach: [312, 71, 18, 8], person: true },
   { id: "founder-10", room: "community", label: "Founders", href: OFFICE_PORTFOLIO, box: [324, 48, 16, 22], reach: [326, 72, 14, 8], person: true },
   { id: "founder-11", room: "community", label: "Founders", href: OFFICE_PORTFOLIO, box: [353, 74, 15, 22], reach: [350, 98, 18, 10], person: true },
-  { id: "bartender", room: "community", label: "Bartender", box: [296, 24, 16, 24], reach: [296, 76, 8, 8], person: true },
+  // Talk across the counter, well away from the bartender's feet.
+  { id: "bartender", room: "community", label: "Bartender", box: [296, 24, 16, 24], reach: [296, 76, 8, 8], person: true, talkAt: [300, 80] },
   { id: "residency", room: "community", label: "Launch Station", href: "https://www.886studios.com/launch-station", box: [286, 31, 38, 29], reach: [325, 52, 10, 12] },
   { id: "shield", room: "research", label: "Shield AI", href: "https://research.contrary.com/company/shield-ai", box: [5, 162, 45, 27], reach: [4, 189, 47, 12] },
   { id: "spacex", room: "research", label: "SpaceX", href: "https://research.contrary.com/company/spacex", box: [74, 162, 41, 27], reach: [73, 189, 43, 12] },
@@ -153,7 +154,7 @@ export function officeObjectAt(x: number, y: number) {
     if (item.room !== room || !within(x, y, item.reach)) continue;
     const [left, top, width, height] = item.box;
     const [reachX, reachY, reachWidth, reachHeight] = item.reach;
-    const point: Point = item.person ? [left + width / 2, top + height - 2] : [reachX + reachWidth / 2, reachY + reachHeight / 2];
+    const point: Point = item.talkAt ?? (item.person ? [left + width / 2, top + height - 2] : [reachX + reachWidth / 2, reachY + reachHeight / 2]);
     const away = (x - point[0]) ** 2 + (y - point[1]) ** 2;
     if (away < distance) { nearest = item; distance = away; }
   }
@@ -181,38 +182,54 @@ export function officeDetailAt(x: number, y: number, facing: OfficeFacing) {
   return nearest;
 }
 
-const CELL = 4, TURN = 6;
+// The aisle between Slug's desks and the table is only two pixels wide.
+const CELL = 2, TURN = 12;
 const COLUMNS = Math.floor(officeView.width / CELL) + 1, ROWS = Math.floor(officeView.height / CELL) + 1;
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 let walkable: boolean[] | undefined;
 
-function nearestCell(x: number, y: number) {
+// The floor and furniture edges are integral. Check each edge and the space between edges.
+function clearRun([x, y]: Point, [a, b]: Point) {
+  if (x !== a && y !== b) return false;
+  const start = x === a ? y : x, end = x === a ? b : a;
+  for (let i = Math.floor(Math.min(start, end) * 2) + 1; i < Math.max(start, end) * 2; i++) {
+    if (!officeCanStand(x === a ? x : i / 2, x === a ? i / 2 : y)) return false;
+  }
+  return true;
+}
+
+function nearestCell(point: Point) {
   const free = walkable!;
-  const column = Math.round(x / CELL), row = Math.round(y / CELL);
-  for (let ring = 0; ring < 12; ring++) {
-    for (let dy = -ring; dy <= ring; dy++) for (let dx = -ring; dx <= ring; dx++) {
-      if (free[(row + dy) * COLUMNS + column + dx]) return [column + dx, row + dy] as const;
+  const [x, y] = point;
+  for (const [dx, dy] of [[0, 0], ...STEPS, [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const column = Math.round(x / CELL) + dx, row = Math.round(y / CELL) + dy;
+    if (!free[row * COLUMNS + column]) continue;
+    const cell: Point = [column * CELL, row * CELL];
+    for (const turn of [[cell[0], y], [x, cell[1]]] as const) {
+      if (officeCanStand(...turn) && clearRun(point, turn) && clearRun(turn, cell)) return { column, row, turn };
     }
   }
-  return [column, row] as const;
+  return null;
 }
 
 /** The way from one spot to another: only straight runs, and as few turns as it can. */
-export function officeRoute(from: Point, to: Point): Point[] {
+export function officeRoute(from: Point, to: Point): Point[] | null {
+  if (!officeCanStand(...from) || !officeCanStand(...to)) return null;
+  if (from[0] === to[0] && from[1] === to[1]) return [from];
   walkable ??= Array.from({ length: COLUMNS * ROWS }, (_, at) => officeCanStand((at % COLUMNS) * CELL, Math.floor(at / COLUMNS) * CELL));
   const free = walkable;
-  const [startColumn, startRow] = nearestCell(from[0], from[1]);
-  const [endColumn, endRow] = nearestCell(to[0], to[1]);
+  const start = nearestCell(from), end = nearestCell(to);
+  if (!start || !end) return null;
   const state = (column: number, row: number, direction: number) => (row * COLUMNS + column) * 4 + direction;
   const costs = new Map<number, number>(), parents = new Map<number, number>();
   const buckets: number[][] = [];
-  STEPS.forEach((_, direction) => { const key = state(startColumn, startRow, direction); costs.set(key, 0); (buckets[0] ??= []).push(key); });
+  STEPS.forEach((_, direction) => { const key = state(start.column, start.row, direction); costs.set(key, 0); (buckets[0] ??= []).push(key); });
   let found = -1;
   for (let cost = 0; cost < buckets.length && found < 0; cost++) {
     for (const key of buckets[cost] ?? []) {
       if (costs.get(key) !== cost) continue;
       const direction = key % 4, cell = Math.floor(key / 4), column = cell % COLUMNS, row = Math.floor(cell / COLUMNS);
-      if (column === endColumn && row === endRow) { found = key; break; }
+      if (column === end.column && row === end.row) { found = key; break; }
       STEPS.forEach(([dx, dy], turn) => {
         const nextColumn = column + dx, nextRow = row + dy;
         if (nextColumn < 0 || nextColumn >= COLUMNS || nextRow < 0 || nextRow >= ROWS || !free[nextRow * COLUMNS + nextColumn]) return;
@@ -221,17 +238,17 @@ export function officeRoute(from: Point, to: Point): Point[] {
       });
     }
   }
+  if (found < 0) return null;
   const cells: Point[] = [];
-  for (let key: number | undefined = found >= 0 ? found : undefined; key !== undefined; key = parents.get(key)) {
+  for (let key: number | undefined = found; key !== undefined; key = parents.get(key)) {
     const cell = Math.floor(key / 4);
     cells.unshift([(cell % COLUMNS) * CELL, Math.floor(cell / COLUMNS) * CELL]);
   }
-  // He may start between cells: square up along one axis, then the other.
-  const first = cells[0] ?? [startColumn * CELL, startRow * CELL];
-  const points: Point[] = [from, [first[0], from[1]], ...cells, [to[0], cells.at(-1)?.[1] ?? to[1]], to];
+  const points: Point[] = [from, start.turn, ...cells, end.turn, to];
   const distinct = points.filter((point, index) => !index || point[0] !== points[index - 1][0] || point[1] !== points[index - 1][1]);
-  return distinct.filter((point, index) => {
+  const route = distinct.filter((point, index) => {
     const before = distinct[index - 1], after = distinct[index + 1];
     return !before || !after || !((before[0] === point[0] && point[0] === after[0]) || (before[1] === point[1] && point[1] === after[1]));
   });
+  return route.every((point, index) => !index || clearRun(route[index - 1], point)) ? route : null;
 }
