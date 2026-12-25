@@ -5,6 +5,24 @@ import data from "../../lib/hoop-shot.json" with { type: "json" };
 const shot = (page: Page) => page.locator("canvas[data-hoop-shot]");
 const ball = (page: Page) => page.locator("[data-workshop-ball]");
 
+async function openCourt(page: Page) {
+  await page.goto("/#projects");
+  // Even a dialog that closes before the shot lands counts as a failure.
+  const dialogs = await page.evaluateHandle(() => {
+    const seen: string[] = [];
+    new MutationObserver(records => {
+      for (const { target } of records) {
+        if (target instanceof HTMLDialogElement) seen.push(target.outerHTML.split(">")[0]);
+      }
+    }).observe(document, { subtree: true, attributeFilter: ["open"] });
+    return seen;
+  });
+  return async () => {
+    expect(await dialogs.jsonValue()).toEqual([]);
+    await expect(page.locator("dialog[open], dialog[data-discovery]")).toHaveCount(0);
+  };
+}
+
 async function tapBall(page: Page) {
   await expect(ball(page)).toBeVisible();
   const marker = (await ball(page).locator(":scope > span").boundingBox())!;
@@ -78,7 +96,7 @@ test("it only moves when tapped, and can be shot again from where it lands", asy
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await expect(ball(page)).toBeVisible();
   // Untouched, the still shows the ball and the canvas is empty.
   await page.waitForTimeout(800);
@@ -86,12 +104,12 @@ test("it only moves when tapped, and can be shot again from where it lands", asy
 
   const first = await tapBall(page);
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "flying", { timeout: 15_000 });
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
   // The still's net is cut away only while the live one moves.
   await expect(page.locator("[data-island-visual][data-net-cut]")).toHaveCount(1, { timeout: 30_000 });
   const mask = await page.locator("[data-island-visual][data-net-cut] img").first().evaluate(image => getComputedStyle(image).maskImage);
   expect(mask).toContain("gradient");
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle", { timeout: 30_000 });
+  await expectNoDialog();
   await expect(page.locator("[data-island-visual][data-net-cut]")).toHaveCount(0, { timeout: 15_000 });
 
   // At rest, away from where it started, and it stays there.
@@ -106,8 +124,8 @@ test("it only moves when tapped, and can be shot again from where it lands", asy
   // Its target went with it: another tap there is another shot.
   await tapBall(page);
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "flying");
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle", { timeout: 30_000 });
+  await expectNoDialog();
   expect(errors).toEqual([]);
 });
 
@@ -142,11 +160,10 @@ test("it stays on its new spot through a resize and a flip of the lights, with i
 test("while it's in the net a tap does nothing, and mid-bounce it can be shot again", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "The same logic on every device.");
   test.setTimeout(60_000);
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await tapBall(page);
   await expect(page.locator("[data-island-visual][data-net-cut]")).toHaveCount(1, { timeout: 20_000 });
   await ball(page).evaluate((node: HTMLElement) => node.click());
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
   await shot(page).evaluate((canvas: HTMLElement) => {
     (window as Window & { rests?: number }).rests = 0;
     new MutationObserver(() => { if (canvas.dataset.hoopShot === "idle") (window as Window & { rests?: number }).rests!++; }).observe(canvas, { attributes: true });
@@ -157,6 +174,7 @@ test("while it's in the net a tap does nothing, and mid-bounce it can be shot ag
   await ball(page).evaluate((node: HTMLElement) => { const tap = setInterval(() => node.click(), 60); setTimeout(() => clearInterval(tap), 500); });
   await expect(page.locator("[data-island-visual][data-net-cut]")).toHaveCount(1, { timeout: 8_000 });
   expect(await page.evaluate(() => (window as Window & { rests?: number }).rests)).toBe(0);
+  await expectNoDialog();
 });
 
 test("leaving the island mid-shot lands the ball and leaves nothing cut", async ({ page }) => {
@@ -170,16 +188,17 @@ test("leaving the island mid-shot lands the ball and leaves nothing cut", async 
 });
 
 test("the ball, court and hoop are not objects: never a dialog", async ({ page }) => {
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await expect(ball(page)).toBeVisible();
   await expect(page.locator('[data-curio="basketball"], [data-curio="court"], [data-curio="hoop"]')).toHaveCount(0);
   await tapBall(page);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
+  await expect(shot(page)).toHaveAttribute("data-hoop-shot", "flying", { timeout: 15_000 });
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle", { timeout: 20_000 });
+  await expectNoDialog();
 });
 
 test("tapping the court does nothing at all", async ({ page }) => {
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await expect(ball(page)).toBeVisible();
   await page.waitForTimeout(500);
   const floor = (await page.locator("[data-court-floor]").boundingBox())!;
@@ -203,12 +222,12 @@ test("tapping the court does nothing at all", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(page.locator("[data-island-stage][data-entering]")).toHaveCount(0);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
+  await expectNoDialog();
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle");
 });
 
 test("tapping the hoop does nothing at all", async ({ page }) => {
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await expect(ball(page)).toBeVisible();
   await page.waitForTimeout(500);
   const box = (await page.locator("[data-hoop-inert]").boundingBox())!;
@@ -225,7 +244,7 @@ test("tapping the hoop does nothing at all", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(page.locator("[data-island-stage][data-entering]")).toHaveCount(0);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
+  await expectNoDialog();
 });
 
 test("tapping the ball or court doesn't light up the monitor; a press on the way in still does", async ({ page }, info) => {
@@ -259,7 +278,7 @@ test("tapping the ball or court doesn't light up the monitor; a press on the way
 
 test("with reduced motion the ball just moves to its next spot", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   const outline = page.locator('[data-project-cue="basketball"] circle');
   if (!isMobile) {
     await ball(page).hover();
@@ -267,7 +286,6 @@ test("with reduced motion the ball just moves to its next spot", async ({ page, 
   }
   const first = await tapBall(page);
   await expect.poll(() => painted(page), { timeout: 15_000 }).toBe(true);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle");
   const moved = (await ball(page).locator(":scope > span").boundingBox())!;
   expect(Math.hypot(moved.x - first.x, moved.y - first.y)).toBeGreaterThan(10);
@@ -282,13 +300,15 @@ test("with reduced motion the ball just moves to its next spot", async ({ page, 
     await page.mouse.move(4, 4);
     await expect(outline).toBeHidden();
   }
+  await page.waitForTimeout(500); // No flight to wait out while a dialog chunk loads.
+  await expectNoDialog();
 });
 
 test("if its layers can't load, a tap does nothing", async ({ page }) => {
   await page.route("**/blender/hoop-shot-*.webp", route => route.abort());
-  await page.goto("/#projects");
+  const expectNoDialog = await openCourt(page);
   await tapBall(page);
   await page.waitForTimeout(1500);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
+  await expectNoDialog();
   await expect(shot(page)).toHaveAttribute("data-hoop-shot", "idle");
 });

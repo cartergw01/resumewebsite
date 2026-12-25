@@ -16,7 +16,7 @@ test("opening islands stay light while idle and only activate the visited GPU sc
   });
   expect(moved).toBe(false);
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-warm", "false");
-  expect(resources.filter(url => /\/(?:depth-|light-|island-.*\.glb)/.test(url))).toEqual([]);
+  expect(resources.filter(url => /\/(?:depth-|light-|(?:flight|island)-[^/]+\.glb$)/.test(new URL(url).pathname))).toEqual([]);
   expect(resources.filter(url => /\/office\/scene-/.test(url))).toEqual([]);
   await page.getByRole("button", { name: "Show Work island" }).click();
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
@@ -41,16 +41,18 @@ test("destination pages prefetch the islands only on navigation intent", async (
 
 test("late fonts do not move the phone intro and islands", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Font wrapping at phone widths.");
+  const canMeasureShift = await page.evaluate(() => window.PerformanceObserver?.supportedEntryTypes?.includes("layout-shift"));
+  test.skip(!canMeasureShift, "This browser cannot observe layout shifts.");
   test.setTimeout(45_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     const probe = window as Window & { layoutShift?: number };
-    probe.layoutShift = 0;
     new PerformanceObserver(list => {
       for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
         if (!entry.hadRecentInput) probe.layoutShift! += entry.value;
       }
     }).observe({ type: "layout-shift", buffered: true });
+    probe.layoutShift = 0;
   });
   await page.route("**/*.woff2", async route => {
     const response = await route.fetch();

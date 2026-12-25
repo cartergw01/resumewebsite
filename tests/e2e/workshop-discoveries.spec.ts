@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// Only things that open something real are clickable on the projects island:
-// the project objects, the shield and the light stick. The rest are scenery.
-test("only the shield, light stick and project objects are clickable on the island", async ({ page }) => {
+// The basketball has its own shot interaction. These markers identify
+// projects and curios that open a link or dialog.
+test("the workshop has three project objects, the shield and the light stick, with no pickup prompts", async ({ page }) => {
   await page.goto("/#projects");
   await expect(page.locator("#projects [data-workshop-object]")).toHaveCount(3);
   await expect(page.locator("[data-curio]")).toHaveCount(2);
@@ -16,7 +16,7 @@ test("only the shield, light stick and project objects are clickable on the isla
   }));
   expect(blocked).toEqual([]);
   await expect(page.getByRole("button", { name: /^Pick up / })).toHaveCount(0);
-  await expect(page.locator("dialog[data-discovery]")).toHaveCount(0);
+  await expect(page.locator("dialog[open], dialog[data-discovery]")).toHaveCount(0);
 });
 
 test("island objects carry no name labels, even after the shield closes", async ({ page }) => {

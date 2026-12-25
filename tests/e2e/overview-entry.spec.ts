@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readEssayContent } from "../../scripts/essay-content.mjs";
 
 const transitions = { work: "work", writing: "book", projects: "workshop" } as const;
 const overlays = "body > [data-work-transition], body > [data-book-transition], body > [data-workshop-transition]";
@@ -32,7 +33,10 @@ for (const scene of ["intro", "hello"]) {
       await expect(page).toHaveURL(new RegExp(`/${world}$`), { timeout: 10_000 });
       await expect(page.locator(overlays)).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1, exact: true, name: world[0].toUpperCase() + world.slice(1) })).toBeVisible();
-      if (world === "writing") await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li")).toHaveCount(8);
+      if (world === "writing") {
+        const { essays } = await readEssayContent();
+        await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li")).toHaveCount(essays.length);
+      }
       if (world === "projects") await expect(page.locator("[data-project-shot]")).toHaveCount(8);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       // Back, and Back to islands, return to the view the island was chosen

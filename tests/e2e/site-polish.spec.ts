@@ -5,17 +5,28 @@ for (const width of [320, 390]) test(`navigation has distinct, comfortable tap t
   // /resume intentionally retains its production navigation and touch padding.
   for (const route of ["/", "/", "/work", "/writing", "/projects"]) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
-    // Wait for the navigation's font without blocking on unrelated off-screen fonts.
-    await page.locator(".site-nav a").first().evaluate(async link => {
-      const { fontWeight, fontSize, fontFamily } = getComputedStyle(link);
-      await document.fonts.load(`${fontWeight} ${fontSize} ${fontFamily}`);
-    });
-    const result = await page.locator(".site-nav").evaluate((nav, minimum) => {
-      const rects = [...nav.querySelectorAll("a")].map(a => ({ name: a.getAttribute("aria-label") || a.textContent, rect: a.getBoundingClientRect() })).filter(a => a.rect.width && a.rect.height);
+    const header = page.locator(".site-nav").getByRole("link");
+    const dock = page.locator('.site-nav + nav[aria-label="Primary navigation"]').getByRole("link");
+    if (route === "/") {
+      await expect(header).toHaveCount(5);
+    } else {
+      await expect(header).toHaveAccessibleName("Back to islands");
+      await expect(dock).toHaveText(["Work", "Writing", "Projects"]);
+    }
+    const result = await header.or(dock).evaluateAll(async (links, minimum) => {
+      // Only wait for the fonts used by the visible targets.
+      await Promise.all(links.map(link => {
+        const { fontWeight, fontSize, fontFamily } = getComputedStyle(link.querySelector("span") ?? link);
+        return document.fonts.load(`${fontWeight} ${fontSize} ${fontFamily}`);
+      }));
+      const rects = links.map(a => ({ name: a.getAttribute("aria-label") || a.textContent, rect: a.getBoundingClientRect() }));
       return {
         small: rects.filter(a => a.rect.height < 44 || a.rect.width < minimum).map(a => a.name),
-        outside: rects.filter(a => a.rect.left < 0 || a.rect.right > innerWidth).map(a => a.name),
-        overlaps: rects.flatMap((a, i) => rects.slice(i + 1).filter(b => Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 1).map(b => `${a.name}/${b.name}`)),
+        outside: rects.filter(a => a.rect.left < 0 || a.rect.right > innerWidth || a.rect.top < 0 || a.rect.bottom > innerHeight).map(a => a.name),
+        overlaps: rects.flatMap((a, i) => rects.slice(i + 1).filter(b =>
+          Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 1 &&
+          Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top) > 1
+        ).map(b => `${a.name}/${b.name}`)),
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
     }, route === "/" ? 24 : 44);

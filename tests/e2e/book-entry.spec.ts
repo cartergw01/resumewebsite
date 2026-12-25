@@ -1,16 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { readEssayContent } from "../../scripts/essay-content.mjs";
 import { expectRocketLaunched, watchRocketLaunch } from "./rocket-launch";
 
 // The list holds Carter's essays; the reading lists live on the shelf below it.
 const essayCount = Object.keys(JSON.parse(readFileSync(new URL("../../content/essay-openings.json", import.meta.url), "utf8"))).length;
+const { essays } = await readEssayContent();
+const [latest, second] = essays;
 
 test("the book opens the complete Writing archive", async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/#writing");
   const spread = page.locator("#writing [data-book-spread]");
-  await expect(spread).toHaveAttribute("data-essays", /The Cost of Keeping Up/);
+  const pages = JSON.parse(await spread.getAttribute("data-essays") ?? "[]");
+  expect(pages).toHaveLength(essayCount);
+  expect(pages[0]).toMatchObject({ title: latest.title, date: latest.date });
   // The paper and ink are rendered together. Neither dimming the room nor
   // hovering the book should bring back the old flat rectangular overlay.
   const lightsOff = page.getByRole("switch", { name: "study lights" });
@@ -34,9 +39,8 @@ test("the book opens the complete Writing archive", async ({ page, isMobile }) =
   await expect(carry).toHaveAttribute("data-book-transition", "entering");
   // Record that the very same notebook crosses the route boundary and opens
   // onto the page upright, centred and with every leaf turned over the spine.
-  const essays = JSON.parse(await page.locator("#writing [data-book-spread]").getAttribute("data-essays") ?? "[]").length;
-  await carry.evaluate((node, essays) => {
-    const expectedLeaves = Math.min(innerWidth < 760 ? 5 : 7, Math.floor((essays - 2) / 2));
+  await carry.evaluate((node, count) => {
+    const expectedLeaves = Math.max(0, Math.min(3, Math.floor((count - 2) / 2)));
     const observer = new MutationObserver(() => {
       if (document.documentElement.dataset.bookTransition !== "revealing") return;
       const leaves = Array.from(node.querySelectorAll("[data-notebook-leaf]"));
@@ -58,14 +62,14 @@ test("the book opens the complete Writing archive", async ({ page, isMobile }) =
       observer.disconnect();
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-book-transition"] });
-  }, essays);
+  }, essayCount);
   await expect(carry.locator("[data-notebook-page]")).toHaveCount(2);
   await expect(carry.locator("svg")).toHaveCount(0);
   // It opens on the newest essay, one essay to a page; every page is one of
   // Carter's essays, with no reading-list roundups and no contents page.
-  await expect(carry.locator('[data-notebook-page="left"]')).toContainText("The Cost of Keeping Up");
-  await expect(carry.locator('[data-notebook-page="left"]')).toContainText("MAY 5, 2026");
-  await expect(carry.locator('[data-notebook-leaf="0"]')).toContainText("Slop and Spiral");
+  await expect(carry.locator('[data-notebook-page="left"]')).toContainText(latest.title);
+  await expect(carry.locator('[data-notebook-page="left"]')).toContainText(latest.date.toUpperCase());
+  await expect(carry.locator('[data-notebook-leaf="0"]')).toContainText(second.title);
   await expect(carry).not.toContainText("Best Things I Read");
   await expect(carry.locator("li")).toHaveCount(0);
   expect(await carry.evaluate(node => Array.from(node.querySelectorAll("[class*=leaf]")).every(page => page.textContent!.trim().length > 0))).toBe(true);
@@ -76,7 +80,7 @@ test("the book opens the complete Writing archive", async ({ page, isMobile }) =
   await expect(page.getByRole("heading", { name: "Writing", exact: true })).toBeFocused();
   await expect(page.getByRole("region", { name: "Featured essay" })).toHaveCount(0);
   await expect(page.locator("[data-essay-page]")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li")).toHaveCount(8);
+  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li")).toHaveCount(essayCount);
   await page.getByRole("button", { name: "Read as a list" }).click();
   await expect(page.locator(".archive-row")).toHaveCount(essayCount);
   const titleStyles = await page.locator(".archive-row strong").evaluateAll(nodes => nodes.map(node => {
@@ -103,9 +107,9 @@ test("direct and reduced-motion Writing entry show every essay as a regular arch
   await expect(page.locator("body > [data-book-transition]")).toHaveCount(0);
   await expect(page.locator("[data-essay-page]")).toHaveCount(0);
   // Newest first on the board, and in the list.
-  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li").first()).toContainText("The Cost of Keeping Up");
+  await expect(page.getByRole("region", { name: "Essays", exact: true }).locator("li").first()).toContainText(latest.title);
   await page.getByRole("button", { name: "Read as a list" }).click();
-  await expect(page.locator(".archive-row").first()).toHaveAttribute("href", "https://carterko.substack.com/p/the-cost-of-keeping-up");
+  await expect(page.locator(".archive-row").first()).toHaveAttribute("href", `https://carterko.substack.com/p/${latest.slug}`);
   const count = await page.locator('#writing-archive a[href*="substack.com/p/"]').count();
   expect(count).toBe(essayCount);
   await page.reload();

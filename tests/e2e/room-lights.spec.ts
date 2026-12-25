@@ -166,12 +166,27 @@ for (const [world, room] of [["writing", "study"], ["projects", "workshop"]] as 
       await expect(visual).not.toHaveAttribute("data-parallax");
     } else await expect(visual).toHaveAttribute("data-parallax", "on");
     await expect(page.locator(`img[data-lights-off="${world}"]`)).toHaveCount(1);
-    await page.getByRole("switch", { name: `${room} lights` }).click();
+    const lightSwitch = page.getByRole("switch", { name: `${room} lights` });
+    // Measure from the actual click, excluding Playwright's actionability wait.
+    await lightSwitch.evaluate((button, world) => {
+      button.addEventListener("click", () => {
+        const start = performance.now();
+        const attribute = `data-${world}-lights`;
+        const observer = new MutationObserver(() => {
+          if (document.documentElement.getAttribute(attribute) !== "off") return;
+          performance.measure("switch-off", { start });
+          observer.disconnect();
+        });
+        observer.observe(document.documentElement, { attributeFilter: [attribute] });
+      }, { capture: true, once: true });
+    }, world);
+    await lightSwitch.click();
     await expect(page.locator("html")).toHaveAttribute(`data-${world}-lights`, "off");
+    // A staged switch should respond well before the 2.5 s decode timeout.
+    expect(await page.evaluate(() => performance.getEntriesByName("switch-off", "measure")[0]?.duration)).toBeLessThan(1000);
     // On phones the canvas plays the switch, then hands back to the images.
     if (isMobile) await expect(visual).not.toHaveAttribute("data-parallax", { timeout: 5_000 });
-    // The switch didn't wait: everything it needed was already there.
-    await expect(page.getByRole("switch", { name: `${room} lights` })).not.toHaveAttribute("aria-busy", "true");
+    await expect(lightSwitch).not.toHaveAttribute("aria-busy", "true");
   });
 }
 

@@ -62,9 +62,21 @@ test("the roll lets out a little paper once, when it's first seen, and winds it 
 
 test("reduced motion leaves the roll still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // A hint can start on the first section or finish while openGeneral settles.
+  await page.addInitScript(() => {
+    const probe = window as Window & { rollHintSeen?: boolean };
+    probe.rollHintSeen = false;
+    new MutationObserver(records => {
+      if (records.some(({ target }) => target instanceof HTMLButtonElement && target.matches('button[aria-label^="Unroll the rest of "]'))) {
+        probe.rollHintSeen = true;
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-hint"] });
+  });
   const { roll, height } = await openGeneral(page);
+  await expect(roll).toBeInViewport({ ratio: .5 });
   const closed = await height();
   await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as Window & { rollHintSeen?: boolean }).rollHintSeen)).toBe(false);
   expect(await height()).toBe(closed);
   await expect(roll).toHaveAttribute("aria-expanded", "false");
 });
