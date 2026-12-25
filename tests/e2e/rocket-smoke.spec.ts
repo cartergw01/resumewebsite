@@ -680,13 +680,12 @@ test("the rocket stays above the native fullscreen office and returns on exit", 
 
   const cursor = page.getByTestId("rocket-cursor");
   const effects = page.getByTestId("rocket-effects-canvas");
-  await page.mouse.move(640, 360);
-  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
   for (const layer of [cursor, effects]) {
     await expect.poll(() => layer.evaluate(node => node.matches(":popover-open"))).toBe(true);
   }
-  const position = await cursor.boundingBox();
-  expect(position).toMatchObject({ x: 640, y: 360 });
+  await page.mouse.move(640, 360, { steps: 3 });
+  await expect.poll(() => cursor.boundingBox()).toMatchObject({ x: 640, y: 360 });
+  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
 
   await page.getByRole("button", { name: "Exit full screen" }).click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
