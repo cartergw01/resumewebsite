@@ -2,7 +2,7 @@
 // frames and interaction coordinates. Keep an 88% fit inside the 3:2 art box.
 // node scripts/blender/prepare_islands.mjs RAW_DIRECTORY WEB_DIRECTORY [--world work]
 import { existsSync } from "node:fs";
-import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
@@ -17,6 +17,20 @@ if (!input || !output || path.resolve(input) === path.resolve(output)) {
 await mkdir(output, { recursive: true });
 for (const world of selectedWorld ? [selectedWorld] : worlds) {
   const source = path.join(input, `${world}.png`);
+  const frames = path.join(input, "writing-frames");
+  const files = [];
+  if (world === "writing" && existsSync(frames)) {
+    const names = (await readdir(frames)).filter(name => /^\d+\.png$/.test(name));
+    const still = await stat(source);
+    for (let frame = 1; frame <= 48; frame++) {
+      const name = `${frame}.png`;
+      if (!names.includes(name)) throw new Error(`Missing Writing frame ${name}`);
+      const file = await stat(path.join(frames, name));
+      if (file.mtimeMs < still.mtimeMs) throw new Error(`Writing frame ${name} predates the still. Re-render with --animate.`);
+      files.push(name);
+    }
+    if (names.length !== files.length) throw new Error("Expected only Writing frames 1.png through 48.png");
+  }
   const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let left = info.width, top = info.height, right = 0, bottom = 0;
   for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
@@ -42,10 +56,7 @@ for (const world of selectedWorld ? [selectedWorld] : worlds) {
   await writeFile(path.join(output, `${world}.json`), JSON.stringify(metadata, null, 2) + "\n");
   // The site no longer plays the Writing loop; its frames are prepared only
   // when a render includes them (--animate).
-  if (world === "writing" && existsSync(path.join(input, "writing-frames"))) {
-    const frames = path.join(input, "writing-frames");
-    const files = (await readdir(frames)).filter(name => /^\d+\.png$/.test(name));
-    if (files.length !== 48) throw new Error(`Expected 48 Writing frames, received ${files.length}`);
+  if (files.length) {
     const destination = path.join(output, "writing-frames");
     await mkdir(destination, { recursive: true });
     for (const file of files) await sharp(path.join(frames, file)).extract(crop(1)).resize(1200, 800).png().toFile(path.join(destination, file));

@@ -13,6 +13,7 @@ import json
 import math
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 import bpy
@@ -3907,11 +3908,20 @@ def main():
                 scene.cycles.adaptive_min_samples=4
                 scene.render.use_persistent_data=True
             # Animation stays on a fixed camera so the live page still aligns.
-            for frame in range(1,49):
-                scene.frame_set(frame)
-                scene.render.filepath=str(frames/f'{frame}.png')
-                unseen_lights(scene)
-            bpy.ops.render.render(write_still=True)
+            # An interrupted render must never fill gaps from a previous run.
+            with tempfile.TemporaryDirectory(dir=args.output) as scratch:
+                rendered=[]
+                for frame in range(1,49):
+                    scene.frame_set(frame)
+                    target=Path(scratch)/f'{frame}.png'
+                    scene.render.filepath=str(target)
+                    unseen_lights(scene)
+                    bpy.ops.render.render(write_still=True)
+                    if not target.is_file():
+                        raise RuntimeError(f'Missing Writing frame {frame}')
+                    rendered.append(target)
+                for target in rendered:
+                    target.replace(frames/target.name)
         print(f'COMPLETED {world}',flush=True)
 
 
