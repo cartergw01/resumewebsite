@@ -116,15 +116,13 @@ test("swipes follow the finger, spring back when short and slow, and advance on 
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "writing");
   await expect(page.locator("#writing [data-scene-copy]")).toHaveCSS("opacity", "1");
   // The same distance as a quick flick moves on, and lands within half a second of release.
-  const landed = await page.evaluate(() => {
+  await page.evaluate(() => {
     (window as unknown as { __landed: Promise<number> }).__landed = new Promise(resolve => {
       const stage = document.querySelector<HTMLElement>("[data-island-stage]")!;
       const watch = new MutationObserver(() => { if (document.querySelector("main[data-scene]")!.getAttribute("data-scene") === "projects" && stage.dataset.travelling === "false") { watch.disconnect(); resolve(performance.now()); } });
       watch.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-scene", "data-travelling"] });
     });
-    return true;
   });
-  expect(landed).toBe(true);
   await session.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -30, speed: 1600, preventFling: false, gestureSourceType: "touch" });
   const released = await page.evaluate(() => performance.now());
   const arrived = await page.evaluate(() => (window as unknown as { __landed: Promise<number> }).__landed);

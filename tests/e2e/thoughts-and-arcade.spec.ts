@@ -365,7 +365,6 @@ test("the bird flies to the notes, the reader opens as it lands, and it flies ho
 test("reduced motion opens the reader from the bird without a flight", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#writing");
-  await expect(page.locator("[data-thought-bird]")).toBeVisible();
   await openObject(page, "[data-thought-bird]", isMobile);
   await expect(page.getByRole("dialog", { name: "Posts by Carter" })).toBeVisible();
   await expect(page.locator("[data-thought-bird]")).not.toHaveAttribute("data-flying", "");

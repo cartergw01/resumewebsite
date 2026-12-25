@@ -8,7 +8,6 @@ type RocketTestWindow = Window & {
   __rocketReturnMaxScale?: number;
   __rocketReturnMinOpacity?: number;
   __rocketReturnSamples?: number;
-  __rocketTransitionProbeAttached?: boolean;
   __rocketTransitions?: Array<{
     at: number;
     destinationReady: boolean;
@@ -136,9 +135,7 @@ async function startTransitionProbe(page: Page) {
   await page.evaluate(() => {
     const probeWindow = window as RocketTestWindow;
     probeWindow.__rocketTransitions = [];
-    if (probeWindow.__rocketTransitionProbeAttached) return;
 
-    probeWindow.__rocketTransitionProbeAttached = true;
     document.addEventListener("rocket-transition-change", (event) => {
       const detail = (event as CustomEvent<{ at: number; phase: string }>).detail;
       probeWindow.__rocketTransitions?.push({
@@ -246,7 +243,6 @@ async function expectRocketReturnIsFluid(page: Page) {
     return {
       maxScale: probeWindow.__rocketReturnMaxScale ?? 0,
       minOpacity: probeWindow.__rocketReturnMinOpacity ?? 1,
-      samples: probeWindow.__rocketReturnSamples ?? 0,
     };
   });
 

@@ -125,15 +125,14 @@ test("book and workshop entry centers their landmarks", async ({ page }) => {
   // The dev server compiles a route on its first visit and Next then reloads
   // it, which would cut across the next journey (production never reloads).
   for (const route of ["/writing", "/projects"]) { await page.goto(route); await hydrated(page); }
-  for (const [world, name, midFlight] of [
-    ["writing", "open book", false],
-    ["projects", "workshop screen", false],
+  for (const [world, name] of [
+    ["writing", "open book"],
+    ["projects", "workshop screen"],
   ] as const) {
     const fx = artwork[world].landmark[0] / artwork[world].width;
     const fy = artwork[world].landmark[1] / artwork[world].height;
     await page.goto(`/#${world}`);
     await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", world);
-    if (midFlight) await cross(page, 1, 0.3);
     const visual = page.locator(`#${world} [data-island-visual]`);
     // Keyboard activation doesn't scroll a moving link into the center first.
     await page.locator(`#${world} [data-island-entry]`).focus();

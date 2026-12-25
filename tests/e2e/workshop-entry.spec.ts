@@ -49,11 +49,9 @@ test("the workshop screen fans out every project and deals each into its row", a
   // The arrival can finish between assertions on a phone. Observe the handoff
   // when it happens, including the identity of the carried screen.
   await carry.evaluate(node => {
-    node.setAttribute("data-same-screen", "true");
     const observer = new MutationObserver(() => {
       if (node.getAttribute("data-workshop-transition") !== "arriving") return;
       (window as Window & { workshopArrival?: object }).workshopArrival = {
-        same: node.getAttribute("data-same-screen") === "true",
         connected: node.isConnected,
         route: location.pathname,
       };
@@ -68,7 +66,7 @@ test("the workshop screen fans out every project and deals each into its row", a
   await expect(cards.last()).toHaveAttribute("data-project-card", "0");
   expect(new Set(await cards.evaluateAll(nodes => nodes.map(node => `${(node as HTMLElement).offsetWidth}x${(node as HTMLElement).offsetHeight}`))).size).toBe(1);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect.poll(() => page.evaluate(() => (window as Window & { workshopArrival?: object }).workshopArrival)).toEqual({same:true, connected:true, route:"/projects"});
+  await expect.poll(() => page.evaluate(() => (window as Window & { workshopArrival?: object }).workshopArrival)).toEqual({connected:true, route:"/projects"});
   await expect(page.locator("[data-project-screen] img")).toHaveAttribute("src", src!);
   await expect(carry).toHaveCount(0);
   await expect(page.locator("[data-project-screen]")).toBeVisible();

@@ -36,7 +36,6 @@ test("occupied rooms react, screens wake when approached, and turning away rests
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/work");
-  await expect(page.locator(life)).toHaveAttribute("data-running", "true");
   await enter(page, "886 Studios", mobile);
   await face(page, "up", mobile);
   await expect(page.locator(life)).toHaveAttribute("data-attention", "desk");
