@@ -166,7 +166,7 @@ export default function HoopShot({ scale, visual, onBall, ref }: {
       const { lit, dark } = state.loaded;
       // Through a flip of the switch the two lightings dissolve, in step with
       // the still; the spotlight is the last of its fixtures to settle.
-      const on = level("projects", "spot", lightsOn("projects"));
+      const on = motion.matches ? Number(lightsOn("projects")) : level("projects", "spot", lightsOn("projects"));
       if (lit && (on >= 1 || !dark)) drawScene(lit);
       else if (dark && (on <= 0 || !lit)) drawScene(dark);
       else if (lit && dark) { drawScene(lit); pass = 1 - on; drawScene(dark); pass = 1; }
@@ -237,7 +237,7 @@ export default function HoopShot({ scale, visual, onBall, ref }: {
     };
     const tick = (now: number) => {
       frame = 0;
-      if (!settled()) { stop(); return; }
+      if (motion.matches || !settled()) { stop(); return; }
       // Keep to real time through a dropped frame; only a long stall pauses it.
       dt = Math.min(now - (last || now - 1000 / 60), 100) / 1000;
       state.clock += dt;
@@ -293,17 +293,22 @@ export default function HoopShot({ scale, visual, onBall, ref }: {
     let idle: ReturnType<typeof setTimeout> | undefined;
     const prepare = () => {
       clearTimeout(idle);
-      if (!settled()) { if (state.shot || frame) stop(); return; }
-      if (connection?.saveData || motion.matches) return;
+      if (motion.matches || !settled()) { if (state.shot || frame || ringing()) stop(); return; }
+      if (connection?.saveData) return;
       idle = setTimeout(() => { if (settled()) void ready(variant()).catch(() => {}); }, 300);
     };
     const reach = (event: Event) => { if ((event as CustomEvent).detail === "projects") void ready(lightsOn("projects") ? "dark" : "lit").catch(() => {}); };
-    const flip = () => { void ready(variant()).catch(() => {}); if (state.moved) wake(); };
+    const flip = (event: Event) => {
+      if ((event as CustomEvent).detail.world !== "projects") return;
+      void ready(variant()).catch(() => {});
+      if (state.moved && !motion.matches) wake();
+    };
     const parallax = () => { if (state.moved && !frame) paint(); };
     const observer = new MutationObserver(prepare);
     observer.observe(scene, { attributes: true, attributeFilter: ["data-active"] });
     observer.observe(stage, { attributes: true, attributeFilter: ["data-travelling", "data-entering"] });
     document.addEventListener("visibilitychange", prepare);
+    motion.addEventListener("change", prepare);
     window.addEventListener(ROOM_LIGHTS_INTENT, reach);
     window.addEventListener(ROOM_LIGHTS_EVENT, flip);
     visual.addEventListener(ARTWORK_PARALLAX_EVENT, parallax);
@@ -316,6 +321,7 @@ export default function HoopShot({ scale, visual, onBall, ref }: {
       clearTimeout(idle);
       observer.disconnect();
       document.removeEventListener("visibilitychange", prepare);
+      motion.removeEventListener("change", prepare);
       window.removeEventListener(ROOM_LIGHTS_INTENT, reach);
       window.removeEventListener(ROOM_LIGHTS_EVENT, flip);
       visual.removeEventListener(ARTWORK_PARALLAX_EVENT, parallax);

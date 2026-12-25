@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { CITY_TIME_DURATION, CITY_TIME_EVENT, currentCityTime } from "@/lib/city-time";
 import { lightsOn, ROOM_LIGHTS_EVENT, ROOM_LIGHTS_INTENT, type RoomWorld } from "@/lib/room-lights";
 import { flipDuration, flipState, ROOM_LIGHTS_ON_DURATION, timing } from "@/lib/light-switch";
@@ -76,11 +76,21 @@ void main() {
 
 export type LightMasks = { sources: string[]; src: string[]; extents: number[][] };
 
+const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const mode = () => matchMedia(REDUCED_MOTION).matches ? "off" : matchMedia(FINE_POINTER).matches ? "parallax" : "switch";
+function observeMode(update: () => void) {
+  const queries = [matchMedia(REDUCED_MOTION), matchMedia(FINE_POINTER)];
+  queries.forEach(query => query.addEventListener("change", update));
+  return () => queries.forEach(query => query.removeEventListener("change", update));
+}
+
 // The still's twin (Taipei by day, or a room with its lights off) is blended
 // in by the same shader; `room` says which switch drives it, and `masks`
 // stage that room's switch fixture by fixture.
 export default function ParallaxStill({ depthSrc, focus, room, masks, className }: { depthSrc: string; focus: number[]; room?: RoomWorld; masks?: LightMasks; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const display = useSyncExternalStore(observeMode, mode, () => "off");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -88,19 +98,18 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     const scene = canvas?.closest<HTMLElement>("[data-island-scene]");
     const stage = canvas?.closest<HTMLElement>("[data-island-stage]");
     if (!canvas || !visual || !scene || !stage) return;
-    const fine = matchMedia("(hover: hover) and (pointer: fine)");
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches) return;
+    if (display === "off") return;
     // Without a fine pointer there is no parallax: the canvas is only for a
     // room's staged switch, and starts when someone reaches for it.
-    const parallax = fine.matches;
-    const staged = !!(room && masks?.src.length);
+    const parallax = display === "parallax";
+    let staged = !!(room && masks?.src.length);
     if (!parallax && !staged) return;
     let gl: WebGL2RenderingContext | null = null;
     let disposed = false, frame = 0, last = 0, ready = false;
     // 0 shows the still, 1 its twin.
     const twinWanted = () => room ? !lightsOn(room) : currentCityTime() === "day";
     const twinSelector = room ? `img[data-lights-off="${room}"]` : 'img[data-city-time="day"]';
+    let twinRequested = !!visual.querySelector(twinSelector);
     let daylight = twinWanted() ? 1 : 0, dayTarget = daylight, twinLoaded = false, twinLoading = false, masksLoaded = false;
     const current = [0, 0], target = [0, 0];
     let program: WebGLProgram | null = null, buffer: WebGLBuffer | null = null;
@@ -110,9 +119,6 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       if (!uniforms.has(name)) uniforms.set(name, gl!.getUniformLocation(program!, name));
       return uniforms.get(name)!;
     };
-    // While the switch's canvas loads, the switch waits for it (room-lights).
-    if (staged) visual.dataset.lightsGl = "loading";
-
     const upload = (unit: number, image: TexImageSource, name: string, data = false) => {
       if (!gl) return;
       const texture = gl.createTexture()!;
@@ -227,24 +233,26 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     // The twin's image is often mounted only when it's first wanted, after
     // the canvas started: upload it then, before blending toward it.
     const loadTwin = async () => {
-      if (twinLoaded || twinLoading || !ready) return;
-      let image = visual.querySelector<HTMLImageElement>(twinSelector);
-      // On intent the image mounts a moment later.
-      for (let i = 0; !image && i < 30 && !disposed; i++) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        image = visual.querySelector<HTMLImageElement>(twinSelector);
-      }
-      if (!image || disposed) return;
+      if (disposed || twinLoaded || twinLoading || !ready) return;
       twinLoading = true;
       try {
+        // Several intents can arrive before React mounts the image. Only one
+        // request should wait for it, decode it and upload the texture.
+        let image = visual.querySelector<HTMLImageElement>(twinSelector);
+        for (let i = 0; !image && i < 30 && !disposed; i++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          image = visual.querySelector<HTMLImageElement>(twinSelector);
+        }
+        if (disposed) return;
+        if (!image) return dispose();
         await image.decode();
         const pixels = await bitmap(image);
         if (disposed) return;
         upload(1, pixels, "day");
         twinLoaded = true;
       } catch {
-        // Keep blending toward the still itself; the switch crossfades.
-        if (staged) delete visual.dataset.lightsGl;
+        // The old canvas would hide both fallback images behind its still.
+        return dispose();
       } finally { twinLoading = false; }
       lightsReady();
       wake();
@@ -258,23 +266,21 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     const sync = () => {
       if (!settled()) { target[0] = target[1] = 0; }
       dayTarget = twinWanted() ? 1 : 0;
-      if ((dayTarget || staged) && !twinLoaded) {
+      if ((dayTarget || twinRequested) && !twinLoaded) {
         // Hold the still until its twin is on the GPU; then fade.
         void loadTwin();
-        if (!twinLoaded) return;
+        return;
       }
       wake();
     };
     const lose = (event: Event) => {
       event.preventDefault();
-      delete visual.dataset.parallax;
-      if (staged) delete visual.dataset.lightsGl;
-      ready = false;
+      dispose();
     };
 
     const start = async () => {
       gl = canvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false });
-      if (!gl) { delete visual.dataset.lightsGl; return; }
+      if (!gl) return dispose();
       const compile = (type: number, source: string) => {
         const shader = gl!.createShader(type)!;
         gl!.shaderSource(shader, source); gl!.compileShader(shader);
@@ -284,7 +290,7 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
       gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { delete visual.dataset.lightsGl; return; }
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return dispose();
       gl.useProgram(program);
       buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -294,11 +300,11 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
       gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
       const night = visual.querySelector<HTMLImageElement>("img:not([data-city-time]):not([data-lights-off]):not([data-book-lifted])");
-      if (!night) return;
+      if (!night) return dispose();
       const day = visual.querySelector<HTMLImageElement>(twinSelector) ?? night;
       const depth = new Image(); depth.src = depthSrc;
       const maskImages = staged ? masks!.src.map(src => { const image = new Image(); image.src = src; return image; }) : [];
-      try { await Promise.all([night.decode(), day.decode(), depth.decode()]); } catch { return; }
+      await Promise.all([night.decode(), day.decode(), depth.decode()]);
       if (disposed) return;
       const [nightPixels, dayPixels] = await Promise.all([bitmap(night), day === night ? null : bitmap(day)]);
       if (disposed) return;
@@ -333,7 +339,12 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
           gl.uniform1i(uniform("sources"), masks!.sources.length);
           gl.uniform2fv(uniform("extent"), masks!.extents.flat());
           masksLoaded = true;
-        } catch { /* Without its masks the room crossfades as one. */ delete visual.dataset.lightsGl; }
+        } catch {
+          // Without its masks the room crossfades as one.
+          if (disposed) return;
+          staged = false;
+          delete visual.dataset.lightsGl;
+        }
         lightsReady();
       }
     };
@@ -341,14 +352,24 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     // Only the settled, visible island needs a GPU context. Touch screens
     // still start their switch canvas when someone reaches for the switch.
     let started = false;
-    const begin = () => { if (!started && !disposed) { started = true; void start(); } };
+    const begin = () => {
+      if (started || disposed) return;
+      started = true;
+      if (staged && twinRequested) visual.dataset.lightsGl = "loading";
+      void start().catch(dispose);
+    };
     // Reaching for the switch also mounts the lights-off still: upload it.
-    const intent = (event: Event) => { if ((event as CustomEvent).detail === room) { begin(); void loadTwin(); } };
+    const intent = (event: Event) => {
+      if ((event as CustomEvent).detail !== room || twinRequested) return;
+      twinRequested = true;
+      if (started && staged && !twinLoaded) visual.dataset.lightsGl = "loading";
+      begin();
+      void loadTwin();
+    };
     const activate = () => {
-      if (parallax && settled()) begin();
+      if ((parallax || twinRequested) && settled()) begin();
       sync();
     };
-    activate();
     if (room) window.addEventListener(ROOM_LIGHTS_INTENT, intent);
 
     const sizes = new ResizeObserver(resize); sizes.observe(canvas);
@@ -360,7 +381,10 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
     const twinEvent = room ? ROOM_LIGHTS_EVENT : CITY_TIME_EVENT;
     window.addEventListener(twinEvent, sync);
     canvas.addEventListener("webglcontextlost", lose);
-    return () => {
+    // A failed shader or decode gives the same control back to the stills as
+    // a live change to reduced motion. Ignore late work from a previous run.
+    const dispose = () => {
+      if (disposed) return;
       disposed = true;
       cancelAnimationFrame(frame);
       sizes.disconnect(); observer.disconnect();
@@ -383,7 +407,9 @@ export default function ParallaxStill({ depthSrc, focus, room, masks, className 
         setTimeout(() => { if (!canvas.isConnected) context.getExtension("WEBGL_lose_context")?.loseContext(); });
       }
     };
-  }, [depthSrc, focus, room, masks]);
+    activate();
+    return dispose;
+  }, [depthSrc, focus, room, masks, display]);
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" data-parallax-still />;
 }

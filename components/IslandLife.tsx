@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { CITY_TIME_EVENT, currentCityTime } from "@/lib/city-time";
-import { lightsOn } from "@/lib/room-lights";
+import { lightsOn, ROOM_LIGHTS_EVENT } from "@/lib/room-lights";
 import { level } from "@/lib/light-switch";
 import type { StudyClockFace } from "@/lib/study-clock";
 
@@ -141,7 +141,13 @@ export default function IslandLife({ world, life, className }: { world: "work" |
         }
       }
       // Each detail follows its fixture through a flip of the room's switch.
-      const lit = (source: string) => world === "work" ? 0 : level(world, source, lightsOn(world));
+      const on = world === "work" || lightsOn(world);
+      let glowing = false;
+      const lit = (source: string) => {
+        const value = world === "work" ? 0 : level(world, source, on);
+        if (value > 0) glowing = true;
+        return value;
+      };
       const lava = lit("lava");
       if (world === "writing" && lava > 0 && life.lava && life.lava.length > 2) {
         // Amber wax rising and sinking through the lava lamp's magenta liquid.
@@ -190,8 +196,9 @@ export default function IslandLife({ world, life, className }: { world: "work" |
         const [x, y] = at(life.ball[0][0], life.ball[0][1]);
         glow(x, y, size(life.ball) * 1.05 * scale, hue(time), .6 * ball);
       }
-      if (!canvas.dataset.live) canvas.dataset.live = "";
-      if (!live()) rest();
+      // Keep drawing the last fixture's fade, then sleep until the next flip.
+      if ((!on && !glowing) || !live()) { rest(); return; }
+      if (!("live" in canvas.dataset)) canvas.dataset.live = "";
     };
     // Leaving or travelling, the details hold their last frame and fade out
     // with CSS, then clear; settling, the first frame draws before they fade
@@ -210,6 +217,7 @@ export default function IslandLife({ world, life, className }: { world: "work" |
       clearTimeout(clearTimer);
       if (!frame) { last = 0; frame = requestAnimationFrame(draw); }
     };
+    const flip = (event: Event) => { if ((event as CustomEvent).detail.world === world) sync(); };
     const observer = new MutationObserver(sync);
     observer.observe(scene, { attributes: true, attributeFilter: ["data-active"] });
     observer.observe(stage, { attributes: true, attributeFilter: ["data-travelling", "data-entering", "data-overlay"] });
@@ -217,6 +225,7 @@ export default function IslandLife({ world, life, className }: { world: "work" |
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     window.addEventListener(CITY_TIME_EVENT, sync);
+    if (world !== "work") window.addEventListener(ROOM_LIGHTS_EVENT, flip);
     resize(); sync();
     return () => {
       cancelAnimationFrame(frame); clearTimeout(clearTimer);
@@ -224,6 +233,7 @@ export default function IslandLife({ world, life, className }: { world: "work" |
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener(CITY_TIME_EVENT, sync);
+      if (world !== "work") window.removeEventListener(ROOM_LIGHTS_EVENT, flip);
     };
   }, [world, life]);
 
