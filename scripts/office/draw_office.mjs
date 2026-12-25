@@ -2,7 +2,8 @@
 // models, no source art. Run `node scripts/office/draw_office.mjs` after editing.
 // Seats, doors and collision bounds live in lib/office-plan.ts and must match.
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { publishAsset, publishManifest, retireAsset } from "../asset-files.mjs";
 import { deflateSync } from "node:zlib";
 import sharp from "sharp";
 
@@ -635,13 +636,22 @@ const enlarge = image => {
 };
 const out = "public/office";
 mkdirSync(out, { recursive: true });
-for (const file of readdirSync(out)) rmSync(`${out}/${file}`);
+const manifest = "lib/office-art.json";
+let previous = {};
+try {
+  previous = JSON.parse(readFileSync(manifest, "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 const art = {};
 for (const [key, image] of Object.entries({ scene, screens, worker: sheet })) {
   const bytes = png(enlarge(image));
   const name = `${key}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.png`;
-  writeFileSync(`${out}/${name}`, bytes);
+  await publishAsset(`${out}/${name}`, bytes);
   art[key] = `/office/${name}`;
   console.log(name, bytes.length);
 }
-writeFileSync("lib/office-art.json", `${JSON.stringify(art, null, 2)}\n`);
+await publishManifest(manifest, art);
+for (const key of Object.keys(art)) {
+  if (previous[key] !== art[key]) await retireAsset(process.cwd(), previous[key], new RegExp(`^/office/${key}-[0-9a-f]{8}\\.png$`));
+}

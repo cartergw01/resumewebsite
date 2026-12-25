@@ -1,7 +1,8 @@
 // Convert the Blender renders and their projected anchors into website assets.
 // node scripts/blender/export_islands.mjs /tmp/carter-islands [--world work]
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { publishAsset, publishManifest } from "../asset-files.mjs";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
@@ -24,7 +25,7 @@ for (const world of worlds) {
     .toBuffer();
   const fingerprint = createHash("sha256").update(image).digest("hex").slice(0, 8);
   const name = `island-${world}-${fingerprint}.webp`;
-  await writeFile(path.join(output, name), image);
+  await publishAsset(path.join(output, name), image);
   metadata[world].src = `/blender/${name}`;
 }
 // Fingerprint both loop formats together so a re-render cannot leave browsers
@@ -32,7 +33,8 @@ for (const world of worlds) {
 // The site no longer plays the Writing loop (depth parallax replaced it), but
 // the exporter still publishes one if a render provides it.
 const { existsSync } = await import("node:fs");
-if (worlds.includes("writing") && existsSync(path.join(input, "writing-loop.webm"))) {
+const exportLoop = worlds.includes("writing") && existsSync(path.join(input, "writing-loop.webm"));
+if (exportLoop) {
   const loops = await Promise.all(["mov", "webm"].map(async (extension) => ({
     extension,
     buffer: await readFile(path.join(input, `writing-loop.${extension}`)),
@@ -43,9 +45,9 @@ if (worlds.includes("writing") && existsSync(path.join(input, "writing-loop.webm
   metadata.writing.video = {};
   for (const { extension, buffer } of loops) {
     const name = `writing-loop-${videoFingerprint}.${extension}`;
-    await writeFile(path.join(output, name), buffer);
+    await publishAsset(path.join(output, name), buffer);
     metadata.writing.video[extension] = `/blender/${name}`;
   }
 }
-await writeFile(manifest, JSON.stringify(metadata, null, 2) + "\n");
-console.log(`Exported ${worlds.join(", ")} artwork and matching interaction anchors${worlds.includes("writing") ? ", including the Writing loop" : ""}.`);
+await publishManifest(manifest, metadata);
+console.log(`Exported ${worlds.join(", ")} artwork and matching interaction anchors${exportLoop ? ", including the Writing loop" : ""}.`);

@@ -5,8 +5,9 @@
 // how far each source reaches across the still, for strips whose light runs
 // along their length.
 // node scripts/blender/export_light_masks.mjs RAW_DIRECTORY writing|projects
-import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { publishAsset, publishManifest } from "../asset-files.mjs";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
@@ -39,11 +40,10 @@ for (const [index, file] of files.entries()) {
   }
   const image = await cropped.webp({ lossless: true, effort: 6 }).toBuffer();
   names.push(`${prefix}${index}-${createHash("sha256").update(image).digest("hex").slice(0, 8)}.webp`);
-  await writeFile(path.join(output, names.at(-1)), image);
+  await publishAsset(path.join(output, names.at(-1)), image);
 }
-for (const file of await readdir(output)) if (file.startsWith(prefix) && !names.includes(file)) await unlink(path.join(output, file));
 const manifestPath = path.join(root, "lib/blender-islands.json");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 manifest[world].lightMasks = { sources, src: names.map(name => `/blender/${name}`), extents };
-await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+await publishManifest(manifestPath, manifest);
 console.log(`Exported ${world} light masks (${sources.join(", ")}) as ${names.join(", ")}`);

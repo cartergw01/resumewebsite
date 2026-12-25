@@ -1,7 +1,8 @@
 // Crop each island's depth map exactly like its still and publish it for the
 // browser's parallax. node scripts/blender/export_depth.mjs RAW_DEPTH_DIRECTORY [WORLD]
-import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { publishAsset, publishManifest } from "../asset-files.mjs";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
@@ -24,9 +25,8 @@ for (const world of only ? [only] : ["work", "writing", "projects"]) {
     .webp({ quality: 90, alphaQuality: 90, effort: 6 })
     .toBuffer();
   const name = `depth-${world}-${createHash("sha256").update(image).digest("hex").slice(0, 8)}.webp`;
-  for (const file of await readdir(output)) if (file.startsWith(`depth-${world}-`) && file !== name) await unlink(path.join(output, file));
-  await writeFile(path.join(output, name), image);
+  await publishAsset(path.join(output, name), image);
   manifest[world].depthSrc = `/blender/${name}`;
   console.log(`${world}: ${name} (${(image.length / 1024).toFixed(0)} KB)`);
 }
-await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+await publishManifest(manifestPath, manifest);

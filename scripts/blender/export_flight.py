@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import sys
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 
 import bpy
@@ -209,7 +210,6 @@ if opts.social_preview:
 manifest_path = ROOT / 'lib' / 'island-flight-assets.json'
 manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
 entry = {}
-for old in (ROOT / 'public' / 'blender').glob(f'flight-{opts.world}-*.glb'): old.unlink()
 # One colour layer per file: the glTF exporter only carries one reliably.
 for layer in [a.name for a in model.data.color_attributes]:
     single = model.copy(); single.data = model.data.copy(); scene.collection.objects.link(single)
@@ -227,8 +227,16 @@ for layer in [a.name for a in model.data.color_attributes]:
     fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()[:8]
     suffix = '' if layer == 'Night' else '-' + layer.lower()
     name = f'flight-{opts.world}{suffix}-{fingerprint}.glb'
-    (ROOT / 'public' / 'blender' / name).write_bytes(path.read_bytes())
+    target = ROOT / 'public' / 'blender' / name
+    if target.exists():
+        if target.is_symlink() or target.read_bytes() != path.read_bytes():
+            raise RuntimeError(f'Refusing to overwrite changed asset {target}')
+    else:
+        with target.open('xb') as asset:
+            asset.write(path.read_bytes())
     entry['src' if layer == 'Night' else 'daySrc'] = '/blender/' + name
     print(f'FLIGHT {opts.world}: {name} ({path.stat().st_size / 1048576:.2f} MiB)', flush=True)
 manifest[opts.world] = entry
-manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+with NamedTemporaryFile('w', dir=manifest_path.parent, delete=False) as staged:
+    staged.write(json.dumps(manifest, indent=2) + '\n')
+Path(staged.name).replace(manifest_path)

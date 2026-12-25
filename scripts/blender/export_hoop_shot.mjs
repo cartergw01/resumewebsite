@@ -2,8 +2,9 @@
 // hoop-shot-dark) into one image per lighting, on the night still's crop, and
 // record where everything is in lib/hoop-shot.json for lib/hoop-shot.ts.
 // node scripts/blender/export_hoop_shot.mjs LIT_DIRECTORY DARK_DIRECTORY
-import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { publishAsset, publishManifest } from "../asset-files.mjs";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
@@ -94,16 +95,15 @@ async function pack(directory, variant) {
     .composite(pieces).webp({ quality: 91, alphaQuality: 100, effort: 6 }).toBuffer();
   const prefix = `hoop-shot-${variant}-`;
   const name = `${prefix}${createHash("sha256").update(image).digest("hex").slice(0, 8)}.webp`;
-  for (const file of await readdir(output)) if (file.startsWith(prefix) && file !== name) await unlink(path.join(output, file));
-  await writeFile(path.join(output, name), image);
+  await publishAsset(path.join(output, name), image);
   console.log(`${name}: ${(image.length / 1024).toFixed(0)} KB, ${ATLAS}×${atlasHeight}`);
   return `/blender/${name}`;
 }
 const round = list => list.map(value => +value.toFixed(4));
-await writeFile(path.join(root, "lib/hoop-shot.json"), JSON.stringify({
+await publishManifest(path.join(root, "lib/hoop-shot.json"), {
   lit: await pack(lit, "lit"), dark: await pack(dark, "dark"),
   atlas,
   regions: { court: meta.court, ball: meta.ballRegion, net: meta.net, shadow: SHADOW_REGION },
   frames: meta.frames, density: DENSITY, area: meta.area,
   world: { ball: round(meta.ball), ballRadius: meta.ballRadius, rim: round(meta.rim), rimRadius: meta.rimRadius, netDepth: meta.netDepth, floor: meta.floor, court: meta.bounds },
-}, null, 2) + "\n");
+});
