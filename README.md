@@ -16,9 +16,10 @@ To run it locally from this folder:
 Then open `http://127.0.0.1:3000`.
 
 Before releasing, run `npm run lint`, `npm run build`, and
-`npm audit --omit=dev`. To test the production build, start it with
-`npm run start -- --hostname 127.0.0.1 --port 3100`, then run
-`npm run test:e2e` in another terminal; Playwright reuses that server.
+`npm audit --omit=dev`. On Node 24, `npm test` runs the Node suites followed
+by Playwright. Use `npm run test:unit` or `npm run test:e2e` to run them separately.
+Playwright builds and starts a production server on 127.0.0.1:3100. Locally,
+it reuses a server already running there, so keep that port for production builds.
 The subscription tests intercept Substack requests so they never create real
 subscriptions. The cache-header test checks stable, versioned and hashed assets.
 
