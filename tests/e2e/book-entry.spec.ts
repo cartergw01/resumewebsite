@@ -95,14 +95,19 @@ test("the book opens the complete Writing archive", async ({ page, isMobile }) =
   expect(errors).toEqual([]);
 });
 
-test("direct and reduced-motion Writing entry show every essay as a regular archive row", async ({ page }) => {
+test("direct and reduced-motion Writing entry show every essay as a regular archive row", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#writing");
-  // Let hash restoration finish before Playwright scrolls the link into view.
+  // Scrolling the oversized artwork into view can move WebKit to another island.
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "writing");
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-travelling", "false");
   await expect(page.getByRole("button", { name: "Show Writing island" })).toBeEnabled();
-  await page.locator("#writing [data-island-link]").click();
+  const entry = page.getByRole("link", { name: /^Writing,/ });
+  await expect(entry).toBeInViewport();
+  if (isMobile) {
+    const box = (await entry.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  } else await entry.click();
   await expect(page).toHaveURL(/\/writing$/);
   await expect(page.locator("body > [data-book-transition]")).toHaveCount(0);
   await expect(page.locator("[data-essay-page]")).toHaveCount(0);
