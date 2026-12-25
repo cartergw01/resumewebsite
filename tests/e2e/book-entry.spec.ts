@@ -133,3 +133,15 @@ test("idle video stays alive and interaction increases its pace", async ({ page 
   await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.playbackRate)).toBe(0.55);
   expect(await video.evaluate((node: HTMLVideoElement) => node.paused)).toBe(false);
 });
+
+test("a longer archive still turns at most three complete leaves", async ({ page }) => {
+  await page.goto("/#writing");
+  const spread = page.locator("#writing [data-book-spread]");
+  await spread.evaluate(node => {
+    const pages = JSON.parse(node.getAttribute("data-essays")!);
+    node.setAttribute("data-essays", JSON.stringify(Array.from({ length: 10 }, (_, i) => pages[i % pages.length])));
+  });
+  await page.locator("#writing [data-island-entry]").press("Enter");
+  await expect(page.locator("[data-book-transition] [data-notebook-leaf]")).toHaveCount(3);
+  await expect(page).toHaveURL(/\/writing$/);
+});
