@@ -139,10 +139,12 @@ export const officeFurniture: readonly Box[] = [
 ];
 
 const within = (x: number, y: number, [left, top, width, height]: Box) => x >= left && x <= left + width && y >= top && y <= top + height;
+const HALF_WIDTH = 5, FOOT_DEPTH = 3;
 
 /** Can he stand with his feet here? His feet take up a small patch of floor. */
 export function officeCanStand(x: number, y: number) {
-  const corners = [[x - 5, y - 3], [x + 5, y - 3], [x - 5, y], [x + 5, y], [x, y - 3], [x, y]];
+  const left = x - HALF_WIDTH, right = x + HALF_WIDTH, top = y - FOOT_DEPTH;
+  const corners = [[left, top], [right, top], [left, y], [right, y], [x, top], [x, y]];
   return corners.every(([a, b]) => officeFloors.some(box => within(a, b, box)) && !officeFurniture.some(box => within(a, b, box)));
 }
 
@@ -182,9 +184,23 @@ export function officeDetailAt(x: number, y: number, facing: OfficeFacing) {
   return nearest;
 }
 
-// The aisle between Slug's desks and the table is only two pixels wide.
-const CELL = 2, TURN = 12;
-const COLUMNS = Math.floor(officeView.width / CELL) + 1, ROWS = Math.floor(officeView.height / CELL) + 1;
+// Keep the two-pixel grid, adding a centre line wherever the space left
+// for his feet between furniture or a wall is too narrow for a grid line.
+const CELL = 2, TURN = 48; // Costs are in half pixels.
+function gridAxis(axis: 0 | 1, size: number, before: number, after: number) {
+  const lines = new Set(Array.from({ length: Math.floor(size / CELL) + 1 }, (_, i) => i * CELL));
+  const starts = [...officeFloors.map(box => box[axis]), ...officeFurniture.map(box => box[axis] + box[axis + 2])];
+  const ends = new Set([...officeFloors.map(box => box[axis] + box[axis + 2]), ...officeFurniture.map(box => box[axis])]);
+  for (const start of starts) {
+    for (let gap = 1; gap <= CELL; gap++) {
+      if (ends.has(start + before + gap + after)) lines.add(start + before + gap / 2);
+    }
+  }
+  return [...lines].sort((a, b) => a - b);
+}
+const columns = gridAxis(0, officeView.width, HALF_WIDTH, HALF_WIDTH);
+const rows = gridAxis(1, officeView.height, FOOT_DEPTH, 0);
+const COLUMNS = columns.length, ROWS = rows.length;
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 let walkable: boolean[] | undefined;
 
@@ -201,10 +217,12 @@ function clearRun([x, y]: Point, [a, b]: Point) {
 function nearestCell(point: Point) {
   const free = walkable!;
   const [x, y] = point;
+  const closest = (lines: number[], at: number) => lines.reduce((best, line, i) => Math.abs(line - at) < Math.abs(lines[best] - at) ? i : best, 0);
+  const col = closest(columns, x), rowAt = closest(rows, y);
   for (const [dx, dy] of [[0, 0], ...STEPS, [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    const column = Math.round(x / CELL) + dx, row = Math.round(y / CELL) + dy;
+    const column = col + dx, row = rowAt + dy;
     if (!free[row * COLUMNS + column]) continue;
-    const cell: Point = [column * CELL, row * CELL];
+    const cell: Point = [columns[column], rows[row]];
     for (const turn of [[cell[0], y], [x, cell[1]]] as const) {
       if (officeCanStand(...turn) && clearRun(point, turn) && clearRun(turn, cell)) return { column, row, turn };
     }
@@ -216,7 +234,7 @@ function nearestCell(point: Point) {
 export function officeRoute(from: Point, to: Point): Point[] | null {
   if (!officeCanStand(...from) || !officeCanStand(...to)) return null;
   if (from[0] === to[0] && from[1] === to[1]) return [from];
-  walkable ??= Array.from({ length: COLUMNS * ROWS }, (_, at) => officeCanStand((at % COLUMNS) * CELL, Math.floor(at / COLUMNS) * CELL));
+  walkable ??= Array.from({ length: COLUMNS * ROWS }, (_, at) => officeCanStand(columns[at % COLUMNS], rows[Math.floor(at / COLUMNS)]));
   const free = walkable;
   const start = nearestCell(from), end = nearestCell(to);
   if (!start || !end) return null;
@@ -233,7 +251,8 @@ export function officeRoute(from: Point, to: Point): Point[] | null {
       STEPS.forEach(([dx, dy], turn) => {
         const nextColumn = column + dx, nextRow = row + dy;
         if (nextColumn < 0 || nextColumn >= COLUMNS || nextRow < 0 || nextRow >= ROWS || !free[nextRow * COLUMNS + nextColumn]) return;
-        const nextKey = state(nextColumn, nextRow, turn), total = cost + 1 + (turn === direction ? 0 : TURN);
+        const length = Math.abs(columns[nextColumn] - columns[column]) + Math.abs(rows[nextRow] - rows[row]);
+        const nextKey = state(nextColumn, nextRow, turn), total = cost + length * 2 + (turn === direction ? 0 : TURN);
         if (total < (costs.get(nextKey) ?? Infinity)) { costs.set(nextKey, total); parents.set(nextKey, key); (buckets[total] ??= []).push(nextKey); }
       });
     }
@@ -242,7 +261,7 @@ export function officeRoute(from: Point, to: Point): Point[] | null {
   const cells: Point[] = [];
   for (let key: number | undefined = found; key !== undefined; key = parents.get(key)) {
     const cell = Math.floor(key / 4);
-    cells.unshift([(cell % COLUMNS) * CELL, Math.floor(cell / COLUMNS) * CELL]);
+    cells.unshift([columns[cell % COLUMNS], rows[Math.floor(cell / COLUMNS)]]);
   }
   const points: Point[] = [from, start.turn, ...cells, end.turn, to];
   const distinct = points.filter((point, index) => !index || point[0] !== points[index - 1][0] || point[1] !== points[index - 1][1]);

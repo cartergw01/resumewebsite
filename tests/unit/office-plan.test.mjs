@@ -33,6 +33,17 @@ test("floor clicks can use narrow aisles and connect to the grid on either axis"
   }
 });
 
+test("walking into a one-pixel gap still lets him select another room", () => {
+  for (const [room, aisle] of [
+    [[56, 216], [30, 232]], // Research: squeeze under Turo before turning past the chair.
+    [[260, 204], [225.5, 220]], // Side projects: around the desk and up the left wall.
+  ]) {
+    assertWalkable(room, aisle);
+    assertWalkable(aisle, room);
+    assertWalkable(aisle, [44, 80]);
+  }
+});
+
 test("blocked or disconnected floor clicks cannot turn into direct walks", () => {
   const start = [216, 92], isolated = [238, 41];
   assert(officeCanStand(...isolated));
