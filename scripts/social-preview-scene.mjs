@@ -56,7 +56,6 @@ export async function createSocialScene({ assets, cameras, width, height }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, width / height, .1, 500);
-  camera.setViewOffset(width, height, -215, 0, width, height);
   const placed = {};
   const positions = { work: [-9, 2, -3], writing: [-1, -1, 8], projects: [10, 3, -4] };
   const yaw = { work: .08, writing: -.1, projects: .12 };
@@ -131,7 +130,6 @@ export async function createSocialScene({ assets, cameras, width, height }) {
     weights[a.title] += 1 - e; weights[b.title] += e;
     // Opening/closing leave room for the name; close-ups use the whole frame.
     camera.setViewOffset(width, height, -mix(80, 215, weights.home), 0, width, height);
-    camera.updateProjectionMatrix();
     for (const [name, element] of Object.entries(titles)) {
       const opacity = crossing ? Math.max(0, (weights[name] - .5) * 2) : weights[name];
       element.style.opacity = String(opacity);

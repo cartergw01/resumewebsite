@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parents[2]
 P = {}
 ANCHORS = {}
 WINDOWS = []
-ANIMATED = []
 REFINEMENTS = json.loads((Path(__file__).with_name('island-refinements.json')).read_text())
 
 
@@ -918,7 +917,7 @@ def stepped_square(width,step=.06):
             (-h,-h+2*s),(-h+s,-h+2*s),(-h+s,-h+s),(-h+2*s,-h+s)]
 
 
-def curtain_tower(name,x,y,z,width,topwidth,height,floors,seed=1,mat='glass',columns=24,force=(),plan=chamfered_square,even=False):
+def curtain_tower(name,x,y,z,width,topwidth,height,floors,seed=1,mat='glass',columns=24,plan=chamfered_square,even=False):
     """Glazing follows the actual sloping planes; fine mullions retain scale.
     An even tower (Taipei 101) is one uniform curtain wall: every pane the
     same glass by day and the same soft glow by night, not a patchwork of
@@ -947,10 +946,9 @@ def curtain_tower(name,x,y,z,width,topwidth,height,floors,seed=1,mat='glass',col
                 v0=(row+.12)/floors;v1=(row+.87)/floors
                 n=len(vs);vs.extend([pt(u0,v0),pt(u1,v0),pt(u1,v1),pt(u0,v1)]);fs.append((n,n+1,n+2,n+3))
                 lit=occupancy[row] and start<=(col+.5)/cols<=end and rng.random()<.92
-                if (side,row,col) in force:lit=True
                 # The Work entry's window is just another pane of the even wall.
                 if even: ms.append(6)
-                else: ms.append(((3 if rng.random()<.1 else tone) if (side,row,col) not in force else 1) if lit else rng.choice([0,0,0,4,5]))
+                else: ms.append((3 if rng.random()<.1 else tone) if lit else rng.choice([0,0,0,4,5]))
                 if ms[-1]==1 and side==0 and rng.random()<.01: WINDOWS.append(tuple(pt((u0+u1)/2,(v0+v1)/2)))
         for col in range(cols+1):
             rod(name+' · narrow aluminium mullion',pt(col/cols,0),pt(col/cols,1),.0008,'steel',4)
@@ -971,7 +969,7 @@ def taipei101(x,y):
         z=1.19+i*.337
         # Eight 8-floor modules, each flaring outward ~7 degrees like a
         # pagoda tier. Module 7 holds the window the Work entry flies into.
-        curtain_tower(f'101 module {i+1}',x,y,z,.432,.516,.323,8,101+i,columns=24,force={(0,4,14),(0,4,15)} if i==6 else (),plan=lambda w:stepped_square(w,STEP),even=True)
+        curtain_tower(f'101 module {i+1}',x,y,z,.432,.516,.323,8,101+i,columns=24,plan=lambda w:stepped_square(w,STEP),even=True)
         poly=stepped_square(.522,STEP);glow=stepped_square(.528,STEP)
         for side in range(len(poly)):
             aa,bb=poly[side],poly[(side+1)%len(poly)]
@@ -1016,16 +1014,6 @@ def taipei101(x,y):
     ANCHORS['towerSteps']=[(x,y-(.516/2),1.19+i*.337+.323) for i in range(8)]
 
 
-def city_block(name,x,y,w,d,h,seed,style=0):
-    if 'mixed-use' in name and style%3:
-        # Older blocks have recessed penthouses, balcony bands and roof gardens.
-        rectilinear_block(name,x,y,w,d,h*.73,seed,style)
-        rectilinear_block(name+' · recessed upper storey',x+.025,y+.025,w*.76,d*.77,h*.27,seed+53,style,base=.055+h*.73)
-        for z in [.13,.23,.33]:
-            if z>h*.70:continue
-            box(name+' · balcony ledge',(x,y-d/2-.019,z),(w*.83,.045,.009),'concrete',.001)
-            rod(name+' · balcony rail',(x-w*.4,y-d/2-.04,z+.030),(x+w*.4,y-d/2-.04,z+.030),.002,'steel',6)
-    else:rectilinear_block(name,x,y,w,d,h,seed,style)
 
 
 def rectilinear_block(name,x,y,w,d,h,seed,style=0,base=.055):
@@ -1251,11 +1239,9 @@ def elephant_mountain(cx,cy,rx,ry,height):
 def night_extras(tx,ty):
     """Night-only fun: a lantern-strung night market.
     Named 'Night · ' so the daytime render removes them."""
-    rng=random.Random(1231)
     P['lantern']=material('Night · red lantern',(1,.16,.08),emission=5)
     # A lantern string zig-zags over a night-market street south of 101.
     for y in [-1.30,-1.55,-1.80,-2.05]:
-        pts=[(1.55+.11*(-1 if i%2 else 1)*(1-abs(i-4)/4),y+.06*math.sin(i),.13-.025*math.sin(math.pi*i/8)) for i in range(9)]
         pts=[(1.44+i*.0275,y,.135-.03*math.sin(math.pi*i/8)) for i in range(9)]
         curve('Night · lantern string',pts,.0012,'ink')
         for p in pts[1::2]:sphere('Night · red lantern',(p[0],p[1],p[2]-.008),(.007,.007,.009),'lantern',1)
@@ -1394,11 +1380,11 @@ def city():
         box('101 plaza · entrance canopy',(tx,ty-.37,.184),(.62,.12,.014),'steel',.002)
     # Taipei World Trade Center: broad courtyard block immediately west.
     for x,y,w,d in [(-2.10,-.41,1.50,.25),(-2.10,.49,1.50,.25),(-2.78,.04,.20,.82),(-1.43,.04,.20,.82)]:
-        city_block('World Trade Center',x,y,w,d,.33,202,0)
+        rectilinear_block('World Trade Center',x,y,w,d,.33,202,0)
     box('TWTC · recessed courtyard',(-2.10,.04,.04),(1.18,.56,.01),'stone',0)
     # Grand Hyatt north of the trade center, with a stepped shoulder profile.
-    city_block('Grand Hyatt main volume',-2.15,.95,1.08,.34,1.04,215,0)
-    for x in [-2.79,-1.51]:city_block('Grand Hyatt wing',x,.89,.25,.43,.87,216,0)
+    rectilinear_block('Grand Hyatt main volume',-2.15,.95,1.08,.34,1.04,215,0)
+    for x in [-2.79,-1.51]:rectilinear_block('Grand Hyatt wing',x,.89,.25,.43,.87,216,0)
     # Nan Shan's paired blades are the front/back edges of one folded tower,
     # not two pyramidal roofs. See Mitsubishi Jisho Design's project photograph.
     # The retail annex: three large blocks offset in alternating layers, like
@@ -1428,7 +1414,7 @@ def city():
     box('Xinyi · planted plaza',(2.15,-.53,.057),(.93,.41,.026),'moss',.015)
     for x in [1.83,2.07,2.30,2.52]:tree(x,-.58,.22)
     # Department stores and office blocks north of Songshou, kept lower than 101.
-    for args in [('Xinyi retail',-.42,1.90,.84,.66,.63,401,0),('Xinyi offices',.53,1.97,.68,.62,1.38,402,1),('Xinyi department store',1.92,1.90,.86,.62,.92,403,2),('Conference annex',-2.12,1.83,1.27,.48,.36,404,0)]:city_block(*args)
+    for args in [('Xinyi retail',-.42,1.90,.84,.66,.63,401,0),('Xinyi offices',.53,1.97,.68,.62,1.38,402,1),('Xinyi department store',1.92,1.90,.86,.62,.92,403,2),('Conference annex',-2.12,1.83,1.27,.48,.36,404,0)]:rectilinear_block(*args)
     # Landscaped pedestrian areas soften the edges of the city slice.
     for x,y,w,d in [(-3.25,.30,.36,1.63),(3.16,.36,.33,1.62),(-.07,-2.14,3.80,.22)]:
         box('City · planted perimeter',(x,y,.043),(w,d,.018),'moss',.01)
@@ -2528,7 +2514,6 @@ def writing():
     # open pages.
     practical=arundel_table_lamp(-1.22,-.20,1.614,420,toward=(-.22,-.70) if refined('writing','notebook_focus') else (-.55,-.62))
     for f,e in [(1,420),(25,445),(49,420)]:practical.data.energy=e;practical.data.keyframe_insert(data_path='energy',frame=f)
-    ANIMATED.append(practical)
     capture(book_stack,0,0,0,scale=(.52,.52,.52),offset=(1.40,.0,1.614) if refined('writing','desk_spacing') else (1.21,-.13,1.614))
     # An iced latte and capped fountain pen beside the notebook.
     iced_latte(-.70,-.30,1.61)
@@ -3883,7 +3868,7 @@ def main():
             bpy.ops.render.render(write_still=True)
             print(f'COMPLETED {world} {args.time}',flush=True)
             continue
-        ANCHORS.clear(); WINDOWS.clear(); ANIMATED.clear()
+        ANCHORS.clear(); WINDOWS.clear()
         scene=setup(world,args.width,args.samples,args.engine,args.device)
         {'work':city,'writing':writing,'projects':workshop}[world]()
         scene.frame_set(1)
@@ -3891,7 +3876,6 @@ def main():
         from island_refinements import apply
         apply(world,globals())
         camera_and_lights(scene)
-        if args.time=='day':daylight(scene)
         scene.frame_set(1)
         export_anchors(scene,world,args.output/f'{world}.json')
         scene.render.filepath=str(args.output/f'{world}.png')

@@ -46,15 +46,13 @@ async function compress(src) {
   return `/blender/${name}`;
 }
 
-for (const manifestName of ["island-flight-assets.json"]) {
-  const manifestPath = path.join(root, "lib", manifestName);
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  for (const asset of Object.values(manifest)) {
-    for (const key of ["src", "daySrc"]) if (asset[key]) asset[key] = await compress(asset[key]);
-  }
-  await publishManifest(manifestPath, manifest);
-  for (const src of replaced) {
-    const fresh = previous && !previous.includes(`public${src}`);
-    await retireAsset(root, src, /^\/blender\/flight-(work(-day)?|writing|projects)-[0-9a-f]{8}\.glb$/, fresh);
-  }
+const manifestPath = path.join(root, "lib", "island-flight-assets.json");
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+for (const asset of Object.values(manifest)) {
+  for (const key of ["src", "daySrc"]) if (asset[key]) asset[key] = await compress(asset[key]);
+}
+await publishManifest(manifestPath, manifest);
+for (const src of replaced) {
+  const fresh = previous && !previous.includes(`public${src}`);
+  await retireAsset(root, src, /^\/blender\/flight-(work(-day)?|writing|projects)-[0-9a-f]{8}\.glb$/, fresh);
 }

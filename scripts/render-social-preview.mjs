@@ -38,7 +38,6 @@ try {
     let source;
     if (name === 'scene.mjs') source = path.join(root, 'scripts/social-preview-scene.mjs');
     else if (['three.module.js', 'three.core.js'].includes(name)) source = path.join(root, 'node_modules/three/build', name);
-    else if (name.startsWith('addons/')) source = path.join(root, 'node_modules/three/examples/jsm', name.slice(7));
     else return route.abort();
     await route.fulfill({ contentType: 'application/javascript', body: await readFile(source) });
   });
@@ -48,7 +47,6 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: {
     three: '/__social-render/three.module.js',
-    'three/addons/': '/__social-render/addons/',
   } }) });
   await page.addScriptTag({ type: 'module', content: `
     import { createSocialScene } from '/__social-render/scene.mjs';

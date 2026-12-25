@@ -14,7 +14,6 @@ set; scripts/blender/export_hoop_shot.mjs crops and packs them for the site.
 """
 import json
 import math
-from pathlib import Path
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view

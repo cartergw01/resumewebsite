@@ -6,7 +6,6 @@ The direct path preserves and verifies every pre-existing object before saving.
 """
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -34,13 +33,12 @@ def add_projects(api):
     bench = bpy.data.objects['Workshop · turned workbench']
 
     def start(): return set(bpy.context.scene.objects)
-    def finish(before, slug, anchor, desk=False):
+    def finish(before, slug, anchor):
         parts = set(bpy.context.scene.objects) - before
         root = bpy.data.objects.new('Workshop project · '+slug, None)
         bpy.context.collection.objects.link(root)
         root['workshop_project'] = slug
         root['anchor'] = anchor
-        if desk: root.parent = bench
         for part in parts: part.parent = root
         return root
 
@@ -52,7 +50,6 @@ def add_projects(api):
         mat.node_tree.links.new(tex.outputs['Color'], bs.inputs['Emission Color'])
         bs.inputs['Emission Strength'].default_value = .75
         mat.name = name+' · display'
-        return panel
 
     # A complete cabinet on the left shoulder, clear of the scooter, timber,
     # telescope and plant. Its silhouette is the familiar recessed CRT arcade.

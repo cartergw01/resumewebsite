@@ -621,8 +621,7 @@ const stamp = (rows, col, row, mirror = false) => rows.forEach((line, j) => [...
 }));
 const facings = [["down", "front", false], ["left", "left", false], ["left", "left", true], ["up", "front", false]];
 facings.forEach(([view, stride, mirror], row) => ["stand", "a", "b"].forEach((frame, col) => {
-  const bodyView = view === "up" ? "up" : view;
-  stamp([...head[view], ...body[bodyView], ...legs[stride][frame]], col, row, mirror);
+  stamp([...head[view], ...body[view], ...legs[stride][frame]], col, row, mirror);
 }));
 
 // Written with content hashes, the same way the site's other baked art is.
