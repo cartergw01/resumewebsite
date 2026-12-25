@@ -64,13 +64,11 @@ export function createBirdFlight(parts: BirdParts) {
   let facing = 1;
   let frame = 0;
   let fallback = 0;
-  let finish: (() => void) | null = null;
 
   const stop = () => {
     cancelAnimationFrame(frame);
     clearTimeout(fallback);
     frame = 0;
-    finish = null;
   };
   const wings = (fold: number, phase: number) => {
     parts.nearWing.setAttribute("d", wingPath(blend(wingPose(phase), FOLDED_WING, fold)));
@@ -108,14 +106,12 @@ export function createBirdFlight(parts: BirdParts) {
       parts.flyer.style.willChange = "";
       if (home) {
         parts.flyer.style.transform = "";
-        parts.legs.removeAttribute("transform");
       } else {
         place(to, facing, 0);
-        parts.legs.removeAttribute("transform");
       }
+      parts.legs.removeAttribute("transform");
       onArrive?.();
     };
-    finish = settle;
 
     const step = (now: number) => {
       const elapsed = now - start;
@@ -146,7 +142,7 @@ export function createBirdFlight(parts: BirdParts) {
     };
     frame = requestAnimationFrame(step);
     // Reading must never wait on a throttled animation frame.
-    fallback = window.setTimeout(() => finish?.(), duration + 250);
+    fallback = window.setTimeout(settle, duration + 250);
   };
 
   return { fly, dispose: stop };

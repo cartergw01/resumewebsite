@@ -65,7 +65,7 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
     const paintScene = scenes.map(scenePainter);
     const paintArt = art.map(scenePainter);
     // Arrival lighting is written as the real property (opacity or brightness)
-    // on each element that shows it (data-reads="name:property:scale:offset"),
+    // on each element that shows it (data-reads="name:property:scale"),
     // never as a CSS variable: Safari restyles on every variable write, and at
     // 60fps that cost whole frames. At rest the inline value is released so
     // hover, focus and discovered-cue styles apply as before.
@@ -80,13 +80,12 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       if (stale[index]) {
         readers[index].clear();
         for (const node of art[index].querySelectorAll<HTMLElement>("[data-reads]")) {
-          const [read, property, scale = "1", offset = "0", rest] = node.dataset.reads!.split(":");
+          const [read, property, scale = "1"] = node.dataset.reads!.split(":");
           // Unknown until first written: the element may still carry a value.
           let previous: string | null = null;
           const list = readers[index].get(read) ?? [];
           list.push(value => {
-            const seen = rest && scenes[index].dataset.cueSeen === "true" ? 0 : 1;
-            const shown = Number(offset) + Number(scale) * value * seen;
+            const shown = Number(scale) * value;
             // Released at its resting value.
             const next = value === 1 ? "" : property === "filter" ? `brightness(${shown.toFixed(4)})` : shown.toFixed(4);
             if (next === previous) return;
@@ -598,7 +597,6 @@ export default function IslandScrollTransport({ children, worlds }: { children: 
       const target = event.type === "pointerout" || event.type === "focusout" ? (event as FocusEvent).relatedTarget : event.target;
       const engaged = target instanceof Element && Boolean(target.closest('[data-island-scene][data-active="true"] [data-island-link]'));
       if (stage.dataset.engaged !== String(engaged)) { stage.dataset.engaged = String(engaged); syncQuiet(); }
-      if (engaged && activeIndex >= 0) scenes[activeIndex].dataset.cueSeen = "true";
     };
 
     measure();

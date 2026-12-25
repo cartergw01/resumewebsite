@@ -139,19 +139,9 @@ const BOOK_LIFT = 700;
 // magnifies, so its printed words stay pixel-sharp at rest.
 let bookPerspective = 1600;
 const flat = (depth: number) => (bookPerspective - depth) / bookPerspective;
-// The riffle, like pages let go from under a thumb: the first leaves part
-// slowly, they come fastest through the middle, and the last is laid down
-// gently. Leaves start about LEAF_GAP apart (at most RIFFLE_SPAN for them
-// all), each turns in LEAF_TURN, the last a little slower.
-const RIFFLE_SPAN = 820;
 const LEAF_GAP = 160;
 const LEAF_TURN = 380;
 const LAST_LEAF_TURN = 440;
-const leafStart = (index: number, count: number) => {
-  if (count < 2) return 0;
-  const x = index / (count - 1);
-  return Math.min(RIFFLE_SPAN, (count - 1) * LEAF_GAP) * (x + .4 / (2 * Math.PI) * Math.sin(2 * Math.PI * x));
-};
 // The first leaf lifts just before the notebook comes to rest, so the flight
 // runs straight on into the riffle with no pause between them.
 const RIFFLE_OVERLAP = 90;
@@ -357,7 +347,7 @@ function beginEntry(source: SVGGraphicsElement, content: Node, kind: Entry["kind
     const leaves = Array.from(screen.querySelectorAll<HTMLElement>("[data-notebook-leaf]"));
     const timing = (index: number) => {
       const last = index === leaves.length - 1;
-      return { delay: BOOK_LIFT - RIFFLE_OVERLAP + leafStart(index, leaves.length), duration: last ? LAST_LEAF_TURN : LEAF_TURN };
+      return { delay: BOOK_LIFT - RIFFLE_OVERLAP + index * LEAF_GAP, duration: last ? LAST_LEAF_TURN : LEAF_TURN };
     };
     leaves.forEach((leaf, index) => {
       const turn = { ...timing(index), fill: "both" } as const;

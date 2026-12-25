@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { CITY_TIME_EVENT, currentCityTime } from "@/lib/city-time";
+import { currentCityTime } from "@/lib/city-time";
 import { lightsOn, ROOM_LIGHTS_EVENT } from "@/lib/room-lights";
 import { level } from "@/lib/light-switch";
 import type { StudyClockFace } from "@/lib/study-clock";
@@ -224,7 +224,6 @@ export default function IslandLife({ world, life, className }: { world: "work" |
     const sizes = new ResizeObserver(resize); sizes.observe(canvas);
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
-    window.addEventListener(CITY_TIME_EVENT, sync);
     if (world !== "work") window.addEventListener(ROOM_LIGHTS_EVENT, flip);
     resize(); sync();
     return () => {
@@ -232,7 +231,6 @@ export default function IslandLife({ world, life, className }: { world: "work" |
       observer.disconnect(); sizes.disconnect();
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener(CITY_TIME_EVENT, sync);
       if (world !== "work") window.removeEventListener(ROOM_LIGHTS_EVENT, flip);
     };
   }, [world, life]);

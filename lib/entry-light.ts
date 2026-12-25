@@ -83,7 +83,6 @@ export function beginEntryLight(world: EntryWorld, origin: { x: number; y: numbe
   light = current;
   window.addEventListener("popstate", current.dispose);
   timeout = window.setTimeout(current.dispose, 12_000);
-  return current.dispose;
 }
 
 // Writing and Projects carry their object over a dark backdrop of their own:

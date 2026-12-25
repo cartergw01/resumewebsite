@@ -136,7 +136,6 @@ function StarField() {
       phase: number;
       twinkleSpeed: number;
       color: string;
-      prominent: boolean;
       alpha: number;
       glow: HTMLCanvasElement | null;
       glowRadius: number;
@@ -173,7 +172,6 @@ function StarField() {
           phase: Math.random() * Math.PI * 2,
           twinkleSpeed: 0.0003 + Math.random() * 0.0015,
           color: `rgb(${cr} ${cg} ${cb})`,
-          prominent: isProminent,
           alpha: 1,
           glow: glow.canvas,
           glowRadius: glow.radius,

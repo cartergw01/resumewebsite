@@ -148,9 +148,6 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
     el.style.translate = `${Math.max(edge.left + 4 - box.left, 0) + Math.min(edge.right - 4 - box.right, 0)}px`;
   }, [near, zoomed, expanded]);
 
-  const enter = useCallback((id: OfficeStopId) => {
-    setSelected(id);
-  }, []);
 
   const sense = useCallback((point: Point) => {
     setNear(objectNear(point));
@@ -187,7 +184,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
     setScreen(null);
     setAttention(null);
     const moving = officeRoomAt(...spot.current) !== target.id;
-    enter(target.id);
+    setSelected(target.id);
     const arrive = (facing?: OfficeFacing) => {
       stand(goal, facing ?? (exact ? undefined : target.facing));
       setLit(target.id);
@@ -238,11 +235,11 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
         stand(point, facingOf(a, b));
         const here = officeRoomAt(...point);
         setLit(here);
-        if (here) enter(here);
+        if (here) setSelected(here);
         sense(point);
       },
     };
-  }, [preview, stand, sense, enter]);
+  }, [preview, stand, sense]);
 
   // Is there more of the story below the fold of the text box?
   const measureMore = useCallback(() => {
@@ -260,7 +257,6 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
     const words = document.createRange();
     words.selectNodeContents(body);
     const cut = [...words.getClientRects()].find(line => line.height > 0 && line.height < 48 && line.top > box.top + 8 && line.bottom > box.bottom - 30);
-    words.detach();
     body.scrollBy({ top: cut ? cut.top - box.top - 8 : Math.max(body.clientHeight - 48, 48), behavior: reducedMotion() ? "auto" : "smooth" });
   }, []);
 
@@ -432,7 +428,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
         if (here !== room) {
           room = here;
           setLit(here);
-          if (here) enter(here);
+          if (here) setSelected(here);
         }
         followRef.current();
       }
@@ -493,7 +489,7 @@ export default function OfficeExplorer({ header, cards, stories, roles, list, pr
       window.removeEventListener("pointerdown", pointer);
       window.removeEventListener("blur", blur);
     };
-  }, [preview, view, stand, sense, enter]);
+  }, [preview, view, stand, sense]);
 
   useEffect(() => () => trip.current?.stop(), []);
 

@@ -208,9 +208,8 @@ export default function HoopShot({ scale, visual, onBall, ref }: {
       // The ball. Moving fast it's a few moments averaged together; slow, its
       // turning frames blend into one another.
       let at = project([pose.x, pose.y, pose.z]);
-      const before = shot ? shot.pose(clock - shot.startedAt - dt * SHUTTER) : pose;
-      const a = project([pose.x, pose.y, pose.z]), b = project([before.x, before.y, before.z]);
-      const travel = Math.hypot(a.x - b.x, a.y - b.y);
+      const before = shot ? shot.pose(clock - shot.startedAt - dt * SHUTTER) : pose, b = project([before.x, before.y, before.z]);
+      const travel = Math.hypot(at.x - b.x, at.y - b.y);
       if (shot && travel > BLUR_ABOVE) {
         const samples = Math.min(BLUR_SAMPLES, Math.ceil(travel / BLUR_ABOVE));
         for (let i = 0; i < samples; i++) {

@@ -30,7 +30,6 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
   const roll = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const toggle = useRef<() => void>(() => {});
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -85,7 +84,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
 
     // Unrolling goes down the page from where the roll was. Rolling up keeps the roll
     // where it is on screen, so the reader isn't left far below the paper.
-    toggle.current = () => {
+    const toggle = () => {
       hinted = true;
       const from = height, to = whole ? least() : full(), up = to < from;
       const place = handle.getBoundingClientRect().top;
@@ -106,7 +105,6 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
     // pointer and the page are now, so it is always exactly under the finger.
     let drag: { start: number; y: number; offset: number; speed: number; lastY: number; time: number } | null = null;
     const grab = (startY: number) => {
-      stop();
       hinted = true;
       drag = { start: startY, y: startY, offset: height - startY - scrollY, speed: 0, lastY: startY, time: performance.now() };
       whole = false;
@@ -197,7 +195,7 @@ export default function BestReadsRoll({ topic, children }: { topic: string; chil
       press = null;
       letGo(event.type === "pointerup");
     };
-    const click = () => { if (!dragged) toggle.current(); };
+    const click = () => { if (!dragged) toggle(); };
     const menu = (event: Event) => { if (touch) event.preventDefault(); };
 
     // The first time a roll is properly on screen, it lets out a little paper and

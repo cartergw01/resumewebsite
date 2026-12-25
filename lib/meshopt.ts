@@ -2,6 +2,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 type DecodeArgs = Parameters<typeof MeshoptDecoder.decodeGltfBufferAsync>;
 type Pending = { resolve:(data:Uint8Array)=>void; reject:(error:Error)=>void; timer:ReturnType<typeof setTimeout> };
+
 const pending = new Map<number, Pending>();
 let worker: Worker | null = null, unavailable = false, sequence = 0;
 
@@ -28,7 +29,7 @@ function decoderWorker() {
   return worker;
 }
 
-const decoder = {
+export const islandMeshoptDecoder = {
   ...MeshoptDecoder,
   async decodeGltfBufferAsync(...args: DecodeArgs) {
     if (unavailable || typeof Worker === "undefined") return MeshoptDecoder.decodeGltfBufferAsync(...args);
@@ -46,5 +47,3 @@ const decoder = {
     }
   },
 };
-
-export function islandMeshopt() { return decoder; }

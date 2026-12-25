@@ -1,6 +1,6 @@
 import { AgXToneMapping, Box3, Color, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Texture, Vector3, WebGLRenderer, type Material } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { islandMeshopt } from "./meshopt";
+import { islandMeshoptDecoder } from "./meshopt";
 import { createTraffic, type Traffic } from "./island-traffic";
 import { createStudyClock, type StudyClockPosition } from "./study-clock-3d";
 
@@ -36,7 +36,7 @@ export async function createFlightWorld(canvas: HTMLCanvasElement, islands: Flig
   renderer.setClearColor(new Color(0), 0);
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1;
-  const loader = new GLTFLoader().setMeshoptDecoder(islandMeshopt());
+  const loader = new GLTFLoader().setMeshoptDecoder(islandMeshoptDecoder);
   const scene = new Scene();
   const placed = new Map<string, Placed>();
   // Each loaded model's traffic, and whether it is the daytime version.

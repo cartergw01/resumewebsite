@@ -110,23 +110,21 @@ export default function GalaxyBackground({ page = false, playbackRate = 1 }: { p
   }, [page, playbackRate]);
 
   return (
-    <>
-      <div className={`${styles.galaxySpace} ${page ? styles.pageGalaxy : ""}`} data-galaxy-background aria-hidden="true">
-        <div className={styles.galaxy} data-galaxy-camera>
-          <div className={styles.starfieldMedia} data-background-visual data-video-ready={ready}>
-            <picture className={styles.starfieldPoster}>
-              <source media="(max-aspect-ratio: 1/1)" srcSet="/starfield-loop-mobile-poster-v1.webp" />
-              <img src="/starfield-loop-desktop-poster-v1.webp" alt="" decoding="async" fetchPriority="high" draggable={false} />
-            </picture>
-            <video
-              ref={videoRef} className={styles.starfieldVideo} data-background-video
-              muted loop playsInline preload="none" disablePictureInPicture tabIndex={-1}
-              onPlaying={() => setReady(true)}
-              onError={() => setReady(false)}
-            />
-          </div>
+    <div className={`${styles.galaxySpace} ${page ? styles.pageGalaxy : ""}`} data-galaxy-background aria-hidden="true">
+      <div className={styles.galaxy} data-galaxy-camera>
+        <div className={styles.starfieldMedia} data-background-visual data-video-ready={ready}>
+          <picture className={styles.starfieldPoster}>
+            <source media="(max-aspect-ratio: 1/1)" srcSet="/starfield-loop-mobile-poster-v1.webp" />
+            <img src="/starfield-loop-desktop-poster-v1.webp" alt="" decoding="async" fetchPriority="high" draggable={false} />
+          </picture>
+          <video
+            ref={videoRef} className={styles.starfieldVideo} data-background-video
+            muted loop playsInline preload="none" disablePictureInPicture tabIndex={-1}
+            onPlaying={() => setReady(true)}
+            onError={() => setReady(false)}
+          />
         </div>
       </div>
-    </>
+    </div>
   );
 }
