@@ -9,7 +9,7 @@ import { towerFloors, type IslandArtworks, type IslandLandmark } from "@/lib/isl
 import styles from "./IslandHome.module.css";
 import motionStyles from "./LivingIsland.module.css";
 import { ROOM_LIGHTS_INTENT, setLights, storedLightsOn } from "@/lib/room-lights";
-import { CITY_DAY_INTENT, currentCityTime, storedCityTime } from "@/lib/city-time";
+import { CITY_DAY_INTENT, currentCityTime, setCityTime, storedCityTime } from "@/lib/city-time";
 import { prepareWorkEntry } from "@/lib/work-entry";
 import { TIMINGS } from "@/lib/light-switch";
 import CityFireworks from "./CityFireworks";
@@ -130,6 +130,7 @@ export default function LivingIsland({ artwork, landmark, world, preview, poster
           quality={75} draggable={false} className={motionStyles.image} /> : null}
         {world === "work" && warm && dayWanted && "daySrc" in city && city.daySrc ? <Image src={city.daySrc as string} alt="" width={island.width} height={island.height}
           sizes="(max-width: 760px) 115vw, 68vw" loading="lazy" decoding="sync" data-city-time="day"
+          onError={() => { setDayWanted(false); setCityTime("night", false); }}
           quality={75} draggable={false} className={`${motionStyles.image} ${motionStyles.dayImage}`} /> : null}
         {warm && "depthSrc" in island && island.depthSrc ? <ParallaxStill depthSrc={island.depthSrc as string} focus={island.landmark} room={world === "projects" ? "projects" : undefined}
           masks={world === "projects" && "lightMasks" in island ? island.lightMasks as LightMasks : undefined} className={styles.parallax} /> : null}

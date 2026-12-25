@@ -31,10 +31,8 @@ export async function dayStillReady(timeout = 2500) {
   const started = performance.now();
   while (performance.now() - started < timeout) {
     const image = document.querySelector<HTMLImageElement>('img[data-city-time="day"]');
-    if (image) {
-      try { await Promise.race([image.decode(), new Promise(resolve => setTimeout(resolve, timeout))]); } catch { /* Fall through to the switch. */ }
-      return;
-    }
+    if (image?.complete) return image.naturalWidth > 0;
     await new Promise(resolve => requestAnimationFrame(resolve));
   }
+  return false;
 }

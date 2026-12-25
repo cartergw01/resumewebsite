@@ -30,3 +30,19 @@ test("Taipei switches between night and day, remembers it, and still enters Work
   await page.getByRole("switch", { name: "Taipei daylight" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-city-time", "day");
 });
+
+test("a failed daylight image leaves Taipei visible at night and can be retried", async ({ page }) => {
+  const day = /island-work-day-/;
+  let blocked = 0;
+  await page.route(day, route => { blocked++; return route.abort(); });
+  await page.goto("/#work");
+  const toggle = page.getByRole("switch", { name: "Taipei daylight" });
+  await toggle.press("Space");
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await expect(toggle).not.toHaveAttribute("aria-busy", "true");
+  await expect(toggle).toHaveAttribute("data-time", "night");
+  await expect(page.locator('#work [data-island-visual] img:not([data-city-time])').first()).toHaveCSS("opacity", "1");
+  await page.unroute(day);
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("data-time", "day");
+});

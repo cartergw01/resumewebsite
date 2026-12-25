@@ -26,9 +26,9 @@ export default function CityTimeToggle() {
     if (day) { setCityTime("night"); return; }
     intent();
     setPending(true);
-    await dayStillReady();
+    const ready = await dayStillReady();
     setPending(false);
-    setCityTime("day");
+    if (ready) setCityTime("day");
   };
   const pull = usePullChain(() => void toggle());
   useChainSway(buttonRef);
