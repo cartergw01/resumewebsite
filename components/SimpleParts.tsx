@@ -61,37 +61,52 @@ export function PreviewRows({ rows, hosts = false, pages = false }: { rows: Row[
   const [active, setActive] = useState<string | null>(null);
   const target = useRef({ x: 0, y: 0 });
   const position = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
+  const visible = Boolean(active);
 
   useEffect(() => {
-    if (!active) return;
-    let frame = 0;
-    const follow = () => {
-      position.current.x += (target.current.x - position.current.x) * 0.2;
-      position.current.y += (target.current.y - position.current.y) * 0.2;
-      previewRef.current?.style.setProperty("translate", `${position.current.x}px ${position.current.y}px`);
-      frame = requestAnimationFrame(follow);
-    };
-    frame = requestAnimationFrame(follow);
+    if (!visible) return;
     // A scroll moves the rows out from under a still pointer: the preview
     // would be left describing a row it's no longer over.
     const hide = () => setActive(null);
     window.addEventListener("scroll", hide, { passive: true });
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", hide); };
-  }, [active]);
+    window.addEventListener("resize", hide);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      window.removeEventListener("scroll", hide);
+      window.removeEventListener("resize", hide);
+    };
+  }, [visible]);
 
-  // Beside the pointer, a little above it, and never off the bottom of the window.
-  const place = (event: React.PointerEvent) => {
-    const height = previewRef.current?.offsetHeight ?? 0;
-    return { x: event.clientX + 24, y: Math.min(event.clientY - (pages ? 90 : 70), innerHeight - height - 16) };
+  const follow = () => {
+    const { x, y } = position.current;
+    const dx = target.current.x - x, dy = target.current.y - y;
+    const settled = Math.max(Math.abs(dx), Math.abs(dy)) < 0.5;
+    position.current = settled ? target.current : { x: x + dx * 0.2, y: y + dy * 0.2 };
+    previewRef.current?.style.setProperty("translate", `${position.current.x}px ${position.current.y}px`);
+    frame.current = settled ? 0 : requestAnimationFrame(follow);
   };
-  const move = (event: React.PointerEvent) => {
-    if (event.pointerType !== "mouse") return;
-    target.current = place(event);
+
+  const show = (event: React.PointerEvent, image?: string) => {
+    const preview = previewRef.current;
+    if (event.pointerType !== "mouse" || !image || !preview?.offsetWidth) return setActive(null);
+    const width = preview.offsetWidth;
+    const maxX = innerWidth - width - 16;
+    const right = event.clientX + 24;
+    const left = event.clientX - width - 24;
+    target.current = {
+      x: Math.max(16, Math.min(maxX, right <= maxX ? right : left)),
+      y: Math.max(16, Math.min(innerHeight - preview.offsetHeight - 16, event.clientY - (pages ? 90 : 70))),
+    };
+    if (!active) position.current = target.current;
+    if (!frame.current) frame.current = requestAnimationFrame(follow);
+    if (active !== image) setActive(image);
   };
 
   return (
     <>
-      <ul className={`${styles.list}${hosts ? ` ${styles.hosts}` : ""}`} onPointerMove={move} onPointerLeave={() => setActive(null)}>
+      <ul className={`${styles.list}${hosts ? ` ${styles.hosts}` : ""}`} onPointerLeave={() => setActive(null)}>
         {rows.map((row) => (
           <li key={row.href}>
             <a
@@ -100,12 +115,8 @@ export function PreviewRows({ rows, hosts = false, pages = false }: { rows: Row[
               href={row.href}
               target="_blank"
               rel="noopener noreferrer"
-              onPointerEnter={(event) => {
-                if (event.pointerType !== "mouse" || !row.image) return setActive(null);
-                if (!active) position.current = place(event);
-                target.current = place(event);
-                setActive(row.image);
-              }}
+              onPointerEnter={(event) => show(event, row.image)}
+              onPointerMove={(event) => show(event, row.image)}
             >
               <span className={styles.title}>{row.title}</span>
               {row.meta ? <span className={styles.meta}>{row.meta}</span> : null}
@@ -118,7 +129,7 @@ export function PreviewRows({ rows, hosts = false, pages = false }: { rows: Row[
           </li>
         ))}
       </ul>
-      <div ref={previewRef} className={styles.preview} data-visible={Boolean(active)} data-shape={pages ? "page" : undefined} aria-hidden="true"
+      <div ref={previewRef} className={styles.preview} data-visible={visible} data-shape={pages ? "page" : undefined} aria-hidden="true"
         style={{ translate: `${position.current.x}px ${position.current.y}px` }}>
         {rows.filter((row) => row.image).map((row) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -176,12 +187,14 @@ export function ThoughtShuffle({ thoughts }: { thoughts: Thought[] }) {
       </div>
       <figcaption className={styles.thoughtMeta}>
         <span key={thought.source} className={styles.thoughtWhen}>{thought.topic} · {date}</span>
-        <button type="button" className={styles.shuffle} onClick={deal}>
-          next thought
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 8h10m0 0-4.5-4.5M13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {thoughts.length > 1 ? (
+          <button type="button" className={styles.shuffle} onClick={deal}>
+            next thought
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h10m0 0-4.5-4.5M13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : null}
       </figcaption>
     </figure>
   );

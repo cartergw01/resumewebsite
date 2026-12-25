@@ -121,10 +121,12 @@ export default function SimplePage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="simple-thoughts">
-        <h2 id="simple-thoughts" className={`${styles.label} ${styles.in}`} style={next()}>Thoughts</h2>
-        <div className={styles.in} style={next()}><ThoughtShuffle thoughts={ownThoughts} /></div>
-      </section>
+      {ownThoughts.length > 0 ? (
+        <section className={styles.section} aria-labelledby="simple-thoughts">
+          <h2 id="simple-thoughts" className={`${styles.label} ${styles.in}`} style={next()}>Thoughts</h2>
+          <div className={styles.in} style={next()}><ThoughtShuffle thoughts={ownThoughts} /></div>
+        </section>
+      ) : null}
 
       <section className={styles.section} aria-labelledby="simple-projects">
         <h2 id="simple-projects" className={`${styles.label} ${styles.in}`} style={next()}>Projects</h2>

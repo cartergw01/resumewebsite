@@ -7,6 +7,34 @@ import { useRouter } from "next/navigation";
 import { carriedLight, flyLight, islandsReady, RETURN_ARRIVAL, runWarp } from "@/lib/warp";
 import styles from "./ViewToggle.module.css";
 
+// The timeout travels with the return flags across the route change. Only
+// the flight that set them can clear them or recover a stalled navigation.
+function finishReturn(timer: string | undefined) {
+  const { dataset } = document.documentElement;
+  if (dataset.arrival !== "unwarp" || dataset.returnTimer !== timer) return false;
+  window.clearTimeout(Number(timer));
+  delete dataset.returnTimer;
+  delete dataset.arrival;
+  delete dataset.returnX;
+  delete dataset.returnY;
+  delete dataset.flightStart;
+  return true;
+}
+
+function beginReturn(at: { x: number; y: number }, recover?: () => void) {
+  const { dataset } = document.documentElement;
+  window.clearTimeout(Number(dataset.returnTimer));
+  dataset.arrival = "unwarp";
+  dataset.returnX = String(Math.round(at.x));
+  dataset.returnY = String(Math.round(at.y));
+  const timer = window.setTimeout(() => {
+    if (!finishReturn(String(timer))) return;
+    document.querySelector("[data-carried-light]")?.remove();
+    recover?.();
+  }, 8000);
+  dataset.returnTimer = String(timer);
+}
+
 // The homepage's way to the simple version: one quiet icon in the header's
 // upper-left corner. It is a real link (it works before scripts load); with them
 // it collapses the islands first (lib/warp.ts). data-native-navigation keeps
@@ -44,6 +72,7 @@ export function ToSimple() {
   useEffect(() => {
     if (!returning) return;
     const root = document.documentElement;
+    const timer = root.dataset.returnTimer;
     const canvas = canvasRef.current!;
     // Back to the middle of the screen, where the islands fell in.
     const from = { x: Number(root.dataset.returnX) || innerWidth / 2, y: Number(root.dataset.returnY) || innerHeight / 2 };
@@ -58,7 +87,7 @@ export function ToSimple() {
     const done = () => {
       if (over) return;
       over = true;
-      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY; delete root.dataset.flightStart;
+      finishReturn(timer);
       window.clearTimeout(wait);
       stopUnwarp();
       light.remove();
@@ -127,14 +156,7 @@ export function ToIslands() {
     const at = rect && rect.width
       ? { x: rect.left + rect.width * 0.5, y: Math.min(innerHeight - 40, Math.max(40, rect.top + rect.height * 0.72)) }
       : { x: innerWidth / 2, y: innerHeight / 2 };
-    root.dataset.arrival = "unwarp";
-    root.dataset.returnX = String(Math.round(at.x));
-    root.dataset.returnY = String(Math.round(at.y));
-    window.setTimeout(() => {
-      if (root.dataset.arrival !== "unwarp") return;
-      delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY;
-      document.querySelector("[data-carried-light]")?.remove();
-    }, 8000);
+    beginReturn(at);
   }, []);
   return (
     <Link
@@ -169,21 +191,17 @@ export function ToIslands() {
         const go = () => {
           if (gone) return;
           gone = true;
-          root.dataset.arrival = "unwarp";
-          root.dataset.returnX = String(Math.round(at.x));
-          root.dataset.returnY = String(Math.round(at.y));
-          // If the homepage never picks the light up, nothing stays hidden.
-          window.setTimeout(() => {
-            if (root.dataset.arrival !== "unwarp") return;
-            delete root.dataset.arrival; delete root.dataset.returnX; delete root.dataset.returnY; delete root.dataset.flightStart;
-            document.querySelector("[data-carried-light]")?.remove();
-          }, 8000);
+          beginReturn(at, () => {
+            fade.cancel();
+            stop?.style.removeProperty("opacity");
+          });
           router.push("/");
         };
         // Keep the column still and sharp while the light lifts off the page.
-        page.animate([{ opacity: 1 }, { opacity: 0 }], {
+        const fade = page.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: 340, easing: "ease-out", fill: "forwards",
-        }).onfinish = go;
+        });
+        fade.onfinish = go;
         window.setTimeout(go, 500);
       }}
     >
