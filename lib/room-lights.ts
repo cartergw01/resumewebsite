@@ -50,10 +50,13 @@ export async function darkStillReady(world: RoomWorld, timeout = 2500) {
   while (performance.now() - started < timeout) {
     const image = document.querySelector<HTMLImageElement>(`img[data-lights-off="${world}"]`);
     if (image) {
-      try { await Promise.race([image.decode(), new Promise(resolve => setTimeout(resolve, timeout))]); } catch { /* Fall through to the switch. */ }
+      // A rejected decode can still leave a displayable image. A failed request cannot.
+      while (!image.complete && performance.now() - started < timeout) await frame();
+      if (!image.naturalWidth) return false;
       while (image.closest<HTMLElement>("[data-island-visual]")?.dataset.lightsGl === "loading" && performance.now() - started < timeout) await frame();
-      return;
+      return image.isConnected;
     }
     await frame();
   }
+  return false;
 }

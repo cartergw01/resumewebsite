@@ -8,7 +8,7 @@ import { artworkOutline } from "@/lib/artwork-perspective";
 import { towerFloors, type IslandArtworks, type IslandLandmark } from "@/lib/island-artwork";
 import styles from "./IslandHome.module.css";
 import motionStyles from "./LivingIsland.module.css";
-import { ROOM_LIGHTS_INTENT, storedLightsOn } from "@/lib/room-lights";
+import { ROOM_LIGHTS_INTENT, setLights, storedLightsOn } from "@/lib/room-lights";
 import { CITY_DAY_INTENT, currentCityTime, storedCityTime } from "@/lib/city-time";
 import { prepareWorkEntry } from "@/lib/work-entry";
 import { TIMINGS } from "@/lib/light-switch";
@@ -126,6 +126,7 @@ export default function LivingIsland({ artwork, landmark, world, preview, poster
           data-lights-on={world === "projects" ? "projects" : undefined} />
         {world === "projects" && warm && darkWanted && "darkSrc" in island && island.darkSrc ? <Image src={island.darkSrc as string} alt="" width={island.width} height={island.height}
           sizes="(max-width: 760px) 115vw, 68vw" loading="eager" decoding="sync" data-lights-off="projects"
+          onError={() => { setDarkWanted(false); setLights("projects", true, false); }}
           quality={75} draggable={false} className={motionStyles.image} /> : null}
         {world === "work" && warm && dayWanted && "daySrc" in city && city.daySrc ? <Image src={city.daySrc as string} alt="" width={island.width} height={island.height}
           sizes="(max-width: 760px) 115vw, 68vw" loading="lazy" decoding="sync" data-city-time="day"

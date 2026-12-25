@@ -50,9 +50,9 @@ export default function RoomLightSwitch({ world }: { world: RoomWorld }) {
     if (!on) { setLights(world, true); return; }
     intent();
     setPending(true);
-    await darkStillReady(world);
+    const ready = await darkStillReady(world);
     setPending(false);
-    setLights(world, false);
+    if (ready) setLights(world, false);
   };
   const pull = usePullChain(() => void toggle());
   useChainSway(buttonRef);

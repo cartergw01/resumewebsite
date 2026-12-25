@@ -9,7 +9,7 @@ import { artworkOutline } from "@/lib/artwork-perspective";
 import type { IslandArtworks, IslandLandmark } from "@/lib/island-artwork";
 import ThoughtCards from "./ThoughtCards";
 import StudyClock from "./StudyClock";
-import { ROOM_LIGHTS_INTENT, storedLightsOn } from "@/lib/room-lights";
+import { ROOM_LIGHTS_INTENT, setLights, storedLightsOn } from "@/lib/room-lights";
 import type { NotebookEssay } from "@/lib/workshop-entry";
 import { useStillSizes } from "@/lib/use-still-sizes";
 import styles from "./IslandHome.module.css";
@@ -67,6 +67,7 @@ export default function WritingIsland({ artwork: island, landmark, pages }: { ar
             src={island.darkSrc as string} alt="" width={island.width} height={island.height}
             sizes="(max-width: 760px) 115vw, 68vw" loading="eager" decoding="sync" quality={75} draggable={false}
             className={styles.writingPoster} data-lights-off="writing"
+            onError={() => { setDarkWanted(false); setLights("writing", true, false); }}
           /> : null}
           {warm && liftWanted && "liftedSrc" in island && island.liftedSrc ? <Image
             src={island.liftedSrc as string} alt="" width={island.width} height={island.height}

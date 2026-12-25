@@ -98,3 +98,20 @@ test("a later twin decode failure releases the canvas so the room can crossfade"
   await expect(visual).not.toHaveAttribute("data-lights-gl");
   await expect(visual.locator("[data-lights-off]")).toHaveCSS("opacity", "1");
 });
+
+test("a missing dark image keeps the lit room usable and allows another pull", async ({ page }) => {
+  const dark = /island-writing-dark-/;
+  let blocked = 0;
+  await page.route(dark, route => { blocked++; return route.abort(); });
+  await page.goto("/#writing");
+  const chain = page.getByRole("switch", { name: "study lights" });
+  await expect(page.locator("#writing [data-island-visual]")).toHaveAttribute("data-parallax", "on", { timeout: 30_000 });
+  await chain.press("Space");
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await expect(chain).not.toHaveAttribute("aria-busy", "true");
+  await expect(chain).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('img[data-lights-on="writing"]')).toHaveCSS("opacity", "1");
+  await page.unroute(dark);
+  await chain.press("Space");
+  await expect(chain).toHaveAttribute("aria-checked", "false");
+});
