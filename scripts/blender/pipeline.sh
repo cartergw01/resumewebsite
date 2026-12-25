@@ -51,7 +51,7 @@ out=.blender-build/pipeline
 rm -rf "$out"; mkdir -p "$out"
 # Capture ownership before the still exporter replaces the manifest entry.
 cp lib/{blender-islands,island-flight-assets,hoop-shot}.json "$out/"
-printf '%s\n' public/blender/*.glb > "$out/previous-models"
+printf '%s\n' public/blender/*.glb public/workshop/*.glb > "$out/previous-models"
 step() { printf '\n== %s\n' "$*"; }
 # Run Blender, keep its log, and fail loudly (with the log's tail) on errors.
 blender() {
@@ -110,7 +110,7 @@ for w in "${worlds[@]}"; do
     blender projects-objects -b artwork/blender/projects.blend --python scripts/blender/export_workshop_objects.py
     step "projects: inspectable props"
     blender projects-curios -b artwork/blender/projects.blend --python scripts/blender/export_workshop_curios.py
-    node scripts/blender/compress_workshop_curios.mjs
+    node scripts/blender/compress_workshop_curios.mjs "$out/previous-models"
     step "projects: basketball shot layers"
     blender projects-hoop -b --factory-startup --python scripts/blender/build_islands.py -- \
       --world projects --time hoop-shot --output "$out/hoop" --width "$width" --samples "$samples" --device "$device"

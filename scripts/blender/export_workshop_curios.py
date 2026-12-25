@@ -4,7 +4,9 @@ blender -b artwork/blender/projects.blend --python scripts/blender/export_worksh
 """
 import hashlib
 import json
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import bpy
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -24,6 +26,8 @@ def project(point):
     return [(p.x*1200-crop[0])/crop[2]*1200,((1-p.y)*800-crop[1])/crop[3]*800]
 
 for spec in specs:
+    if Path(spec['id']).name != spec['id']:
+        raise ValueError('Invalid workshop object ID: '+spec['id'])
     source=[o for o in original if o.type in {'MESH','FONT','CURVE'} and not o.hide_render
             and any(o.name.startswith(p) for p in spec['prefixes'])
             and 'haze' not in o.name and 'protective glazing' not in o.name]
@@ -52,17 +56,27 @@ for spec in specs:
         clone=bpy.data.objects.new('Inspect · '+o.name,data)
         scene.collection.objects.link(clone); clone.matrix_world=o.matrix_world.copy()
         clone.select_set(True); clones.append(clone)
-    raw=output/(spec['id']+'.glb')
-    bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',use_selection=True,
-        export_animations=False,export_cameras=False,export_lights=False,export_materials='EXPORT',
-        export_yup=True,export_extras=False)
-    blob=raw.read_bytes(); name=spec['id']+'-'+hashlib.sha256(blob).hexdigest()[:8]+'.glb'
-    raw.rename(output/name)
+    with TemporaryDirectory(dir=output) as scratch:
+        raw=Path(scratch)/(spec['id']+'.glb')
+        bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',use_selection=True,
+            export_animations=False,export_cameras=False,export_lights=False,export_materials='EXPORT',
+            export_yup=True,export_extras=False)
+        blob=raw.read_bytes(); name=spec['id']+'-'+hashlib.sha256(blob).hexdigest()[:8]+'.glb'
+        target=output/name
+        try:
+            os.link(raw,target)
+        except FileExistsError:
+            if target.is_symlink() or not target.is_file() or target.read_bytes()!=blob:
+                raise RuntimeError(f'Refusing to overwrite changed asset {target}')
     manifest[spec['id']]={'point':[round(bounds[0]+bounds[2]/2,3),round(bounds[1]+bounds[3]/2,3)],
         'bounds':[round(v,3) for v in bounds],'src':'/workshop/'+name}
     for clone in clones:
         data=clone.data;bpy.data.objects.remove(clone,do_unlink=True);bpy.data.meshes.remove(data)
     print('CURIO',spec['id'],len(source),len(blob),flush=True)
 
-(ROOT/'lib/workshop-curios.json').write_text(json.dumps(manifest,indent=2)+'\n')
+manifest_path=ROOT/'lib/workshop-curios.json'
+with TemporaryDirectory(dir=manifest_path.parent) as scratch:
+    staged=Path(scratch)/manifest_path.name
+    staged.write_text(json.dumps(manifest,indent=2)+'\n')
+    staged.replace(manifest_path)
 print('Exported',len(manifest),'inspectable props; source scene unchanged.',flush=True)

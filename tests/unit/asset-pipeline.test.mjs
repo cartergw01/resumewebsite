@@ -5,6 +5,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { Document, NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
 
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -90,6 +91,30 @@ test("office generation keeps unrelated art and preserves the old manifest if pu
   assert.deepEqual(read(manifest), old);
   assert.equal(readFileSync(file(worker), "utf8"), "local edits");
   assert.equal(readFileSync(file("public" + old.worker), "utf8"), "old");
+});
+
+test("a second workshop model failing to compress keeps the first source and old manifest", async t => {
+  const { root, file, copy, put } = fixture(t);
+  const doc = new Document();
+  const positions = doc.createAccessor().setBuffer(doc.createBuffer()).setType("VEC3")
+    .setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+  const mesh = doc.createMesh().addPrimitive(doc.createPrimitive().setAttribute("POSITION", positions));
+  doc.createScene().addChild(doc.createNode().setMesh(mesh));
+  const bytes = Buffer.from(await new NodeIO().writeBinary(doc));
+  const src = `/workshop/first-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.glb`;
+  mkdirSync(file("public/workshop"), { recursive: true });
+  writeFileSync(file("public" + src), bytes);
+  const manifest = "lib/workshop-curios.json";
+  put(manifest, { first: { src }, second: { src: "/workshop/second-deadbeef.glb" } });
+  const old = readFileSync(file(manifest));
+  const script = "scripts/blender/compress_workshop_curios.mjs";
+  copy(script);
+  const result = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
+  assert.match(result.stdout, /first:/);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /second-deadbeef\.glb/);
+  assert.deepEqual(readFileSync(file(manifest)), old);
+  assert.deepEqual(readFileSync(file("public" + src)), bytes);
 });
 
 test("the pipeline only retires unchanged tracked assets of the selected island", t => {
