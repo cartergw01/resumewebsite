@@ -18,7 +18,7 @@ export default function IslandOverview({ variant }: { variant: "intro" | "outro"
   // deferred until the visitor enters or travels to the workshop.
   const screenPreview = getImageProps({ src: projects[0].image, alt: "", width: 96, height: 60 }).props.src;
   return (
-    <nav className={`${styles.overview} ${styles[variant]}`} aria-label="Islands" data-overview={variant}>
+    <nav className={styles.overview} aria-label="Islands" data-overview={variant}>
       {overviewOrder.map((id) => {
         const island = islands[id];
         return (

@@ -24,7 +24,7 @@ function essayPage(essay: (typeof ownEssays)[number]) {
 // description and preview image, under its own address.
 export const metadata: Metadata = {
   ...homeMetadata,
-  alternates: { canonical: "/simple" },
+  alternates: { ...homeMetadata.alternates, canonical: "/simple" },
   openGraph: { ...homeMetadata.openGraph, url: "/simple" },
 };
 

@@ -12,6 +12,8 @@ const siteConfig = {
 };
 const routes = [
   { path: "/", title: "Carter Wang" },
+  { path: "/simple", title: "Carter Wang" },
+  { path: "/new", title: "Carter Wang" },
   { path: "/work", title: "Work | Carter Wang" },
   { path: "/writing", title: "Writing | Carter Wang" },
   { path: "/projects", title: "Projects | Carter Wang" },

@@ -10,6 +10,7 @@ test("the islands are the homepage and the rooftop preview stays separate", asyn
   await expect(page.locator("#hero-title")).toHaveText("Carter Wang");
   // Opening view, Work, Writing, Projects, and the closing Say hi view.
   await expect(page.locator("[data-island-scene]")).toHaveCount(5);
+  await expect(page.locator('[data-overview][class~="undefined"]')).toHaveCount(0);
   await expect(page.locator(".cosmic-hero")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://carterkowang.com");

@@ -6,7 +6,7 @@ const homeMetadata = buildMetadata("home");
 
 export const metadata: Metadata = {
   ...homeMetadata,
-  alternates: { canonical: "/new" },
+  alternates: { ...homeMetadata.alternates, canonical: "/new" },
   openGraph: { ...homeMetadata.openGraph, url: "/new" },
   robots: { index: false, follow: true },
 };
