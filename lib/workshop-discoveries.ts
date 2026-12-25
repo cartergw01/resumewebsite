@@ -2,7 +2,6 @@ import specs from "@/content/workshop-curios.json";
 import assets from "@/lib/workshop-curios.json";
 
 export const curios = specs.map(spec => ({ ...spec, ...assets[spec.id as keyof typeof assets] }));
-export type WorkshopCurio = (typeof curios)[number];
 
 // Boundaries halfway to nearby markers keep small desk props individually
 // selectable. Large structural parts yield to the objects sitting on them.
