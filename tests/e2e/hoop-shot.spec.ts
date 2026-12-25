@@ -21,6 +21,16 @@ const painted = (page: Page) => shot(page).evaluate((canvas: HTMLCanvasElement) 
 });
 const picture = (page: Page) => shot(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
 
+test("exhausting the random choices still moves the ball clear of the rim", ({}, info) => {
+  test.skip(info.project.name !== "desktop", "Pure arithmetic.");
+  let i = 0;
+  const corner = chooseLanding(REST, () => i++ % 2 === 0 ? .5 : .999);
+  expect(distanceFromRim(corner)).toBeGreaterThanOrEqual(1);
+  const prior = chooseLanding(REST, () => .2);
+  const next = chooseLanding(prior, () => .2);
+  expect(Math.hypot(next.x - prior.x, next.y - prior.y)).toBeGreaterThanOrEqual(1.1);
+});
+
 test("from anywhere on the court it drops through the rim and comes to rest on the boards", ({}, info) => {
   test.skip(info.project.name !== "desktop", "Pure arithmetic: one browser project is enough.");
   const [rimX, rimY, rimZ] = data.world.rim;

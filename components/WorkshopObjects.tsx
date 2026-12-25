@@ -25,7 +25,11 @@ const islandCurios = curios.filter(object => object.id === "shield" || object.id
 // Where the still shows the basketball. It isn't an object to inspect: tapping it
 // only ever shoots it.
 const ballHome = (({ x, y }) => [x, y])(project(shotData.world.ball));
-const allPoints = [...projects.map(project => objects[project.id as keyof typeof objects]), ...islandCurios].map(object => object.point).concat([ballHome]);
+const projectObjects = projects.flatMap(project => {
+  const object = objects[project.id as keyof typeof objects];
+  return object ? [{ project, object }] : [];
+});
+const allPoints = [...projectObjects.map(({ object }) => object.point), ...islandCurios.map(object => object.point), ballHome];
 // The court and hoop answer to nothing but the ball: these outlines keep a tap on
 // them from falling through to the island's link. The court, with its slab's near
 // faces; then the hoop's board, net and pole.
@@ -129,9 +133,7 @@ export default function WorkshopObjects() {
         }} />}
       {scale > 0 && <span className={styles.inert} data-court-floor style={{ clipPath: clipTo(courtOutline, scale) }} />}
       {scale > 0 && <span className={styles.inert} data-hoop-inert style={{ clipPath: clipTo(hoopOutline, scale) }} />}
-      {scale > 0 && projects.map(project => {
-        const object = objects[project.id as keyof typeof objects];
-        if (!object) return null;
+      {scale > 0 && projectObjects.map(({ project, object }) => {
         const [px, py] = object.point;
         const [bx, by, bw, bh] = object.bounds;
         const width = Math.max((bw + 10) * scale, 44), height = Math.max((bh + 10) * scale, 44);

@@ -501,6 +501,7 @@ test("the cabinet loads the game on demand, reloads it, and releases it on close
   const arcade = page.getByRole("dialog", { name: /Taipei Run/i });
   await expect(arcade).toBeVisible();
   await expect(arcade.getByRole("button", { name: "Close arcade" })).toBeFocused();
+  await expect(arcade.getByRole("link", { name: "Open Taipei Run in a new tab" })).toHaveCSS("color", "rgb(18, 35, 42)");
   await expect(arcade.getByText("Arcade session", { exact: true })).toHaveCount(0);
   const frame = arcade.locator("iframe");
   const screen = (await frame.boundingBox())!;

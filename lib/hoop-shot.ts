@@ -41,13 +41,13 @@ export const distanceFromRim = ({ x, y }: { x: number; y: number }) => Math.hypo
 export const insideNet = (pose: Ball) => pose.z + R > NET_BOTTOM;
 
 export function chooseLanding(from: { x: number; y: number }, random = Math.random) {
-  let spot = { x: COURT.left, y: COURT.near };
   for (let tries = 0; tries < 24; tries++) {
-    spot = { x: COURT.left + (COURT.right - COURT.left) * random(), y: COURT.near + (COURT.far - COURT.near) * random() };
+    const spot = { x: COURT.left + (COURT.right - COURT.left) * random(), y: COURT.near + (COURT.far - COURT.near) * random() };
     // A clear move each time: it shouldn't look as if it barely went anywhere.
-    if (distanceFromRim(spot) >= FROM_RIM && Math.hypot(spot.x - from.x, spot.y - from.y) >= 1.1) break;
+    if (distanceFromRim(spot) >= FROM_RIM && Math.hypot(spot.x - from.x, spot.y - from.y) >= 1.1) return spot;
   }
-  return spot;
+  // Either near corner clears the rim. The farther one is at least half a court away.
+  return { x: from.x < (COURT.left + COURT.right) / 2 ? COURT.right : COURT.left, y: COURT.near };
 }
 
 export type Shot = ReturnType<typeof planShot>;

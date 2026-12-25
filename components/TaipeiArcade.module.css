@@ -16,7 +16,7 @@
 .controls { display: flex; align-items: center; gap: 16px; }
 .controls :is(button,a) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 3px solid #080e18; border-radius: 50%; color: #12232a; cursor: pointer; box-shadow: 0 4px 0 #070b12, inset 0 2px 0 #fff7, inset 0 -4px 0 #0003; transition: transform 100ms ease, box-shadow 100ms ease; }
 .restart { background: #cb7b91; }
-.open { background: #86c7c1; }
+.controls .open { background: #86c7c1; color: #12232a; }
 .controls :is(button,a):active { transform: translateY(3px); box-shadow: 0 1px 0 #070b12, inset 0 1px 0 #fff5, inset 0 -2px 0 #0003; }
 .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #071018; text-align: center; }
 .loading p { margin: 12px 0 0; font: 500 14px/1.5 var(--font-sans), sans-serif; color: #c8d7d4; }
