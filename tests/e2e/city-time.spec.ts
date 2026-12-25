@@ -41,7 +41,12 @@ test("a failed daylight image leaves Taipei visible at night and can be retried"
   await expect.poll(() => blocked).toBeGreaterThan(0);
   await expect(toggle).not.toHaveAttribute("aria-busy", "true");
   await expect(toggle).toHaveAttribute("data-time", "night");
-  await expect(page.locator('#work [data-island-visual] img:not([data-city-time])').first()).toHaveCSS("opacity", "1");
+  const visual = page.locator("#work [data-island-visual]");
+  await expect.poll(() => visual.evaluate(node => {
+    const night = node.querySelector<HTMLImageElement>("img:not([data-city-time])")!;
+    const surface = node.getAttribute("data-parallax") === "on" ? node.querySelector("canvas[data-parallax-still]")! : night;
+    return night.naturalWidth > 0 && getComputedStyle(surface).opacity === "1";
+  })).toBe(true);
   await page.unroute(day);
   await toggle.press("Space");
   await expect(toggle).toHaveAttribute("data-time", "day");

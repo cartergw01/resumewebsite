@@ -168,22 +168,24 @@ for (const [world, room] of [["writing", "study"], ["projects", "workshop"]] as 
     await expect(page.locator(`img[data-lights-off="${world}"]`)).toHaveCount(1);
     const lightSwitch = page.getByRole("switch", { name: `${room} lights` });
     // Measure from the actual click, excluding Playwright's actionability wait.
+    const lamp = visual.locator(`[data-room-light="${world}"]`).first();
+    await expect(lamp).not.toHaveCSS("opacity", "0");
     await lightSwitch.evaluate((button, world) => {
       button.addEventListener("click", () => {
         const start = performance.now();
-        const attribute = `data-${world}-lights`;
-        const observer = new MutationObserver(() => {
-          if (document.documentElement.getAttribute(attribute) !== "off") return;
-          performance.measure("switch-off", { start });
-          observer.disconnect();
-        });
-        observer.observe(document.documentElement, { attributeFilter: [attribute] });
+        const lamp = document.querySelector(`[data-room-light="${world}"]`)!;
+        const check = () => {
+          if (getComputedStyle(lamp).opacity === "0") performance.measure("switch-off", { start });
+          else if (performance.now() - start < 2500) requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
       }, { capture: true, once: true });
     }, world);
     await lightSwitch.click();
     await expect(page.locator("html")).toHaveAttribute(`data-${world}-lights`, "off");
     // A staged switch should respond well before the 2.5 s decode timeout.
-    expect(await page.evaluate(() => performance.getEntriesByName("switch-off", "measure")[0]?.duration)).toBeLessThan(1000);
+    await expect(lamp).toHaveCSS("opacity", "0");
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByName("switch-off", "measure")[0]?.duration)).toBeLessThan(1000);
     // On phones the canvas plays the switch, then hands back to the images.
     if (isMobile) await expect(visual).not.toHaveAttribute("data-parallax", { timeout: 5_000 });
     await expect(lightSwitch).not.toHaveAttribute("aria-busy", "true");
