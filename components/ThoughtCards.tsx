@@ -39,10 +39,8 @@ export default function ThoughtCards() {
   const [origin, setOrigin] = useState<NoteOrigin | null>(null);
   const [initialId, setInitialId] = useState<string | null>(null);
   const [ThoughtCollection, setThoughtCollection] = useState<Collection | null>(null);
-  const warmCollection = useCallback(() => {
-    void loadCollection().then(loaded => setThoughtCollection(() => loaded)).catch(() => {});
-  }, []);
-  useEffect(() => { if (open) warmCollection(); }, [open, warmCollection]);
+  const load = useCallback(() => loadCollection().then(loaded => setThoughtCollection(() => loaded)), []);
+  const warmCollection = () => { void load().catch(() => { /* Opening retries a failed preload. */ }); };
 
   useEffect(() => () => { clearTimeout(returnTimer.current); flight.current?.dispose(); }, []);
   useEffect(() => {
@@ -78,18 +76,24 @@ export default function ThoughtCards() {
       (opener.current ?? button.current)?.focus({ preventScroll: true });
     }
   }, [open]);
-  const close = () => {
+  const birdHome = useCallback(() => {
+    birdOut.current = false;
+    flight.current?.fly({ x: 0, y: 0 }, () => { if (!birdOut.current) delete birdButton.current?.dataset.flying; });
+  }, []);
+  const close = useCallback(() => {
     restoreFocus.current = true;
     setOpen(false); setInitialId(null); setOrigin(null);
     const url = new URL(location.href);
     if (url.searchParams.has("thought")) { url.searchParams.delete("thought"); history.replaceState(history.state, "", url); }
     // Back to the branch once the reader has cleared the view.
     if (birdOut.current) returnTimer.current = window.setTimeout(birdHome, 120);
-  };
-  const birdHome = () => {
-    birdOut.current = false;
-    flight.current?.fly({ x: 0, y: 0 }, () => { if (!birdOut.current) delete birdButton.current?.dataset.flying; });
-  };
+  }, [birdHome]);
+  useEffect(() => {
+    if (!open || ThoughtCollection) return;
+    let cancelled = false;
+    void load().catch(() => { if (!cancelled) close(); });
+    return () => { cancelled = true; };
+  }, [open, ThoughtCollection, load, close]);
   const read = (source: HTMLButtonElement) => {
     opener.current = source;
     // Both entrances lift the same notes from the desk.

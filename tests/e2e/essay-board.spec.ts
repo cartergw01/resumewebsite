@@ -53,3 +53,21 @@ test("the sticky notes on the board open the tweets", async ({ page }) => {
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(notes).toBeFocused();
 });
+
+test("closing a lifting sheet cannot restart the opening animation", async ({ page }) => {
+  await page.goto("/writing");
+  const card = page.getByRole("region", { name: "Essays", exact: true }).getByRole("button", { name: /, \w{3} \d+, \d{4}$/ }).first();
+  const phases = await card.evaluate(async button => {
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    (button as HTMLElement).click();
+    await frame();
+    const sheet = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    const start = sheet.dataset.phase;
+    sheet.querySelector<HTMLButtonElement>('[aria-label="Back to the board"]')!.click();
+    await frame();
+    await frame();
+    return [start, sheet.dataset.phase];
+  });
+  expect(phases).toEqual(["lifting", "leaving"]);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});

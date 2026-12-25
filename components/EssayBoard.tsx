@@ -104,6 +104,8 @@ function ReadingSheet({ start, from, onClose }: { start: number; from: DOMRect |
   const [index, setIndex] = useState(start);
   const [turn, setTurn] = useState<"next" | "prev" | null>(null);
   const [phase, setPhase] = useState<Phase>("lifting");
+  const liftFrame = useRef(0);
+  const closeTimer = useRef(0);
   const [lift, setLift] = useState<CSSProperties>({});
   useIslandDialog(dialog, closeButton);
   const essay = ESSAYS[index];
@@ -119,15 +121,19 @@ function ReadingSheet({ start, from, onClose }: { start: number; from: DOMRect |
       opacity: .6,
       transition: "none",
     });
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => { setLift({}); setPhase("open"); }));
-    return () => cancelAnimationFrame(frame);
+    liftFrame.current = requestAnimationFrame(() => {
+      liftFrame.current = requestAnimationFrame(() => { setLift({}); setPhase("open"); });
+    });
+    return () => cancelAnimationFrame(liftFrame.current);
   }, [from]);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   const leave = useCallback(() => {
-    if (phase === "leaving") return;
+    if (closeTimer.current) return;
+    cancelAnimationFrame(liftFrame.current);
     setPhase("leaving");
-    setTimeout(() => onClose(index), reduced() ? 0 : 200);
-  }, [index, onClose, phase]);
+    closeTimer.current = window.setTimeout(() => onClose(index), reduced() ? 0 : 200);
+  }, [index, onClose]);
   const go = useCallback((by: 1 | -1) => {
     const next = index + by;
     // Once the sheet is on its way back to the board, it stays on this essay.

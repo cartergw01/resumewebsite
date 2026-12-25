@@ -580,3 +580,23 @@ test("a stalled arcade request offers retry and a full-game fallback", async ({ 
   await arcade.getByRole("button", { name: "Close arcade" }).click();
   await expect(arcade).toHaveCount(0);
 });
+
+test("a missing notes chunk sends the bird home and the next flight retries", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop keyboard activation");
+  const manifest = JSON.parse(readFileSync(".next/react-loadable-manifest.json", "utf8"));
+  const files: string[] = manifest["components/ThoughtCards.tsx -> ./ThoughtCollection"].files;
+  const notes = (url: URL) => files.some(file => file.endsWith(".js") && url.pathname.endsWith(file));
+  let blocked = 0;
+  await page.route(notes, route => { blocked++; return route.abort(); });
+  await page.goto("/#writing");
+  const bird = page.locator("[data-thought-bird]");
+  await bird.press("Enter");
+  await expect(bird).toHaveAttribute("data-flying", "");
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await expect(bird).not.toHaveAttribute("data-flying");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(bird).toBeFocused();
+  await page.unroute(notes);
+  await bird.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Posts by Carter" })).toBeVisible();
+});
