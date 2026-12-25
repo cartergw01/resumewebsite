@@ -32,6 +32,16 @@ const decode = (text) => text
   .replace(/\s+/g, " ")
   .trim();
 
+// Adjacent paragraphs share one line on the page. Drop linked footnotes
+// and bare superscript note numbers after punctuation, keeping inline text.
+const excerpt = (html) => decode(html
+  .replace(/<\/p\s*>/gi, " ")
+  .replace(/<a\b[^>]*\bhref=["'][^"']*#footnote-\d+[^"']*["'][^>]*>\s*\d+\s*<\/a>/gi, "")
+  .replace(/<a\b[^>]*\bclass=["'][^"']*\bfootnote-anchor\b[^"']*["'][^>]*>[\s\S]*?<\/a>/gi, "")
+  .replace(/([.!?,;:…][”’"']?)<sup\b[^>]*>\s*\d+\s*<\/sup>/gi, "$1"))
+  // This missing space is in the 2023 source itself. Avoid splitting names and URLs.
+  .replace("autopilot.Navigate who you become", "autopilot. Navigate who you become");
+
 // Links without the sharing and shop tracking tacked onto them.
 function cleanLink(href) {
   const url = new URL(decode(href));
@@ -61,7 +71,7 @@ export function picksFrom(html, year) {
       continue;
     }
     if (quoteHtml !== undefined) {
-      if (last && !last.quote) last.quote = decode(quoteHtml);
+      if (last && !last.quote) last.quote = excerpt(quoteHtml);
       continue;
     }
     if (pick && kind && heading) {
@@ -71,7 +81,10 @@ export function picksFrom(html, year) {
       continue;
     }
     // A book's note is a plain paragraph under it, not a quote.
-    if (paragraphHtml && last?.heading === "Books" && !last.quote && decode(paragraphHtml).length > 60) last.quote = decode(paragraphHtml);
+    if (paragraphHtml && last?.heading === "Books" && !last.quote) {
+      const note = excerpt(paragraphHtml);
+      if (note.length > 60) last.quote = note;
+    }
   }
   return picks;
 }

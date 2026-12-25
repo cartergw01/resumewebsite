@@ -33,6 +33,14 @@ test("each pick keeps its heading, author, clean link and quote", () => {
   assert.equal(picks[1].quote, "The world is a museum of obsessions &lt;3");
 });
 
+test("quotes separate paragraphs and omit footnotes without splitting inline text", () => {
+  const [pick] = picksFrom(`
+    <h2>On Creative Work</h2>
+    <p><a href="https://example.com/read">Title</a> by Author</p>
+    <blockquote><p>One.<a href="https://example.com/post#footnote-2-123">2</a></p><p class="text">Two.<sup>3</sup></p><p>Th<em>ree</em><a class="footnote-anchor" href="#fn-4">4</a>.</p></blockquote>`, 2025);
+  assert.equal(pick.quote, "One. Two. Three.");
+});
+
 test("a heading that isn't in a section stops the script instead of losing picks", () => {
   assert.throws(() => bySection([{ year: 2026, heading: "Sports", title: "t", author: "a", href: "https://x.test", quote: "" }]), /Sports/);
 });

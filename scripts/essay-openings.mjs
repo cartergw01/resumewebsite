@@ -2,14 +2,11 @@
 // board's reading sheet. Run after publishing; the result is committed, so the site never
 // fetches anything at build time.
 // node scripts/essay-openings.mjs  ->  content/essay-openings.json
-import { readFile, writeFile } from "node:fs/promises";
+import { publishManifest } from "./asset-files.mjs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { readEssayContent } from "./essay-content.mjs";
-
-const root = path.resolve(import.meta.dirname, "..");
-const response = await fetch("https://carterko.substack.com/feed");
-if (!response.ok) throw new Error(`The feed answered ${response.status}`);
-const feed = await response.text();
 
 const decode = (text) => text
   .replace(/<br\s*\/?>/g, " ")
@@ -51,21 +48,37 @@ function opening(html) {
   return text;
 }
 
-const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => ({
-  slug: item.match(/<link>https:\/\/carterko\.substack\.com\/p\/([^<]+)<\/link>/)?.[1],
-  html: item.match(/<content:encoded><!\[CDATA\[([\s\S]*?)\]\]><\/content:encoded>/)?.[1] ?? "",
-}));
-const content = await readEssayContent();
-const saved = path.join(root, "content/essay-openings.json");
 // The feed only carries the latest posts, so keep what's saved for older
-// essays and only refresh the ones it still has.
-const openings = JSON.parse(await readFile(saved, "utf8").catch(() => "{}"));
-// Only the essays: the reading lists open on other writers' words, so they keep
-// just their own subtitle.
-for (const { slug } of content.essays) {
-  const item = items.find((entry) => entry.slug === slug);
-  if (!item) { if (!openings[slug]) console.warn(`Not in the feed: ${slug}`); continue; }
-  openings[slug] = opening(item.html);
+// essays and only refresh the ones with a usable opening.
+export async function refreshOpenings(saved, essays, feed) {
+  const openings = JSON.parse(await readFile(saved, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return "{}";
+    throw error;
+  }));
+  const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => ({
+    slug: item.match(/<link>https:\/\/carterko\.substack\.com\/p\/([^<]+)<\/link>/)?.[1],
+    html: item.match(/<content:encoded><!\[CDATA\[([\s\S]*?)\]\]><\/content:encoded>/)?.[1] ?? "",
+  }));
+  for (const { slug } of essays) {
+    const item = items.find((entry) => entry.slug === slug);
+    if (!item) {
+      if (!openings[slug]) console.warn(`Not in the feed: ${slug}`);
+      continue;
+    }
+    const text = opening(item.html);
+    if (text) openings[slug] = text;
+    else console.warn(`No opening in the feed for ${slug}, skipping.`);
+  }
+  return openings;
 }
-await writeFile(saved, JSON.stringify(openings, null, 2) + "\n");
-console.log(`Saved the openings of ${Object.keys(openings).length} essays.`);
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const response = await fetch("https://carterko.substack.com/feed");
+  if (!response.ok) throw new Error(`The feed answered ${response.status}`);
+  // Reading lists open on other writers' words, so they keep just their own subtitle.
+  const { essays } = await readEssayContent();
+  const saved = path.resolve(import.meta.dirname, "../content/essay-openings.json");
+  const openings = await refreshOpenings(saved, essays, await response.text());
+  await publishManifest(saved, openings);
+  console.log(`Saved the openings of ${Object.keys(openings).length} essays.`);
+}
