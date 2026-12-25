@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectRocketLaunched, watchRocketLaunch } from "./rocket-launch";
 
 type RocketTestWindow = Window & {
   __rocketOpened?: string[];
@@ -83,11 +84,11 @@ async function expectCanvasBackedToRenderedSize(page: Page, testId: string) {
   expect(dimensions.actualHeight, JSON.stringify(dimensions)).toBe(dimensions.expectedHeight);
 }
 
-async function expectRocketEffectsCleared(page: Page) {
+async function expectRocketEffectsCleared(page: Page, { allowMissingContext = false } = {}) {
   await page.waitForTimeout(70);
   const maxAlpha = await page.getByTestId("rocket-effects-canvas").evaluate((canvas: HTMLCanvasElement) => {
     const context = canvas.getContext("2d");
-    if (!context) return 0;
+    if (!context) return null;
 
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     let alpha = 0;
@@ -98,7 +99,8 @@ async function expectRocketEffectsCleared(page: Page) {
     return alpha;
   });
 
-  expect(maxAlpha).toBe(0);
+  if (allowMissingContext && maxAlpha === null) return;
+  expect(maxAlpha, "Expected a 2D effects canvas with no visible pixels").toBe(0);
 }
 
 async function startRocketLaunchProbe(page: Page, durationMs = 620) {
@@ -286,14 +288,9 @@ test("desktop rocket launches during internal nav and lands cleanly", async ({ p
 
   await expect(page).toHaveURL("/work", { timeout: 15_000 });
   await expect(page.getByLabel("Primary navigation").getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
-  const invalidArrival = await page.evaluate(() => {
-    const events = (window as RocketTestWindow).__rocketTransitions ?? [];
-    return events.find((event) => (
-      event.phase === "arriving" &&
-      (event.path !== "/work" || !event.destinationReady)
-    ));
-  });
-  expect(invalidArrival).toBeUndefined();
+  await expect.poll(() => page.evaluate(() =>
+    (window as RocketTestWindow).__rocketTransitions?.filter(event => event.phase === "arriving")
+  )).toEqual([expect.objectContaining({ path: "/work", destinationReady: true })]);
   await expectRocketReturnIsFluid(page);
   await expect(page.locator("[data-background-visual]")).toHaveAttribute("data-video-ready", "true");
   await expect(page.getByTestId("rocket-effects-canvas")).toHaveAttribute("data-animation-state", "idle", { timeout: 5_000 });
@@ -316,12 +313,12 @@ test("Writing keeps the ordinary pointer, and its links don't launch the rocket"
   expect(await page.locator("main").evaluate(element => getComputedStyle(element).cursor)).not.toBe("none");
 
   // Clicking the page or a link launches nothing; the link just goes.
-  await page.mouse.click(640, 360);
   await startTransitionProbe(page);
+  await page.mouse.click(640, 360);
   await page.getByLabel("Primary navigation").getByRole("link", { name: "Work" }).click();
   await expect(page).toHaveURL("/work");
-  const phases = await page.evaluate(() => ((window as RocketTestWindow).__rocketTransitions ?? []).map(event => event.phase));
-  expect(phases.filter(phase => phase !== "idle")).toEqual([]);
+  const phases = await page.evaluate(() => (window as RocketTestWindow).__rocketTransitions?.map(event => event.phase));
+  expect(phases?.filter(phase => phase !== "idle")).toEqual([]);
 
   // The rocket is back on the next page.
   await page.mouse.move(600, 400);
@@ -453,8 +450,9 @@ test("desktop launch behavior is shared across every internal route", async ({ p
     const link = page.getByLabel("Primary navigation").getByRole("link", { name: transition.link });
     const box = await link.boundingBox();
     expect(box).not.toBeNull();
+    await watchRocketLaunch(page);
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await expect(page.getByTestId("rocket-cursor")).toHaveAttribute("data-transition-phase", "launching");
+    await expectRocketLaunched(page);
     await expect(page).toHaveURL(transition.to, { timeout: 15_000 });
     await expect(page.getByTestId("rocket-cursor")).toHaveAttribute("data-transition-phase", "idle", {
       timeout: 5_000,
@@ -524,10 +522,11 @@ test("mobile island tap launches the rocket while entering its world", async ({ 
   await expect(orb).toBeVisible();
   await expect(page.locator("main[data-scene]")).toHaveAttribute("data-scene", "work");
 
+  await watchRocketLaunch(page);
   await startRocketLaunchProbe(page);
   await orb.tap();
   await expect(page.locator("[data-island-stage]")).toHaveAttribute("data-entering", "work");
-  await expect(page.getByTestId("rocket-cursor")).toHaveAttribute("data-transition-phase", "launching");
+  await expectRocketLaunched(page);
   await expectRocketBecameVisible(page);
   await expectRocketReachedBalancedScale(page);
   await expect(page).toHaveURL("/work", { timeout: 15_000 });
@@ -553,7 +552,7 @@ test("reduced motion skips launch and responds to preference changes after mount
   await page.getByRole("link", { name: /^Work,/ }).click();
   await expect(page).toHaveURL("/work", { timeout: 15_000 });
   await expect(page.getByTestId("rocket-cursor")).toHaveAttribute("data-transition-phase", "idle");
-  await expectRocketEffectsCleared(page);
+  await expectRocketEffectsCleared(page, { allowMissingContext: true });
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
@@ -646,6 +645,7 @@ test("new-tab links launch once and preserve the source page", async ({ page }, 
   const guard = consoleGuard();
   guard.attach(page);
   await page.goto("/");
+  await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
   const socialLink = page.getByLabel("Social links").getByRole("link", { name: "X" });
   await socialLink.evaluate((link: HTMLAnchorElement) => {
     link.href = "/work";
@@ -653,6 +653,7 @@ test("new-tab links launch once and preserve the source page", async ({ page }, 
     link.rel = "noopener noreferrer";
   });
 
+  await startTransitionProbe(page);
   const popupPromise = page.waitForEvent("popup");
   await socialLink.click();
   const popup = await popupPromise;
@@ -660,7 +661,60 @@ test("new-tab links launch once and preserve the source page", async ({ page }, 
 
   await expect(page).toHaveURL("/");
   await expect(popup).toHaveURL("/work");
+  const launches = await page.evaluate(() =>
+    (window as RocketTestWindow).__rocketTransitions?.filter(event => event.phase === "launching")
+  );
+  expect(launches).toHaveLength(1);
   await popup.close();
+  guard.expectClean();
+});
+
+test("the rocket stays above the native fullscreen office and returns on exit", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Fullscreen is a desktop control.");
+  const guard = consoleGuard();
+  guard.attach(page);
+  await page.goto("/work");
+  await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+
+  const cursor = page.getByTestId("rocket-cursor");
+  const effects = page.getByTestId("rocket-effects-canvas");
+  await page.mouse.move(640, 360);
+  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
+  for (const layer of [cursor, effects]) {
+    await expect.poll(() => layer.evaluate(node => node.matches(":popover-open"))).toBe(true);
+  }
+  const position = await cursor.boundingBox();
+  expect(position).toMatchObject({ x: 640, y: 360 });
+
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  for (const layer of [cursor, effects]) await expect(layer).not.toHaveAttribute("popover");
+  await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
+  await expect(page.getByTestId("rocket-ship")).toHaveCSS("opacity", "1");
+  guard.expectClean();
+});
+
+test("disabling the cursor mid-flick lets the streaks settle", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "A mouse flick needs the desktop cursor.");
+  const guard = consoleGuard();
+  guard.attach(page);
+  await page.goto("/projects");
+  const canvas = page.getByTestId("rocket-effects-canvas");
+  await expect(page.locator("body")).toHaveClass(/rocket-cursor-active/);
+  await page.mouse.move(30, 200);
+  await expect(canvas).toHaveAttribute("data-animation-state", "idle");
+
+  await page.mouse.move(620, 320);
+  // Let the first frame compute a high velocity, then resize before it decays.
+  const state = await canvas.evaluate(node => new Promise(resolve =>
+    requestAnimationFrame(() => resolve(node.getAttribute("data-animation-state")))
+  ));
+  await page.setViewportSize({ width: 680, height: 720 });
+  expect(state).toBe("running");
+  await expect(page.locator("body")).not.toHaveClass(/rocket-cursor-active/);
+  await expect(canvas).toHaveAttribute("data-animation-state", "idle");
   guard.expectClean();
 });
 

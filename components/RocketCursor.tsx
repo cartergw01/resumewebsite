@@ -263,7 +263,7 @@ function isOpaqueWorldOrbClick(link: HTMLAnchorElement, clientX: number, clientY
   return alpha > 24;
 }
 
-// Undoes the browser's popover box (see liftAboveDialogs); no effect otherwise.
+// Undoes the browser's popover box (see syncTopLayer); no effect otherwise.
 const POPOVER_RESET = { margin: 0, padding: 0, border: 0, background: "none", overflow: "visible" } as const;
 
 // Pages read with the ordinary pointer and ordinary links: no rocket follows
@@ -331,15 +331,17 @@ export function RocketCursor() {
     let activePointerType = "mouse";
     let cursorEnabled: boolean = !prefersReduced && cursorQuery.matches;
 
-    // A modal dialog sits in the browser's top layer, above every z-index, so the
-    // rocket would fly behind it. While one is open the rocket joins that layer too,
-    // entering after the dialog so it lands on top. The attribute comes off afterwards
-    // because a popover that isn't showing is display: none.
-    const liftAboveDialogs = () => {
-      const lift = cursorEnabled && document.querySelector("dialog:modal") !== null;
+    // Join the top layer after the fullscreen element or modal, above every
+    // z-index. Keep the native pointer if the browser can't lift the rocket.
+    const syncTopLayer = () => {
+      const covered = Boolean(document.fullscreenElement || document.querySelector("dialog:modal"));
+      const lift = cursorEnabled && covered
+        && typeof pos.showPopover === "function" && typeof canvas.showPopover === "function";
+      document.body.classList.toggle("rocket-cursor-active", cursorEnabled && (!covered || lift));
       for (const layer of [canvas, pos]) {
+        // A closed popover is display: none.
         layer.removeAttribute("popover");
-        if (!lift || !layer.showPopover) continue;
+        if (!lift) continue;
         layer.setAttribute("popover", "manual");
         layer.showPopover();
       }
@@ -349,17 +351,21 @@ export function RocketCursor() {
       const wasCursorEnabled = cursorEnabled;
       cursorEnabled = !prefersReduced && cursorQuery.matches && activePointerType !== "touch"
         && !plainCursorPage(committedPathRef.current);
-      document.body.classList.toggle("rocket-cursor-active", cursorEnabled);
+      if (!cursorEnabled && wasCursorEnabled) {
+        // Disabled frames no longer decay motion. Don't freeze a flick at full speed.
+        prevMouseX = mouseX;
+        prevMouseY = mouseY;
+        smoothVelX = 0;
+        smoothVelY = 0;
+        speed = 0;
+      }
       if (!cursorEnabled && transitionPhase !== "launching") {
         rocket.style.opacity = "0";
         pos.style.transform = "translate3d(-200px,-200px,0)";
       }
       if (cursorEnabled && !wasCursorEnabled) wakeAnimationLoop();
-      if (cursorEnabled !== wasCursorEnabled) liftAboveDialogs();
+      if (cursorEnabled !== wasCursorEnabled) syncTopLayer();
     };
-
-    syncCursorCapability();
-    syncCursorRef.current = syncCursorCapability;
 
     // Size the canvas backing store to its actual *rendered* CSS box times
     // devicePixelRatio, then scale the context so all drawing happens in CSS
@@ -427,6 +433,9 @@ export function RocketCursor() {
     let lastFrameMs = 0;
     let lastStreakAt = 0;
     let launchParticleBudget = 0;
+
+    syncCursorCapability();
+    syncCursorRef.current = syncCursorCapability;
 
     // Exhaust position — updated every frame, read by click handler
     let exhaustX = -200, exhaustY = -200;
@@ -1247,7 +1256,7 @@ export function RocketCursor() {
       }
 
       // ── Warp streaks (high-speed motion blur) ─────────────────────────────
-      if (!isLaunching && speed > STREAK_SPEED && now - lastStreakAt >= STREAK_INTERVAL_MS) {
+      if (cursorEnabled && !isLaunching && speed > STREAK_SPEED && now - lastStreakAt >= STREAK_INTERVAL_MS) {
         lastStreakAt = now;
         const count = 3;
         for (let s = 0; s < count; s++) {
@@ -1462,8 +1471,9 @@ export function RocketCursor() {
     // launch, so an immediate second click can start a fresh journey.
     const cancelIslandLaunch = () => { if (transitionPhase === "launching") finishActiveLaunch(); };
     document.addEventListener("island-entry-cancel", cancelIslandLaunch);
-    document.addEventListener(ISLAND_DIALOG_CHANGE, liftAboveDialogs);
-    liftAboveDialogs();
+    document.addEventListener(ISLAND_DIALOG_CHANGE, syncTopLayer);
+    document.addEventListener("fullscreenchange", syncTopLayer);
+    syncTopLayer();
 
     return () => {
       cancelAnimationFrame(animId);
@@ -1491,7 +1501,8 @@ export function RocketCursor() {
       document.removeEventListener("click",         onSubpageClick);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("island-entry-cancel", cancelIslandLaunch);
-      document.removeEventListener(ISLAND_DIALOG_CHANGE, liftAboveDialogs);
+      document.removeEventListener(ISLAND_DIALOG_CHANGE, syncTopLayer);
+      document.removeEventListener("fullscreenchange", syncTopLayer);
       if (routeCommitHandlerRef.current === onRouteCommit) {
         routeCommitHandlerRef.current = null;
       }
